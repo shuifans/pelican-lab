@@ -34,6 +34,10 @@
     {
       "id": "batch-008",
       "label": "第八批 3D"
+    },
+    {
+      "id": "batch-009",
+      "label": "第九批 3D"
     }
   ],
   "results": [
@@ -485,6 +489,41 @@
       },
       "previewKind": "webgl",
       "previewArtifactPath": "/playground/pelican-3d/assets/batch-008/batch-008-kimi-k3.1-pro-max-7d7ca9b204.preview.html.txt",
+      "previewDependencies": [
+        "three@0.170.0"
+      ]
+    },
+    {
+      "id": "batch-009-step5-max-8a22a5caf6",
+      "modelId": "step5",
+      "modelLabel": "step5",
+      "reasoningEffort": "max",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-009",
+      "runId": "8a22a5caf6",
+      "sourceFilename": "pelican-bicycle-3d-step5-max.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-009/batch-009-step5-max-8a22a5caf6.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-009/batch-009-step5-max-8a22a5caf6.webp",
+      "sha256": "8a22a5caf6eae2c10b510581527e22a067e99dfacf9ff7124635ed1aeac74f90",
+      "importedAt": "2026-12-01T02:50:50.455Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "captured after scene initialization with animation running for about 6 s; animation phase varies",
+        "capturedOn": "2026-12-01"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-009/batch-009-step5-max-8a22a5caf6.preview.html.txt",
       "previewDependencies": [
         "three@0.170.0"
       ]
