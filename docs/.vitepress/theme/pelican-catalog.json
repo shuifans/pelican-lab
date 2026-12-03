@@ -90,6 +90,10 @@
     {
       "id": "batch-023",
       "label": "第二十三批"
+    },
+    {
+      "id": "batch-024",
+      "label": "第二十四批"
     }
   ],
   "results": [
@@ -1715,6 +1719,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
         "capturedOn": "2026-12-01"
+      }
+    },
+    {
+      "id": "batch-024-minimax-m4-max-2c78f2cbf9",
+      "modelId": "minimax-m4",
+      "reasoningEffort": "max",
+      "modelLabel": "minimax-m4",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-024",
+      "runId": "2c78f2cbf9",
+      "sourceFilename": "pelican-bicycle-minimax-m4-max.html",
+      "artifactPath": "/playground/pelican/assets/batch-024/batch-024-minimax-m4-max-2c78f2cbf9.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-024/batch-024-minimax-m4-max-2c78f2cbf9.webp",
+      "sha256": "2c78f2cbf9df96a27dc643c14e49da4844e7d416c1ca82c7cdb5a835883b996e",
+      "importedAt": "2026-12-03T19:41:50.338Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chromium (Google Chrome)",
+        "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
+        "capturedOn": "2026-12-03"
       }
     }
   ]
