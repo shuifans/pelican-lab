@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eee9df">
+  <link rel="icon" href="data:,">
+  <title>Pelican Pedal Club — 一起慢慢骑</title>
+  <style>
+    :root{--ink:#293d35;--muted:#788078;--accent:#c3643f;--paper:#f6f3eb;--line:rgba(55,67,53,.15)}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{background:#eee9df;color:var(--ink);font-family:Inter,"Helvetica Neue",Arial,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}button,input{font:inherit}button{color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:5px}button{border:0}#scene{position:fixed;inset:0;touch-action:none}#scene canvas{display:block;width:100%;height:100%;outline:none}header{position:fixed;top:34px;left:45px;right:45px;display:flex;align-items:center;justify-content:space-between;z-index:2;pointer-events:none}.brand{display:flex;gap:13px;align-items:center;pointer-events:auto}.brand-mark{width:38px;height:38px;border:1.5px solid var(--ink);border-radius:50%;position:relative;transform:rotate(-24deg)}.brand-mark:before{content:"";position:absolute;left:9px;top:7px;width:14px;height:20px;border:1.5px solid var(--ink);border-radius:65% 55% 60% 45%;transform:rotate(26deg)}.brand-mark:after{content:"";position:absolute;left:20px;top:11px;width:17px;height:7px;background:var(--accent);clip-path:polygon(0 0,100% 75%,0 100%)}.brand-name{font-size:13px;letter-spacing:2.3px;font-weight:750;line-height:1.45}.brand-name span{display:block;font-size:10px;letter-spacing:3px;font-weight:450}.header-center{font-size:10px;letter-spacing:3px;position:absolute;left:50%;transform:translateX(-50%);color:var(--muted)}.header-right{display:flex;gap:9px;align-items:center;pointer-events:auto}.theme-button{height:37px;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.35);border:1px solid var(--line);border-radius:30px;padding:0 16px;font-size:11px}.sun-icon{width:13px;height:13px;border:1.5px solid currentColor;border-radius:50%;box-shadow:0 -5px 0 -4px currentColor,0 5px 0 -4px currentColor,5px 0 0 -4px currentColor,-5px 0 0 -4px currentColor}.info-button{border:1px solid var(--line);border-radius:50%;width:34px;height:34px;background:transparent;font-family:Georgia,serif;font-style:italic;font-size:17px}.intro{position:fixed;left:48px;top:155px;z-index:2;pointer-events:none}.eyebrow{font-size:9px;letter-spacing:2.1px;display:flex;align-items:center;gap:9px;margin-bottom:21px}.eyebrow:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--accent)}h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(42px,4.4vw,70px);font-weight:400;line-height:1.06;letter-spacing:-2.8px;margin:0}h1 em{font-weight:400;color:var(--accent)}.intro p{font-size:12px;line-height:1.9;letter-spacing:.6px;color:var(--muted);margin:24px 0 0}.edition{display:flex;align-items:center;gap:12px;font-size:9px;letter-spacing:1.6px;margin-top:32px;color:var(--muted)}.edition:before{content:"";width:33px;height:1px;background:#abb1a5}.stats{position:fixed;left:49px;bottom:156px;z-index:2;display:flex;gap:28px;pointer-events:none}.stat-value{font-size:29px;font-weight:350;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}.stat-value small{font-size:10px;letter-spacing:0;margin-left:5px;color:var(--muted)}.stat-label{margin-top:6px;font-size:9px;letter-spacing:1.8px;color:var(--muted)}.stat-divider{width:1px;background:var(--line);margin:3px 0}.control-dock{position:fixed;bottom:37px;left:50%;transform:translateX(-50%);z-index:3;background:rgba(250,248,242,.87);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.85);box-shadow:0 9px 35px rgba(52,62,45,.07);border-radius:18px;padding:15px 18px;display:flex;align-items:center;gap:20px}.play-button{width:43px;height:43px;background:var(--ink);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .2s,background .2s}.play-button:hover{transform:scale(1.06)}.pause-icon{display:flex;gap:4px}.pause-icon:before,.pause-icon:after{content:"";display:block;width:3px;height:12px;border-radius:1px;background:currentColor}.play-button.paused .pause-icon{display:block;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:10px solid currentColor;margin-left:3px}.play-button.paused .pause-icon:before,.play-button.paused .pause-icon:after{display:none}.dock-divider{height:29px;width:1px;background:var(--line);flex:none}.pace-control{width:153px}.pace-header{display:flex;justify-content:space-between;font-size:10px;margin-bottom:8px;letter-spacing:.5px}.pace-header span:last-child{font-variant-numeric:tabular-nums;color:var(--muted);font-size:9px}input[type=range]{display:block;width:100%;height:3px;appearance:none;-webkit-appearance:none;border-radius:4px;background:linear-gradient(to right,var(--accent) 0%,var(--accent) 31.25%,#dcded4 31.25%,#dcded4 100%);cursor:pointer;margin:0}input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:10px;height:10px;background:var(--accent);border:2px solid var(--paper);border-radius:50%;box-shadow:0 0 0 1px var(--accent)}input[type=range]::-moz-range-thumb{width:7px;height:7px;background:var(--accent);border:2px solid var(--paper);border-radius:50%}.camera-controls{display:flex;gap:3px}.camera-button{background:transparent;border-radius:8px;font-size:11px;padding:10px 13px;color:var(--muted);transition:background .2s,color .2s;white-space:nowrap}.camera-button.active{background:#e8ece2;color:var(--ink)}.bell-button{height:38px;width:38px;border:1px solid var(--line);background:transparent;border-radius:12px;display:grid;place-items:center;transition:transform .2s}.bell-button:hover{transform:rotate(-12deg)}.bell-icon{width:14px;height:14px;border:1.5px solid currentColor;border-radius:9px 9px 3px 3px;position:relative}.bell-icon:before{content:"";position:absolute;width:18px;height:1.5px;bottom:-2px;left:-3.5px;background:currentColor;border-radius:2px}.bell-icon:after{content:"";position:absolute;width:4px;height:3px;background:currentColor;bottom:-6px;left:3.5px;border-radius:0 0 5px 5px}.footer-note{position:fixed;left:48px;bottom:34px;font-size:9px;letter-spacing:1.2px;color:var(--muted);z-index:2;line-height:1.7}.footer-note span{display:block;font-size:8px;letter-spacing:1.4px;color:#93988b}.interaction-hint{position:fixed;right:44px;bottom:45px;font-size:10px;letter-spacing:.4px;color:var(--muted);z-index:2;text-align:right;line-height:2}.hint-drag{display:inline-block;width:15px;height:15px;margin-right:6px;vertical-align:-3px;border:1px solid #929b8c;border-radius:50%;position:relative}.hint-drag:after{content:"";position:absolute;width:3px;height:3px;background:#929b8c;border-radius:50%;top:5px;left:5px}.scene-label{position:fixed;right:45px;top:145px;z-index:2;pointer-events:none;text-align:right;font-size:9px;letter-spacing:1.7px;color:var(--muted);line-height:1.9}.scene-label .live-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:#8c9c72;margin-right:6px}.toast{position:fixed;bottom:136px;left:50%;transform:translate(-50%,10px);opacity:0;z-index:5;background:var(--ink);color:#f6f3eb;border-radius:30px;padding:11px 21px;font-size:11px;letter-spacing:.5px;transition:opacity .25s,transform .25s;pointer-events:none}.toast.visible{opacity:1;transform:translate(-50%,0)}.info-panel{display:none;position:fixed;top:85px;right:45px;max-width:300px;padding:22px;background:rgba(250,248,242,.96);border:1px solid white;border-radius:16px;box-shadow:0 8px 30px #293d3514;z-index:5;font-size:11px;line-height:1.9;color:var(--muted)}.info-panel.open{display:block}.info-panel strong{display:block;font-size:13px;color:var(--ink);font-weight:550;margin-bottom:8px}.info-panel kbd{font:10px monospace;padding:2px 5px;border:1px solid var(--line);border-radius:4px;background:#eeeee5}.loading{position:fixed;inset:0;background:#eee9df;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;transition:opacity .7s}.loading.hide{opacity:0;pointer-events:none}.loading-wheel{width:37px;height:37px;border:1px solid #c4cabc;border-top:2px solid var(--accent);border-radius:50%;animation:spin 1s linear infinite}.loading p{font-size:11px;letter-spacing:2px;text-align:center;line-height:2;padding:0 25px}.loading.error .loading-wheel{animation:none;border-color:var(--accent)}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(min-width:1700px){.intro{top:19vh}.stats{bottom:180px}.control-dock{bottom:45px}}@media(max-width:1100px){header{left:28px;right:28px;top:26px}.intro{left:30px;top:135px}h1{font-size:49px}.intro p{font-size:11px}.stats{left:30px;bottom:145px}.footer-note{left:30px;bottom:31px}.interaction-hint{right:28px;bottom:130px}.scene-label{right:28px;top:126px}.control-dock{bottom:29px;gap:15px}.header-center{display:none}}@media(max-width:700px){header{top:22px;left:22px;right:22px}.brand-name{font-size:11px;letter-spacing:1.7px}.brand-name span{font-size:8px;letter-spacing:2.5px}.brand-mark{width:32px;height:32px}.brand-mark:before{left:7px;top:5px}.brand-mark:after{left:18px;top:9px}.theme-button{font-size:10px;height:32px;padding:0 11px}.info-button{width:30px;height:30px}.intro{top:108px;left:25px}.eyebrow{font-size:8px;letter-spacing:1.5px;margin-bottom:12px}h1{font-size:43px;letter-spacing:-1.9px}.intro p{font-size:10px;margin-top:14px;line-height:1.7}.edition{display:none}.scene-label{display:none}.stats{left:26px;bottom:131px;gap:20px}.stat-value{font-size:23px}.stat-label{font-size:8px;margin-top:4px}.control-dock{bottom:23px;width:calc(100% - 32px);max-width:460px;padding:13px 12px;gap:10px;border-radius:15px}.play-button{width:36px;height:36px}.pace-control{flex:1;min-width:76px;width:100px}.pace-header{font-size:9px}.pace-header span:last-child{font-size:8px}.camera-button{padding:10px 7px;font-size:10px}.dock-divider{height:25px}.bell-button{width:32px;height:34px;border-radius:9px;flex:none}.control-dock>.dock-divider:nth-of-type(2){display:none}.footer-note{bottom:103px;left:26px;font-size:8px}.footer-note span{display:none}.interaction-hint{right:24px;bottom:130px;font-size:9px}.interaction-hint .desktop-hint{display:none}.info-panel{top:71px;right:22px;max-width:280px}.toast{bottom:102px;font-size:10px}}@media(max-width:380px){.camera-button{padding:10px 5px}.control-dock{gap:8px}.pace-header span:last-child{display:none}h1{font-size:38px}.intro p{display:none}}@media(prefers-reduced-motion:reduce){.loading-wheel{animation:none}*{transition:none!important}}
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main id="scene" aria-label="可拖拽旋转的鹈鹕骑自行车 3D 场景"></main>
+  <header>
+    <div class="brand"><div class="brand-mark" aria-hidden="true"></div><div class="brand-name">PELICAN<span>PEDAL CLUB</span></div></div>
+    <div class="header-center">SMALL ADVENTURES. GOOD COMPANY.</div>
+    <div class="header-right"><button class="theme-button" id="theme" aria-label="切换到日落光线"><span class="sun-icon" aria-hidden="true"></span><span id="theme-label">午后晴天</span></button><button class="info-button" id="info" aria-label="查看场景说明" aria-expanded="false">i</button></div>
+  </header>
+  <section class="intro"><div class="eyebrow">A LITTLE JOY, IN MOTION</div><h1>Life’s better<br>on <em>two wheels.</em></h1><p>一只鹈鹕，一辆单车，一段不赶时间的路。<br>把风留给翅膀，把今天交给慢慢骑。</p><div class="edition">THE AFTERNOON RIDE &nbsp; / &nbsp; NO. 001</div></section>
+  <div class="scene-label"><span class="live-dot"></span><span id="status">ENJOYING THE RIDE</span><br>PROCEDURALLY MADE, WITH LOVE</div>
+  <section class="stats" aria-label="骑行数据"><div><div class="stat-value"><span id="speed-value">19.0</span><small>km/h</small></div><div class="stat-label">骑行速度 / SPEED</div></div><div class="stat-divider"></div><div><div class="stat-value"><span id="distance-value">0.00</span><small>km</small></div><div class="stat-label">沿途里程 / DISTANCE</div></div></section>
+  <nav class="control-dock" aria-label="场景控制"><button id="play" class="play-button" aria-label="暂停骑行" aria-pressed="false"><span class="pause-icon" aria-hidden="true"></span></button><div class="dock-divider"></div><div class="pace-control"><label for="pace" class="pace-header"><span>骑行节奏</span><span><b id="rpm-value">44</b> RPM</span></label><input id="pace" type="range" min="24" max="88" step="1" value="44" aria-label="骑行踏频"></div><div class="dock-divider"></div><div class="camera-controls" aria-label="摄像机视角"><button class="camera-button active" data-view="follow" aria-pressed="true">跟随</button><button class="camera-button" data-view="side" aria-pressed="false">侧面</button><button class="camera-button" data-view="overhead" aria-pressed="false">俯瞰</button></div><button class="bell-button" id="bell" aria-label="按响车铃"><span class="bell-icon" aria-hidden="true"></span></button></nav>
+  <div class="footer-note">NOT ALL WHO WANDER ARE LOST.<span>AN INTERACTIVE THREE.JS STUDY</span></div>
+  <div class="interaction-hint"><span class="hint-drag" aria-hidden="true"></span>拖动环顾 · 缩放探索<br><span class="desktop-hint">空格 暂停 &nbsp; / &nbsp; B 车铃 &nbsp; / &nbsp; R 重置视角</span></div>
+  <aside class="info-panel" id="info-panel"><strong>一切，都从几何开始。</strong>鹈鹕、自行车、花草与云朵均由代码建模。双腿使用逆运动学，脚掌始终贴合脚踏；曲柄、链条、车轮与路面同步运动。<br><br>拖动旋转，滚轮或双指缩放。<br><kbd>空格</kbd> 暂停　<kbd>B</kbd> 车铃　<kbd>R</kbd> 重置<br><br>无外部模型、贴图或预录动画。首次打开需联网加载 Three.js。车铃仅在点击后发声。</aside>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="loading" id="loading"><div class="loading-wheel"></div><p id="loading-text">正在装配这趟小旅行…</p></div>
+  <script>
+    window.addEventListener('error',function(event){if(!window.sceneReady){document.getElementById('loading').classList.add('error');document.getElementById('loading-text').textContent='场景未能加载。请检查网络连接，并确认浏览器支持 WebGL。';}});
+    window.addEventListener('unhandledrejection',function(){if(!window.sceneReady){document.getElementById('loading').classList.add('error');document.getElementById('loading-text').textContent='场景未能加载。请检查网络连接，并确认浏览器支持 WebGL。';}});
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const TAU = Math.PI * 2;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#eee9df');
+    scene.fog = new THREE.Fog('#eee9df', 19, 48);
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, .1, 110);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    document.getElementById('scene').appendChild(renderer.domElement);
+    renderer.domElement.setAttribute('aria-label', '鹈鹕在薄荷绿自行车上骑行，周围是阳光下的公园');
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = .065;
+    controls.enablePan = false;
+    controls.minDistance = 5.4;
+    controls.maxDistance = 22;
+    controls.minPolarAngle = .18;
+    controls.maxPolarAngle = Math.PI / 2 - .035;
+    controls.rotateSpeed = .65;
+    controls.zoomSpeed = .7;
+
+    const hemi = new THREE.HemisphereLight('#fff7e9', '#b4bea0', 2.35);
+    scene.add(hemi);
+    const sunlight = new THREE.DirectionalLight('#fff1d5', 3.6);
+    sunlight.position.set(-3.5, 8, 5);
+    sunlight.castShadow = true;
+    sunlight.shadow.mapSize.set(2048, 2048);
+    sunlight.shadow.camera.left = -8;
+    sunlight.shadow.camera.right = 8;
+    sunlight.shadow.camera.top = 8;
+    sunlight.shadow.camera.bottom = -8;
+    sunlight.shadow.camera.near = .5;
+    sunlight.shadow.camera.far = 26;
+    sunlight.shadow.normalBias = .025;
+    sunlight.shadow.bias = -.00015;
+    sunlight.shadow.radius = 4;
+    scene.add(sunlight);
+    const rimLight = new THREE.DirectionalLight('#fffaff', 1.3);
+    rimLight.position.set(1, 5, -6);
+    scene.add(rimLight);
+
+    function material(color, options = {}) { return new THREE.MeshStandardMaterial({ color, roughness: .72, ...options }); }
+    const M = {
+      white: material('#fffaf0'), feather: material('#eeeede'), featherLight: material('#f8f7ec'),
+      gray: material('#6a7773'), darkFeather: material('#43534e'),
+      bill: material('#f2b545'), pouch: material('#e79835', { roughness: .64, vertexColors: true }),
+      orange: material('#cc722e'), leg: material('#ce8f45'), foot: material('#de963e'),
+      eye: material('#e9c67c', { roughness: .35 }), pupil: material('#152824', { roughness: .18 }),
+      mint: material('#679e87', { metalness: .38, roughness: .3 }), mintLight: material('#91b59a', { metalness: .28, roughness: .35 }),
+      tire: material('#34433e', { roughness: .95 }), rubber: material('#4e5549'),
+      chrome: material('#c4cabb', { metalness: .8, roughness: .24 }), rim: material('#e8d8b6', { metalness: .35, roughness: .36 }),
+      leather: material('#a06340', { roughness: .68 }), chain: material('#727e73', { metalness: .65, roughness: .42 }),
+      ground: material('#e4e3ce'), road: material('#dfc7a9'), roadLine: material('#f6ebd6'),
+      trunk: material('#9b8162'), leaf: material('#9daf85'), leaf2: material('#adbc96'), leafDark: material('#829778'),
+      grass: material('#9da778'), flower: material('#dc9266'), flowerPink: material('#d5a298'), flowerWhite: material('#f7e7c5'),
+      stone: material('#b9baa2'), cloud: material('#f7f3e7'), hill: material('#c5cbb1')
+    };
+    const sphereGeometry = new THREE.SphereGeometry(1, 28, 20);
+    const smallSphereGeometry = new THREE.SphereGeometry(1, 14, 10);
+    const unitCylinder = new THREE.CylinderGeometry(1, 1, 1, 12);
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    const vector = (x, y, z = 0) => new THREE.Vector3(x, y, z);
+    function mesh(geometry, mat, parent = scene, shadow = true) {
+      const object = new THREE.Mesh(geometry, mat);
+      object.castShadow = shadow;
+      object.receiveShadow = true;
+      parent.add(object);
+      return object;
+    }
+    function ellipsoid(parent, mat, position, scale, rotation = 0, low = false) {
+      const object = mesh(low ? smallSphereGeometry : sphereGeometry, mat, parent);
+      object.position.set(...position);
+      object.scale.set(...scale);
+      object.rotation.z = rotation;
+      return object;
+    }
+    function placeBetween(object, a, b, radiusX, radiusZ = radiusX) {
+      object.position.copy(a).add(b).multiplyScalar(.5);
+      const direction = b.clone().sub(a);
+      object.quaternion.setFromUnitVectors(yAxis, direction.clone().normalize());
+      object.scale.set(radiusX, direction.length(), radiusZ);
+    }
+    function rod(parent, mat, a, b, radius = .035) {
+      const object = mesh(unitCylinder, mat, parent);
+      placeBetween(object, a, b, radius);
+      return object;
+    }
+    function tube(parent, mat, points, radius = .035, segments = 40, closed = false) {
+      const curve = new THREE.CatmullRomCurve3(points.map(p => Array.isArray(p) ? vector(...p) : p), closed, 'centripetal');
+      return mesh(new THREE.TubeGeometry(curve, segments, radius, 8, closed), mat, parent);
+    }
+    function torus(parent, mat, radius, thickness, position, segments = 64) {
+      const object = mesh(new THREE.TorusGeometry(radius, thickness, 10, segments), mat, parent);
+      object.position.set(...position);
+      return object;
+    }
+
+    const ground = mesh(new THREE.PlaneGeometry(150, 110), M.ground, scene, false);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    const road = mesh(new THREE.PlaneGeometry(130, 3.55), M.road, scene, false);
+    road.rotation.x = -Math.PI / 2;
+    road.position.y = .012;
+    for (const side of [-1, 1]) {
+      const edge = mesh(new THREE.PlaneGeometry(130, .045), M.roadLine, scene, false);
+      edge.rotation.x = -Math.PI / 2;
+      edge.position.set(0, .019, side * 1.63);
+    }
+    const contact = mesh(new THREE.PlaneGeometry(5.2, 2.2), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec2 vUv;void main(){vec2 p=(vUv-.5)*2.;float a=exp(-dot(p*vec2(1.3,1.9),p*vec2(1.3,1.9))*2.4)*.22;gl_FragColor=vec4(.25,.28,.18,a);}'
+    }), scene, false);
+    contact.rotation.x = -Math.PI / 2;
+    contact.position.set(0, .025, 0);
+
+    const bike = new THREE.Group();
+    scene.add(bike);
+    const wheelRadius = .755;
+    const rear = vector(-1.19, .775), front = vector(1.18, .775);
+    const crankCenter = vector(-.16, .86);
+    const seatJoint = vector(-.48, 1.66);
+    const headTop = vector(.73, 1.72), headBottom = vector(.86, 1.34);
+    const gearRatio = 1.55;
+    const wheels = [];
+    for (const axle of [rear, front]) {
+      const wheel = new THREE.Group();
+      wheel.position.copy(axle);
+      bike.add(wheel);
+      wheels.push(wheel);
+      torus(wheel, M.tire, wheelRadius - .065, .065, [0, 0, 0], 88);
+      torus(wheel, M.rim, .661, .026, [0, 0, 0], 88);
+      for (const side of [-1, 1]) {
+        torus(wheel, M.chrome, .641, .009, [0, 0, side * .025], 64);
+        for (let i = 0; i < 24; i++) {
+          const angle = i / 24 * TAU;
+          rod(wheel, M.chrome,
+            vector(.07 * Math.cos(angle), .07 * Math.sin(angle), side * .07),
+            vector(.647 * Math.cos(angle + side * .27), .647 * Math.sin(angle + side * .27), side * .02), .007);
+        }
+      }
+      const hub = mesh(new THREE.CylinderGeometry(.058, .058, .24, 16), M.chrome, wheel);
+      hub.rotation.x = Math.PI / 2;
+      torus(wheel, M.chrome, .075, .012, [0, 0, .065], 24);
+      const valve = rod(wheel, M.chrome, vector(.59, 0, .025), vector(.635, 0, .025), .013);
+      valve.castShadow = false;
+    }
+    rod(bike, M.mint, rear, seatJoint, .037);
+    rod(bike, M.mint, seatJoint, headTop, .054);
+    rod(bike, M.mint, headBottom, crankCenter, .061);
+    rod(bike, M.mint, seatJoint, crankCenter, .052);
+    rod(bike, M.mint, headTop, headBottom, .065);
+    for (const side of [-1, 1]) {
+      rod(bike, M.mint, vector(rear.x, rear.y, side * .13), vector(crankCenter.x, crankCenter.y, side * .11), .03);
+      rod(bike, M.mintLight, vector(rear.x, rear.y, side * .11), vector(seatJoint.x, seatJoint.y, side * .045), .027);
+      tube(bike, M.mint, [[headBottom.x, headBottom.y, side * .065], [1.07, 1.12, side * .12], [front.x, front.y, side * .13]], .033, 18);
+    }
+    const crankHub = mesh(new THREE.CylinderGeometry(.085, .085, .32, 20), M.chrome, bike);
+    crankHub.position.copy(crankCenter);
+    crankHub.rotation.x = Math.PI / 2;
+    rod(bike, M.chrome, vector(-.47, 1.59), vector(-.53, 1.86), .032);
+    ellipsoid(bike, M.leather, [-.51, 1.855, 0], [.32, .075, .205], -.045);
+    ellipsoid(bike, M.leather, [-.29, 1.85, 0], [.19, .047, .10]);
+    rod(bike, M.chrome, headTop, vector(.79, 1.96), .031);
+    tube(bike, M.chrome, [[.79, 1.94, 0], [.99, 2.075, 0], [1.02, 2.13, -.22], [.94, 2.13, -.43]], .028, 24);
+    tube(bike, M.chrome, [[.99, 2.075, 0], [1.02, 2.13, .22], [.94, 2.13, .43]], .028, 20);
+    for (const side of [-1, 1]) {
+      rod(bike, M.leather, vector(.94, 2.13, side * .30), vector(.94, 2.13, side * .46), .046);
+      rod(bike, M.chrome, vector(.94, 2.13, side * .46), vector(.94, 2.13, side * .475), .037);
+      tube(bike, M.rubber, [[.98, 2.105, side * .26], [1.10, 1.86, side * .21], [.80, 1.49, side * .10]], .011, 24);
+      rod(bike, M.chrome, vector(.98, 2.11, side * .29), vector(1.07, 2.08, side * .41), .012);
+    }
+    const bellCap = ellipsoid(bike, M.rim, [.98, 2.205, .20], [.065, .046, .065]);
+    rod(bike, M.chrome, vector(.98, 2.13, .20), vector(.98, 2.19, .20), .018);
+    ellipsoid(bike, M.orange, [.70, 1.7, .07], [.012, .073, .029]);
+    for (const axle of [rear, front]) {
+      const arc = [];
+      for (let i = 0; i <= 34; i++) {
+        const a = .03 * Math.PI + i / 34 * .94 * Math.PI;
+        arc.push(vector(axle.x + .794 * Math.cos(a), axle.y + .794 * Math.sin(a), 0));
+      }
+      tube(bike, M.mintLight, arc, .041, 50);
+      for (const side of [-1, 1]) rod(bike, M.chrome, vector(axle.x, axle.y, side * .14), vector(axle.x - .58, axle.y + .48, side * .035), .009);
+    }
+    for (const side of [-1, 1]) {
+      tube(bike, M.chrome, [[-1.72, 1.72, side * .19], [-.82, 1.72, side * .19], [-.78, 1.70, side * .19]], .019, 18);
+      rod(bike, M.chrome, vector(-1.19, .82, side * .14), vector(-1.63, 1.72, side * .19), .016);
+    }
+    for (let i = 0; i < 4; i++) rod(bike, M.chrome, vector(-1.63 + i * .21, 1.72, -.19), vector(-1.63 + i * .21, 1.72, .19), .013);
+    ellipsoid(bike, M.orange, [-1.82, 1.35, 0], [.028, .055, .06]);
+
+    const chainring = new THREE.Group();
+    chainring.position.set(crankCenter.x, crankCenter.y, .225);
+    bike.add(chainring);
+    const chainRadius = .18, cogRadius = chainRadius / gearRatio;
+    torus(chainring, M.chrome, chainRadius - .015, .018, [0, 0, 0], 48);
+    for (let i = 0; i < 5; i++) {
+      const a = i / 5 * TAU;
+      rod(chainring, M.chrome, vector(.025 * Math.cos(a), .025 * Math.sin(a)), vector(.16 * Math.cos(a), .16 * Math.sin(a)), .016);
+    }
+    for (let i = 0; i < 34; i++) {
+      const a = i / 34 * TAU;
+      const tooth = mesh(new THREE.BoxGeometry(.014, .023, .018), M.chain, chainring);
+      tooth.position.set(chainRadius * Math.cos(a), chainRadius * Math.sin(a), 0);
+      tooth.rotation.z = a - Math.PI / 2;
+    }
+    const rearCog = new THREE.Group();
+    rearCog.position.set(rear.x, rear.y, .225);
+    bike.add(rearCog);
+    torus(rearCog, M.chain, cogRadius, .015, [0, 0, 0], 32);
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU;
+      rod(rearCog, M.chain, vector(0, 0), vector(cogRadius * Math.cos(a), cogRadius * Math.sin(a)), .009);
+    }
+    const chainPoints = [
+      vector(crankCenter.x, crankCenter.y - chainRadius, .235),
+      vector(rear.x, rear.y - cogRadius, .235),
+      vector(rear.x - cogRadius, rear.y, .235),
+      vector(rear.x, rear.y + cogRadius, .235),
+      vector(crankCenter.x, crankCenter.y + chainRadius, .235),
+      vector(crankCenter.x + chainRadius, crankCenter.y, .235)
+    ];
+    const chainCurve = new THREE.CatmullRomCurve3(chainPoints, true, 'centripetal', .2);
+    mesh(new THREE.TubeGeometry(chainCurve, 120, .010, 5, true), M.chain, bike);
+    const chainLinks = [];
+    const linkGeometry = new THREE.BoxGeometry(.030, .012, .025);
+    for (let i = 0; i < 68; i++) chainLinks.push(mesh(linkGeometry, M.chrome, bike, false));
+    const chainLength = chainCurve.getLength();
+    const pedalRadius = .255;
+    const pedalRigs = [-1, 1].map(side => {
+      const arm = mesh(unitCylinder, M.chrome, bike);
+      const pedal = mesh(new THREE.BoxGeometry(.255, .052, .155), M.leather, bike);
+      const axle = mesh(unitCylinder, M.chrome, bike);
+      for (const z of [-.052, .052]) {
+        const strip = mesh(new THREE.BoxGeometry(.21, .008, .016), M.rubber, pedal);
+        strip.position.set(0, .03, z);
+      }
+      return { side, arm, pedal, axle, position: new THREE.Vector3() };
+    });
+
+    const bird = new THREE.Group();
+    bike.add(bird);
+    ellipsoid(bird, M.white, [-.45, 2.48, 0], [.60, .76, .44], -.26);
+    ellipsoid(bird, M.featherLight, [-.47, 2.15, 0], [.49, .38, .39], -.20);
+    ellipsoid(bird, M.white, [-.02, 2.67, 0], [.29, .44, .31], -.24);
+    for (let i = 0; i < 7; i++) {
+      const tail = ellipsoid(bird, i % 3 ? M.feather : M.gray, [-1.08 - Math.abs(i - 3) * .012, 2.42 + Math.abs(i - 3) * .008, (i - 3) * .059], [.34, .073, .049], -.29);
+      tail.rotation.y = (i - 3) * .035;
+    }
+    tube(bird, M.white, [[-.03, 2.68, 0], [.22, 2.91, 0], [.31, 3.16, 0], [.33, 3.39, 0], [.58, 3.49, 0]], .172, 48);
+    ellipsoid(bird, M.white, [.24, 3.01, 0], [.20, .28, .19], -.34);
+    ellipsoid(bird, M.featherLight, [.30, 3.33, -.015], [.173, .24, .16], -.2);
+    const head = new THREE.Group();
+    head.position.set(.65, 3.49, 0);
+    bird.add(head);
+    ellipsoid(head, M.white, [0, .045, 0], [.285, .239, .205], .10);
+    ellipsoid(head, M.white, [.18, -.015, 0], [.16, .14, .172], -.1);
+    for (let i = 0; i < 6; i++) {
+      ellipsoid(head, i % 2 ? M.featherLight : M.white, [-.19 - i * .021, .20 + (5 - i) * .005, (i - 2.5) * .034], [.155, .036, .025], -.27 - i * .025);
+    }
+    function makeBill(lower) {
+      const rings = 40, sides = 24;
+      const vertices = [], indices = [], colors = [];
+      const topColor = new THREE.Color('#f4ba4d'), bottomColor = new THREE.Color('#df8730');
+      for (let i = 0; i <= rings; i++) {
+        const t = i / rings;
+        const x = .215 + t * 1.235;
+        const width = .162 * (1 - .83 * t) + .023 * Math.sin(Math.PI * t);
+        for (let j = 0; j <= sides; j++) {
+          const a = j / sides * TAU;
+          const sine = Math.sin(a);
+          const y = -.025 - t * .079 + (lower ? (sine < 0 ? sine * (.325 * Math.pow(Math.sin(Math.PI * t), .72) + .025) : sine * .017) : sine * (.052 * (1 - .56 * t)) + .032);
+          vertices.push(x, y, Math.cos(a) * width);
+          const color = topColor.clone().lerp(bottomColor, lower ? Math.max(0, -sine) * .72 : t * .25);
+          colors.push(color.r, color.g, color.b);
+          if (i < rings && j < sides) {
+            const index = i * (sides + 1) + j;
+            indices.push(index, index + sides + 1, index + 1, index + 1, index + sides + 1, index + sides + 2);
+          }
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.setIndex(indices);
+      geometry.computeVertexNormals();
+      return mesh(geometry, lower ? M.pouch : material('#f6bd51', { vertexColors: true, roughness: .52, side: THREE.DoubleSide }), head);
+    }
+    makeBill(false);
+    makeBill(true);
+    ellipsoid(head, M.bill, [.25, -.082, 0], [.13, .16, .15]);
+    ellipsoid(head, M.orange, [1.445, -.107, 0], [.040, .049, .030], -.22);
+    for (const side of [-1, 1]) {
+      const seam = [];
+      for (let i = 0; i <= 16; i++) {
+        const t = i / 16;
+        seam.push([.245 + t * 1.185, -.023 - t * .079, side * (.162 * (1 - .83 * t) + .023 * Math.sin(Math.PI * t))]);
+      }
+      tube(head, M.orange, seam, .006, 24);
+      ellipsoid(head, M.leather, [.40, .021, side * .137], [.027, .009, .006], -.07, true);
+    }
+    const eyes = [];
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Group();
+      eye.position.set(.073, .086, side * .19);
+      head.add(eye);
+      ellipsoid(eye, M.eye, [0, 0, 0], [.079, .079, .027]);
+      ellipsoid(eye, M.pupil, [.011, .001, side * .024], [.039, .043, .018]);
+      ellipsoid(eye, M.white, [.002, .019, side * .039], [.012, .013, .006], 0, true);
+      ellipsoid(head, M.feather, [.051, .165, side * .184], [.086, .015, .019], -.12);
+      eyes.push(eye);
+    }
+
+    const wings = [-1, 1].map(side => {
+      const upper = mesh(sphereGeometry, M.white, bike);
+      const fore = mesh(sphereGeometry, M.featherLight, bike);
+      const feathers = [];
+      for (let i = 0; i < 9; i++) feathers.push(mesh(sphereGeometry, i > 6 ? M.darkFeather : i > 3 ? M.gray : M.feather, bike));
+      const tips = [];
+      for (let i = 0; i < 3; i++) tips.push(mesh(sphereGeometry, M.featherLight, bike));
+      return { side, upper, fore, feathers, tips };
+    });
+    const footShape = new THREE.Shape();
+    footShape.moveTo(-.12, -.045);
+    footShape.lineTo(-.035, -.09);
+    footShape.lineTo(.24, -.137);
+    footShape.lineTo(.20, -.057);
+    footShape.lineTo(.29, -.018);
+    footShape.lineTo(.21, .029);
+    footShape.lineTo(.24, .121);
+    footShape.lineTo(-.005, .084);
+    footShape.lineTo(-.12, .039);
+    footShape.closePath();
+    const footGeometry = new THREE.ExtrudeGeometry(footShape, { depth: .024, bevelEnabled: true, bevelSegments: 2, steps: 1, bevelSize: .012, bevelThickness: .010 });
+    const legs = pedalRigs.map(rig => {
+      const thigh = mesh(unitCylinder, M.leg, bike);
+      const shin = mesh(unitCylinder, M.leg, bike);
+      const plumage = mesh(sphereGeometry, M.white, bike);
+      const knee = ellipsoid(bike, M.leg, [0, 0, 0], [.060, .060, .060], 0, true);
+      const ankle = ellipsoid(bike, M.orange, [0, 0, 0], [.055, .045, .045], 0, true);
+      const foot = new THREE.Group();
+      bike.add(foot);
+      const web = mesh(footGeometry, M.foot, foot);
+      web.rotation.x = Math.PI / 2;
+      for (const offset of [-.105, -.015, .092]) {
+        tube(foot, M.leg, [[-.06, .01, 0], [.06, .012, offset * .55], [.225, .003, offset]], .008, 10);
+        ellipsoid(foot, M.leather, [.24, -.004, offset], [.025, .01, .010], -.05, true);
+      }
+      return { rig, thigh, shin, plumage, knee, ankle, foot };
+    });
+
+    let seed = 137;
+    function random() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    const movingProps = [];
+    function tree(x, z, height) {
+      const group = new THREE.Group();
+      scene.add(group);
+      group.position.set(x, 0, z);
+      const h = height;
+      rod(group, M.trunk, vector(0, 0), vector(.05, h * .70), .078);
+      rod(group, M.trunk, vector(0, h * .43), vector(-.38, h * .70, .06), .036);
+      rod(group, M.trunk, vector(.02, h * .50), vector(.40, h * .76, -.03), .033);
+      ellipsoid(group, M.leafDark, [0, h * .75, 0], [h * .25, h * .28, h * .23], -.08, true);
+      ellipsoid(group, M.leaf, [-.31, h * .69, .06], [h * .23, h * .20, h * .21], -.24, true);
+      ellipsoid(group, M.leaf2, [.31, h * .80, -.02], [h * .21, h * .23, h * .20], .20, true);
+      ellipsoid(group, M.leaf2, [-.04, h * .95, -.04], [h * .18, h * .18, h * .18], 0, true);
+      movingProps.push({ object: group, baseX: x, span: 48 });
+      return group;
+    }
+    for (let i = 0; i < 17; i++) tree(-23 + i * 2.9 + random(), -4.5 - random() * 6, 2.4 + random() * 2.4);
+    for (let i = 0; i < 9; i++) {
+      const hill = ellipsoid(scene, i % 2 ? M.hill : M.leaf2, [-30 + i * 8, -.22, -16 - random() * 3], [5.7 + random() * 3, 1.7 + random() * 1.8, 4.5], 0, true);
+      hill.castShadow = false;
+    }
+    const dashGeometry = new THREE.BoxGeometry(1.15, .005, .034);
+    for (let i = 0; i < 20; i++) {
+      const dash = mesh(dashGeometry, M.roadLine, scene, false);
+      dash.position.set(-29 + i * 3, .023, 0);
+      movingProps.push({ object: dash, baseX: dash.position.x, span: 60 });
+    }
+    for (let i = 0; i < 58; i++) {
+      const group = new THREE.Group();
+      scene.add(group);
+      const side = i % 2 ? 1 : -1;
+      const x = -23 + random() * 46;
+      group.position.set(x, 0, side * (1.95 + random() * 2.2));
+      for (let j = 0; j < 3; j++) {
+        const blade = mesh(new THREE.ConeGeometry(.025, .21 + random() * .11, 4), M.grass, group, false);
+        blade.position.set((j - 1) * .042, .115, (random() - .5) * .08);
+        blade.rotation.z = (j - 1) * .26;
+      }
+      if (i % 2 === 0) {
+        const h = .25 + random() * .17;
+        rod(group, M.grass, vector(0, 0), vector(.03, h), .009).castShadow = false;
+        const flowerMat = i % 3 ? M.flowerWhite : i % 4 ? M.flower : M.flowerPink;
+        for (let j = 0; j < 5; j++) {
+          const angle = j / 5 * TAU;
+          const petal = ellipsoid(group, flowerMat, [.03 + Math.cos(angle) * .040, h + .014, Math.sin(angle) * .040], [.036, .015, .025], 0, true);
+          petal.rotation.y = -angle;
+          petal.castShadow = false;
+        }
+        ellipsoid(group, M.bill, [.03, h + .022, 0], [.024, .018, .024], 0, true).castShadow = false;
+      }
+      movingProps.push({ object: group, baseX: x, span: 48 });
+    }
+    for (let i = 0; i < 22; i++) {
+      const x = -22 + random() * 44;
+      const rock = ellipsoid(scene, M.stone, [x, .055, (i % 2 ? 1 : -1) * (1.9 + random() * .5)], [.10 + random() * .13, .07 + random() * .07, .08 + random() * .08], random(), true);
+      movingProps.push({ object: rock, baseX: x, span: 48 });
+    }
+    const sign = new THREE.Group();
+    sign.position.set(11, 0, -2.35);
+    scene.add(sign);
+    rod(sign, M.trunk, vector(0, 0), vector(0, 1.46), .036);
+    const signShape = new THREE.Shape();
+    signShape.moveTo(-.35, -.11);signShape.lineTo(.17, -.11);signShape.lineTo(.34, 0);signShape.lineTo(.17, .11);signShape.lineTo(-.35, .11);signShape.closePath();
+    const arrow = mesh(new THREE.ExtrudeGeometry(signShape, { depth: .047, bevelEnabled: true, bevelSize: .013, bevelThickness: .013, bevelSegments: 1, steps: 1 }), M.mint, sign);
+    arrow.position.y = 1.32;
+    movingProps.push({ object: sign, baseX: 11, span: 48 });
+    const clouds = [];
+    for (let i = 0; i < 6; i++) {
+      const cloud = new THREE.Group();
+      scene.add(cloud);
+      cloud.position.set(-19 + i * 7, 7.1 + random() * 2.5, -20 - random() * 5);
+      for (let j = 0; j < 5; j++) {
+        const puff = ellipsoid(cloud, M.cloud, [(j - 2) * .48, j % 2 * .15, (random() - .5) * .20], [.65, .29 + random() * .22, .39], 0, true);
+        puff.castShadow = false;
+      }
+      clouds.push(cloud);
+    }
+    const distantBirds = [];
+    for (let i = 0; i < 5; i++) {
+      const group = new THREE.Group();
+      group.position.set(-8 + i * .9, 5.8 + Math.sin(i) * .2, -15 - i * .45);
+      scene.add(group);
+      const left = rod(group, M.gray, vector(0, 0), vector(-.15, .085), .011);
+      const right = rod(group, M.gray, vector(0, 0), vector(.15, .085), .011);
+      left.castShadow = right.castShadow = false;
+      distantBirds.push({ group, left, right });
+    }
+
+    const state = { paused: matchMedia('(prefers-reduced-motion: reduce)').matches, rpm: 44, cadence: 44, phase: 0, distance: 0, sunset: false, bellTime: -100, view: 'follow' };
+    let cameraTransition = null;
+    function cameraPreset(view) {
+      const mobile = innerWidth < 700;
+      const fit = mobile ? Math.max(1.4, 1 / camera.aspect * .88) : 1;
+      const target = mobile ? vector(.12, 1.60, 0) : vector(-1.02, 1.66, 0);
+      const offsets = {
+        follow: vector(5.65, 2.1, 7.7),
+        side: vector(.2, 1.35, 9.6),
+        overhead: vector(3.7, 8.3, 5.0)
+      };
+      if (mobile) target.y = 2.03;
+      return { target, position: target.clone().add(offsets[view].clone().multiplyScalar(fit)) };
+    }
+    function setView(view, immediate = false) {
+      state.view = view;
+      const preset = cameraPreset(view);
+      if (immediate) {
+        camera.position.copy(preset.position);
+        controls.target.copy(preset.target);
+        controls.update();
+        cameraTransition = null;
+      } else cameraTransition = { position: preset.position, target: preset.target };
+      document.querySelectorAll('.camera-button').forEach(button => {
+        const active = button.dataset.view === view;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+    }
+    controls.addEventListener('start', () => { cameraTransition = null; });
+    setView('follow', true);
+    document.querySelectorAll('.camera-button').forEach(button => button.addEventListener('click', () => setView(button.dataset.view)));
+    const playButton = document.getElementById('play');
+    function updatePlay() {
+      playButton.classList.toggle('paused', state.paused);
+      playButton.setAttribute('aria-label', state.paused ? '继续骑行' : '暂停骑行');
+      playButton.setAttribute('aria-pressed', String(state.paused));
+      document.getElementById('status').textContent = state.paused ? 'TAKING A LITTLE BREATHER' : 'ENJOYING THE RIDE';
+    }
+    function togglePlay() { state.paused = !state.paused; updatePlay(); }
+    playButton.addEventListener('click', togglePlay);
+    updatePlay();
+    const pace = document.getElementById('pace');
+    pace.addEventListener('input', () => {
+      state.rpm = Number(pace.value);
+      document.getElementById('rpm-value').textContent = pace.value;
+      const percent = (state.rpm - 24) / 64 * 100;
+      pace.style.background = `linear-gradient(to right,var(--accent) ${percent}%,#dcded4 ${percent}%)`;
+    });
+    document.getElementById('theme').addEventListener('click', () => {
+      state.sunset = !state.sunset;
+      document.getElementById('theme-label').textContent = state.sunset ? '落日余晖' : '午后晴天';
+      document.getElementById('theme').setAttribute('aria-label', state.sunset ? '切换到午后光线' : '切换到日落光线');
+    });
+    const infoButton = document.getElementById('info');
+    infoButton.addEventListener('click', () => {
+      const open = document.getElementById('info-panel').classList.toggle('open');
+      infoButton.setAttribute('aria-expanded', String(open));
+    });
+    let toastTimeout, audioContext;
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.textContent = text;
+      toast.classList.add('visible');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => toast.classList.remove('visible'), 2300);
+    }
+    async function ringBell() {
+      state.bellTime = performance.now() / 1000;
+      showToast('叮铃！借过一下，快乐正在路上。');
+      try {
+        audioContext ??= new (window.AudioContext || window.webkitAudioContext)();
+        await audioContext.resume();
+        const now = audioContext.currentTime;
+        for (const [frequency, delay, volume] of [[1760, 0, .11], [2640, 0, .045], [2217, .12, .075], [3325, .12, .025]]) {
+          const oscillator = audioContext.createOscillator();
+          const gain = audioContext.createGain();
+          oscillator.type = 'sine';
+          oscillator.frequency.value = frequency;
+          gain.gain.setValueAtTime(0, now + delay);
+          gain.gain.linearRampToValueAtTime(volume, now + delay + .005);
+          gain.gain.exponentialRampToValueAtTime(.0001, now + delay + 1.2);
+          oscillator.connect(gain).connect(audioContext.destination);
+          oscillator.start(now + delay);
+          oscillator.stop(now + delay + 1.3);
+          oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+        }
+      } catch { showToast('叮铃！快乐正在路上。（当前浏览器未启用声音）'); }
+    }
+    document.getElementById('bell').addEventListener('click', ringBell);
+    addEventListener('keydown', event => {
+      if (event.code === 'Escape') {
+        document.getElementById('info-panel').classList.remove('open');
+        infoButton.setAttribute('aria-expanded', 'false');
+        return;
+      }
+      if (event.target instanceof HTMLInputElement || event.metaKey || event.ctrlKey || event.altKey || event.repeat) return;
+      if (event.code === 'Space' && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); togglePlay(); }
+      if (event.code === 'KeyB') ringBell();
+      if (event.code === 'KeyR') setView('follow');
+    });
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setSize(innerWidth, innerHeight);
+      setView(state.view, true);
+    });
+
+    function updateRider(time) {
+      const phase = state.phase;
+      const moving = state.paused ? 0 : 1;
+      bird.position.y = Math.sin(phase * 2) * .015;
+      bird.rotation.x = Math.sin(phase) * .017;
+      bird.rotation.z = Math.sin(phase * 2) * .008;
+      bird.updateMatrixWorld(true);
+      const bellElapsed = time - state.bellTime;
+      const bellReaction = bellElapsed >= 0 && bellElapsed < 1.7 ? Math.sin(bellElapsed * Math.PI / 1.7) : 0;
+      head.rotation.y = Math.sin(time * .52) * .024 + bellReaction * .15;
+      head.rotation.z = Math.sin(time * .7) * .008 + bellReaction * .065;
+      const blinkCycle = time % 5.7;
+      const blink = blinkCycle < .16 ? Math.max(.06, Math.abs(blinkCycle - .08) / .08) : 1;
+      eyes.forEach(eye => { eye.scale.y = blink; });
+      bellCap.rotation.z = bellElapsed < .7 ? Math.sin(bellElapsed * 45) * .1 * Math.exp(-bellElapsed * 5) : 0;
+      wheels.forEach(wheel => { wheel.rotation.z = phase * gearRatio; });
+      chainring.rotation.z = phase;
+      rearCog.rotation.z = phase * gearRatio;
+      for (let i = 0; i < chainLinks.length; i++) {
+        const t = ((i / chainLinks.length - phase * chainRadius / chainLength) % 1 + 1) % 1;
+        chainLinks[i].position.copy(chainCurve.getPointAt(t));
+        const tangent = chainCurve.getTangentAt(t);
+        chainLinks[i].rotation.z = Math.atan2(tangent.y, tangent.x);
+      }
+      for (const rig of pedalRigs) {
+        const angle = phase + (rig.side < 0 ? Math.PI : 0);
+        rig.position.set(crankCenter.x + Math.cos(angle) * pedalRadius, crankCenter.y + Math.sin(angle) * pedalRadius, rig.side * .36);
+        rig.pedal.position.copy(rig.position);
+        const crankStart = vector(crankCenter.x, crankCenter.y, rig.side * .27);
+        const crankEnd = vector(rig.position.x, rig.position.y, rig.side * .27);
+        placeBetween(rig.arm, crankStart, crankEnd, .024, .019);
+        placeBetween(rig.axle, crankEnd, rig.position, .023);
+      }
+      for (const leg of legs) {
+        const side = leg.rig.side;
+        const hip = bird.localToWorld(vector(-.43, 2.045, side * .26));
+        const footPosition = leg.rig.position.clone().add(vector(-.035, .065, 0));
+        const axis = footPosition.clone().sub(hip);
+        const distance = axis.length();
+        axis.normalize();
+        const upperLength = .77, lowerLength = .82;
+        const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
+        const bend = vector(1, 0, side * .12);
+        bend.addScaledVector(axis, -bend.dot(axis)).normalize();
+        const height = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
+        const knee = hip.clone().addScaledVector(axis, along).addScaledVector(bend, height);
+        placeBetween(leg.thigh, hip, knee, .048);
+        placeBetween(leg.shin, knee, footPosition, .037);
+        const featherEnd = hip.clone().lerp(knee, .50);
+        placeBetween(leg.plumage, hip, featherEnd, .14, .115);
+        leg.plumage.scale.y *= .70;
+        leg.knee.position.copy(knee);
+        leg.ankle.position.copy(footPosition);
+        leg.foot.position.copy(footPosition);
+        leg.foot.rotation.y = side * -.08;
+      }
+      for (const wing of wings) {
+        const side = wing.side;
+        const shoulder = bird.localToWorld(vector(-.31, 2.71, side * .34));
+        const elbow = bird.localToWorld(vector(-.03, 2.35, side * .57));
+        const wrist = vector(.94, 2.175, side * .38);
+        placeBetween(wing.upper, shoulder, elbow, .218, .10);
+        wing.upper.scale.y *= .75;
+        placeBetween(wing.fore, elbow, wrist, .135, .075);
+        wing.fore.scale.y *= .65;
+        for (let i = 0; i < wing.feathers.length; i++) {
+          const t = i / 9;
+          const start = shoulder.clone().lerp(elbow, t * .8).add(vector(-.015, 0, side * .09));
+          const end = start.clone().add(vector(-.28 - t * .15, -.23 - t * .23, side * .035));
+          placeBetween(wing.feathers[i], start, end, .057 - t * .012, .025);
+          wing.feathers[i].scale.y *= .65;
+        }
+        for (let i = 0; i < wing.tips.length; i++) {
+          const start = elbow.clone().lerp(wrist, .55 + i * .08).add(vector(0, -.015, side * .018));
+          const end = wrist.clone().add(vector(.03 + i * .025, -.032, side * (i - 1) * .033));
+          placeBetween(wing.tips[i], start, end, .035, .023);
+          wing.tips[i].scale.y *= .64;
+        }
+      }
+      distantBirds.forEach((item, i) => {
+        const flap = Math.sin(time * 2.2 + i * .8) * .07;
+        placeBetween(item.left, vector(0, 0), vector(-.15, .085 + flap), .011);
+        placeBetween(item.right, vector(0, 0), vector(.15, .085 + flap), .011);
+        item.group.position.x += moving * .003;
+        if (item.group.position.x > 22) item.group.position.x = -22;
+      });
+    }
+
+    const daySky = new THREE.Color('#eee9df'), eveningSky = new THREE.Color('#efdbca');
+    const daySun = new THREE.Color('#fff1d5'), eveningSun = new THREE.Color('#ffbb79');
+    const dayGround = new THREE.Color('#e4e3ce'), eveningGround = new THREE.Color('#ddcdb1');
+    let eveningMix = 0, lastTime = performance.now(), lastStats = 0;
+    document.addEventListener('visibilitychange', () => { lastTime = performance.now(); });
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, .05);
+      lastTime = now;
+      const time = now / 1000;
+      state.cadence = THREE.MathUtils.damp(state.cadence, state.rpm, 3, dt);
+      const angularVelocity = state.paused ? 0 : state.cadence / 60 * TAU;
+      state.phase -= angularVelocity * dt;
+      const speed = angularVelocity * gearRatio * wheelRadius;
+      state.distance += speed * dt;
+      for (const prop of movingProps) prop.object.position.x = ((prop.baseX - state.distance + prop.span / 2) % prop.span + prop.span) % prop.span - prop.span / 2;
+      clouds.forEach((cloud, i) => { cloud.position.x = -19 + i * 7 + Math.sin(time * .019 + i) * .8; });
+      updateRider(time);
+      eveningMix = THREE.MathUtils.damp(eveningMix, state.sunset ? 1 : 0, 2.2, dt);
+      scene.background.copy(daySky).lerp(eveningSky, eveningMix);
+      scene.fog.color.copy(scene.background);
+      sunlight.color.copy(daySun).lerp(eveningSun, eveningMix);
+      sunlight.position.set(-3.5 - eveningMix * 3, 8 - eveningMix * 3.8, 5);
+      sunlight.intensity = 3.6 - eveningMix * .5;
+      hemi.intensity = 2.35 - eveningMix * .65;
+      M.ground.color.copy(dayGround).lerp(eveningGround, eveningMix);
+      if (cameraTransition) {
+        const blend = 1 - Math.exp(-dt * 4.5);
+        camera.position.lerp(cameraTransition.position, blend);
+        controls.target.lerp(cameraTransition.target, blend);
+        if (camera.position.distanceTo(cameraTransition.position) < .008) cameraTransition = null;
+      }
+      controls.update();
+      renderer.render(scene, camera);
+      if (now - lastStats > 150) {
+        document.getElementById('speed-value').textContent = (speed * 3.6).toFixed(1);
+        document.getElementById('distance-value').textContent = (state.distance / 1000).toFixed(2);
+        lastStats = now;
+      }
+      if (!window.sceneReady) {
+        window.sceneReady = true;
+        document.getElementById('loading').classList.add('hide');
+      }
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

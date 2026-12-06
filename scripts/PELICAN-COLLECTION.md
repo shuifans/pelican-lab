@@ -89,3 +89,5 @@
 3D 第九批于 2026-12-01 收录 `step5 / max`，参考视口为 1280 × 800。原作通过 importmap 从 jsDelivr 加载 three.js 0.170.0 与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
 
 3D 第十批于 2026-12-03 收录 `minimax-m4 / max`，参考视口为 1280 × 800。原作通过 importmap 从 jsDelivr 加载 three.js 0.160.0 与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
+
+3D 第十一批于 2026-12-06 收录 `qaudex-ultimate-261206 / xhigh` 与 `deepseek-v4.1-flash-1017 / max`，参考视口均为 1280 × 800。两份原作通过 importmap 从 jsDelivr 加载 three.js（前者 0.170.0，后者 0.160.0）与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与镜头交互。

@@ -42,6 +42,10 @@
     {
       "id": "batch-010",
       "label": "第十批 3D"
+    },
+    {
+      "id": "batch-011",
+      "label": "第十一批 3D"
     }
   ],
   "results": [
@@ -563,6 +567,76 @@
       },
       "previewKind": "webgl",
       "previewArtifactPath": "/playground/pelican-3d/assets/batch-010/batch-010-minimax-m4-max-a1dc168e66.preview.html.txt",
+      "previewDependencies": [
+        "three@0.160.0"
+      ]
+    },
+    {
+      "id": "batch-011-qaudex-ultimate-261206-xhigh-be4cad8a13",
+      "modelId": "qaudex-ultimate-261206",
+      "modelLabel": "qaudex-ultimate-261206",
+      "reasoningEffort": "xhigh",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-011",
+      "runId": "be4cad8a13",
+      "sourceFilename": "pelican-bicycle-3d-qaudex-ultimate-261206-xhigh.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-011/batch-011-qaudex-ultimate-261206-xhigh-be4cad8a13.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-011/batch-011-qaudex-ultimate-261206-xhigh-be4cad8a13.webp",
+      "sha256": "be4cad8a13306bbff2665b7b45844882ed788200defafe4fd5a9035744cb529e",
+      "importedAt": "2026-12-06T03:05:12.331Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "captured after scene initialization with animation running for about 6 s; animation phase varies",
+        "capturedOn": "2026-12-06"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-011/batch-011-qaudex-ultimate-261206-xhigh-be4cad8a13.preview.html.txt",
+      "previewDependencies": [
+        "three@0.170.0"
+      ]
+    },
+    {
+      "id": "batch-011-deepseek-v4.1-flash-1017-max-54faba28d3",
+      "modelId": "deepseek-v4.1-flash-1017",
+      "modelLabel": "deepseek-v4.1-flash-1017",
+      "reasoningEffort": "max",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-011",
+      "runId": "54faba28d3",
+      "sourceFilename": "pelican-bicycle-3d-deepseek-v4.1-flash-1017-max.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-011/batch-011-deepseek-v4.1-flash-1017-max-54faba28d3.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-011/batch-011-deepseek-v4.1-flash-1017-max-54faba28d3.webp",
+      "sha256": "54faba28d3cd141e747cbe143e329b0a9e23ff1d95433b2b4ef5ac5545cdb85f",
+      "importedAt": "2026-12-06T03:05:12.331Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "captured after scene initialization with animation running for about 6 s; animation phase varies",
+        "capturedOn": "2026-12-06"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-011/batch-011-deepseek-v4.1-flash-1017-max-54faba28d3.preview.html.txt",
       "previewDependencies": [
         "three@0.160.0"
       ]
