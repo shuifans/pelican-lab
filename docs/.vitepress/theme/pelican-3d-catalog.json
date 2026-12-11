@@ -46,6 +46,10 @@
     {
       "id": "batch-011",
       "label": "第十一批 3D"
+    },
+    {
+      "id": "batch-012",
+      "label": "第十二批 3D"
     }
   ],
   "results": [
@@ -639,6 +643,41 @@
       "previewArtifactPath": "/playground/pelican-3d/assets/batch-011/batch-011-deepseek-v4.1-flash-1017-max-54faba28d3.preview.html.txt",
       "previewDependencies": [
         "three@0.160.0"
+      ]
+    },
+    {
+      "id": "batch-012-mimo-v2.6-pro-default-ed18479fbd",
+      "modelId": "mimo-v2.6-pro",
+      "modelLabel": "mimo-v2.6-pro",
+      "reasoningEffort": "default",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-012",
+      "runId": "ed18479fbd",
+      "sourceFilename": "pelican-bicycle-3d-mimo-v2.6-pro-default.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-default-ed18479fbd.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-default-ed18479fbd.webp",
+      "sha256": "ed18479fbd598abbcaa1c5ec0c74ce16f092527b7fe5e88e443233a7ecb36cd4",
+      "importedAt": "2026-12-11T10:19:06.189Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "captured after scene initialization with animation running for about 6 s; animation phase varies",
+        "capturedOn": "2026-12-11"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-default-ed18479fbd.preview.html.txt",
+      "previewDependencies": [
+        "three@0.164.1"
       ]
     }
   ]
