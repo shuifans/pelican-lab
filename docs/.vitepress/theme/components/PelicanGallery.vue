@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { EFFORT_ORDER, filterResults, readFilters, writeFilters } from '../pelican.mjs'
 import { setArtworkAudioActive } from '../artworkAudio.js'
@@ -48,11 +48,16 @@ const downloadBusy = ref(false)
 const grid = ref<HTMLElement>()
 const modelMenu = ref<HTMLDetailsElement>()
 const dialog = ref<HTMLDialogElement>()
+const preview = ref<{ toggleFullscreen: () => void; enterFullscreen: () => void | Promise<void>; exitFullscreen: () => void }>()
+const fullscreenButton = ref<HTMLButtonElement>()
+const fullscreenActive = ref(false)
 let visibility: IntersectionObserver | undefined
 let returnFocus: HTMLElement | null = null
 let previousOverflow: string | null = null
 let noticeTimer: ReturnType<typeof setTimeout> | undefined
 let downloadRequest: AbortController | undefined
+let fitBeforeFullscreen = false
+let cancelGuardUntil = 0
 
 const allModels = [...new Set(catalog.results.map(result => result.modelId))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
 const availableEfforts = EFFORT_ORDER.filter(effort => catalog.results.some(result => result.reasoningEffort === effort))
@@ -102,6 +107,34 @@ function dismissMenu(event: Event) {
   }
 }
 function onVisibility() { pageVisible.value = !document.hidden }
+function resetFullscreen() {
+  if (!fullscreenActive.value) return
+  // 刚退出全屏的那一下 Esc 不许连带关掉弹窗。
+  cancelGuardUntil = Date.now() + 400
+  fullscreenActive.value = false
+  fitWindow.value = fitBeforeFullscreen
+}
+function leaveFullscreen() {
+  preview.value?.exitFullscreen()
+  resetFullscreen()
+}
+function toggleFullscreen() {
+  if (fullscreenActive.value) { leaveFullscreen(); return }
+  fitBeforeFullscreen = fitWindow.value
+  preview.value?.toggleFullscreen()
+}
+function onPreviewFullscreen(active: boolean) {
+  if (active) { fullscreenActive.value = true; return }
+  const wasActive = fullscreenActive.value
+  resetFullscreen()
+  if (wasActive && dialog.value?.open) nextTick(() => fullscreenButton.value?.focus())
+}
+function onCancel(event: Event) {
+  // 全屏或铺满期间的 Esc 只退出全屏，详情弹窗保持打开。
+  if (!fullscreenActive.value && Date.now() >= cancelGuardUntil) return
+  event.preventDefault()
+  leaveFullscreen()
+}
 async function openDetail(result: Result, event?: Event) {
   detail.value = result
   fitWindow.value = false
@@ -115,8 +148,9 @@ async function openDetail(result: Result, event?: Event) {
     if (props.audio) setArtworkAudioActive(true)
   }
 }
-function closeDetail() { dialog.value?.close() }
+function closeDetail() { leaveFullscreen(); dialog.value?.close() }
 function onClose() {
+  leaveFullscreen()
   detail.value = null
   downloadRequest?.abort()
   if (props.audio) setArtworkAudioActive(false)
@@ -126,7 +160,9 @@ function onClose() {
 }
 function stepDetail(step: number) {
   const next = shown.value[detailIndex.value + step]
-  if (next) detail.value = next
+  if (!next) return
+  leaveFullscreen()
+  detail.value = next
 }
 function sameModel() {
   if (!detail.value) return
@@ -167,6 +203,8 @@ async function downloadOriginal() {
   } finally { downloadBusy.value = false }
 }
 
+watch(pageVisible, visible => { if (!visible) leaveFullscreen() })
+
 onMounted(() => {
   onVisibility()
   visibility = new IntersectionObserver(entries => {
@@ -185,6 +223,7 @@ onMounted(() => {
   window.addEventListener('popstate', restoreFilters)
 })
 onBeforeUnmount(() => {
+  leaveFullscreen()
   visibility?.disconnect()
   clearTimeout(noticeTimer)
   downloadRequest?.abort()
@@ -262,12 +301,12 @@ onBeforeUnmount(() => {
     <footer class="collection-footer"><p>同一条提示词，各自的想象力。</p><p>模型与 effort 按收录文件标注；同名档位不代表相同计算预算。<br />最近收录 {{ lastImported }} <span>·</span> {{ coverCards ? '列表只显示真实截图，点击作品后在详情中运行。' : '动画自动播放，点击作品即可放大查看。' }}</p></footer>
     <p v-if="announcement" class="gallery-notice" role="status">{{ announcement }}</p>
 
-    <dialog ref="dialog" class="pelican-dialog" aria-labelledby="detail-title" @close="onClose" @click="($event.target === dialog) && closeDetail()">
+    <dialog ref="dialog" class="pelican-dialog" aria-labelledby="detail-title" @cancel="onCancel" @close="onClose" @click="($event.target === dialog) && closeDetail()">
       <div v-if="detail" class="detail-content">
         <header class="detail-heading"><div><p class="eyebrow">PELICAN LAB <span>·</span> {{ detailIndex + 1 }} / {{ shown.length }}</p><h2 id="detail-title">{{ detail.modelLabel }} <span class="effort-tag">{{ detail.reasoningEffort }}</span></h2></div><button class="quiet-button" type="button" autofocus @click="closeDetail">关闭</button></header>
         <p v-if="audio" class="detail-audio-hint">点击画面或播放按钮解锁作品声音</p>
-        <div class="detail-stage"><PelicanPreview v-if="pageVisible" :key="detail.id" :source="detail.previewArtifactPath || detail.artifactPath" :viewport="detail.previewViewport" :kind="previewKind" :title="`${detail.modelLabel} ${detail.reasoningEffort} 完整原始作品`" :fit="fitWindow" /></div>
-        <div class="detail-toolbar"><div><button class="quiet-button" type="button" :aria-pressed="fitWindow" @click="fitWindow = !fitWindow">{{ fitWindow ? '恢复完整画面' : '适应窗口' }}</button></div><div><button class="quiet-button" type="button" :disabled="detailIndex <= 0" @click="stepDetail(-1)">上一个</button><button class="quiet-button" type="button" :disabled="detailIndex >= shown.length - 1" @click="stepDetail(1)">下一个</button></div></div>
+        <div class="detail-stage"><PelicanPreview v-if="pageVisible" ref="preview" :key="detail.id" :source="detail.previewArtifactPath || detail.artifactPath" :viewport="detail.previewViewport" :kind="previewKind" :title="`${detail.modelLabel} ${detail.reasoningEffort} 完整原始作品`" :fit="fitWindow" @fullscreenchange="onPreviewFullscreen" /></div>
+        <div class="detail-toolbar"><div><button class="quiet-button" type="button" :aria-pressed="fitWindow" :disabled="fullscreenActive" @click="fitWindow = !fitWindow">{{ fitWindow ? '恢复完整画面' : '适应窗口' }}</button><button ref="fullscreenButton" class="quiet-button" type="button" :aria-pressed="fullscreenActive" @click="toggleFullscreen">{{ fullscreenActive ? '退出全屏' : '全屏' }}</button></div><div><button class="quiet-button" type="button" :disabled="detailIndex <= 0" @click="stepDetail(-1)">上一个</button><button class="quiet-button" type="button" :disabled="detailIndex >= shown.length - 1" @click="stepDetail(1)">下一个</button></div></div>
         <div class="detail-info"><p>{{ catalog.prompt }}</p><div><span>{{ batchLabel(detail.batchId) }} <span>·</span> {{ detail.promptVersion }} <span>·</span> 收录于 {{ detail.importedAt.slice(0, 10) }}</span><div class="detail-actions"><button type="button" @click="copyPrompt">{{ copyLabel }}</button><button type="button" @click="sameModel">只看该模型</button><button type="button" :disabled="downloadBusy" @click="downloadOriginal">{{ downloadBusy ? '准备下载…' : '下载原始 HTML' }}</button></div></div></div>
       </div>
     </dialog>
@@ -373,6 +412,7 @@ summary::-webkit-details-marker { display: none; }
 .detail-stage { background: var(--coast-wash); }
 .detail-audio-hint { margin: 0; padding: 9px 22px; border-bottom: 1px solid var(--coast-line); background: var(--coast-wash); color: var(--coast-muted); font-size: 12px; }
 .detail-stage :deep(.pelican-preview) { max-height: calc(100dvh - 260px); }
+.detail-stage :deep(.pelican-preview.is-fullscreen) { max-height: none; }
 .detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 22px; border-top: 1px solid var(--coast-line); }
 .detail-toolbar > div { display: flex; gap: 9px; }
 .detail-info { padding: 0 22px 20px; font-size: 12px; line-height: 1.8; color: var(--coast-muted); }

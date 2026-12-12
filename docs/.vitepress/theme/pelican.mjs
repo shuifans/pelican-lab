@@ -47,11 +47,14 @@ export function writeFilters(url, state) {
 }
 
 // The archive stays byte-for-byte intact. Only the sandboxed preview gets this policy.
+export const PREVIEW_ESCAPE_MESSAGE = 'pelican-preview-escape'
 export function previewDocument(html) {
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
   const meta = `<meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer">`
-  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, head => head + meta)
-  return `<!doctype html><head>${meta}</head>${html}`
+  // 兜底铺满时焦点可能留在 iframe 里，父文档收不到 keydown：只转发 Esc，不拦截作品自己的按键处理。
+  const bridge = `<script>addEventListener('keydown', function (event) { if (event.key === 'Escape') parent.postMessage({ type: '${PREVIEW_ESCAPE_MESSAGE}' }, '*') }, true)</script>`
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, head => head + meta + bridge)
+  return `<!doctype html><head>${meta}${bridge}</head>${html}`
 }
 
 // `svg` is the recorded 2D rule; `webgl` and `html` accept any self-contained document.
