@@ -1,0 +1,3808 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>橘猫与毛线球</title>
+  <style>
+    :root {
+      --ink: #472C1B;
+      --ink-muted: rgba(71, 44, 27, 0.56);
+      --panel-bg: rgba(253, 248, 240, 0.82);
+      --panel-border: rgba(71, 44, 27, 0.13);
+      --panel-hover: rgba(71, 44, 27, 0.08);
+      --wall-fallback: #F4EBDD;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--wall-fallback);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #stage {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: default;
+    }
+
+    .hud-top {
+      position: fixed;
+      top: 18px;
+      left: 22px;
+      right: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+      gap: 12px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      opacity: 0.88;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      pointer-events: auto;
+      box-shadow: 0 2px 10px rgba(71, 44, 27, 0.06);
+    }
+
+    .swatches {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 6px 0 4px;
+    }
+
+    .swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(71, 44, 27, 0.18);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      position: relative;
+      padding: 0;
+      outline: none;
+    }
+
+    .swatch:hover {
+      transform: scale(1.14);
+    }
+
+    .swatch.active {
+      box-shadow: 0 0 0 2px #FDF8F0, 0 0 0 3.5px var(--ink);
+      transform: scale(1.06);
+    }
+
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: var(--panel-border);
+      margin: 0 2px;
+    }
+
+    .tool-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background-color 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .tool-btn:hover {
+      background: var(--panel-hover);
+    }
+
+    .tool-btn:active {
+      transform: translateY(0.5px);
+    }
+
+    .tool-btn svg {
+      width: 14px;
+      height: 14px;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .tool-btn.muted {
+      opacity: 0.52;
+    }
+
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 14px;
+      transform: translateX(-50%);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      color: rgba(58, 33, 18, 0.76);
+      text-shadow: 0 1px 0 rgba(255, 244, 228, 0.35);
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+      transition: opacity 0.6s ease;
+      text-align: center;
+    }
+
+    .hint.dimmed {
+      opacity: 0.58;
+    }
+
+    @media (max-width: 640px) {
+      .hud-top {
+        top: 12px;
+        left: 14px;
+        right: 14px;
+      }
+      .title {
+        font-size: 14px;
+      }
+      .tool-btn {
+        padding: 0 7px;
+        font-size: 12px;
+      }
+      .hint {
+        font-size: 11px;
+        bottom: 12px;
+        max-width: calc(100vw - 24px);
+        white-space: normal;
+        line-height: 1.5;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <header class="hud-top">
+    <div class="title">橘猫与毛线球</div>
+    <div class="toolbar" role="toolbar" aria-label="玩具控制">
+      <div class="swatches" role="radiogroup" aria-label="毛线颜色">
+        <button class="swatch active" data-color="crimson" style="background:#C94F3E" title="朱红毛线" aria-label="朱红毛线"></button>
+        <button class="swatch" data-color="sage" style="background:#5E8764" title="豆绿毛线" aria-label="豆绿毛线"></button>
+        <button class="swatch" data-color="mustard" style="background:#D29534" title="姜黄毛线" aria-label="姜黄毛线"></button>
+        <button class="swatch" data-color="slate" style="background:#4E728E" title="灰蓝毛线" aria-label="灰蓝毛线"></button>
+      </div>
+      <div class="divider"></div>
+      <button class="tool-btn" id="btn-toss" type="button" title="抛出毛线球">
+        <svg viewBox="0 0 24 24"><path d="M5 17c3-7 8-11 14-11"/><path d="M15 3l4 3-3 4"/></svg>
+        <span>抛球</span>
+      </button>
+      <button class="tool-btn" id="btn-reset" type="button" title="重置位置">
+        <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.6L4 8.7"/><path d="M4 4v4.7h4.7"/></svg>
+        <span>复位</span>
+      </button>
+      <button class="tool-btn" id="btn-sound" type="button" title="切换声音">
+        <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.8a8.5 8.5 0 0 1 0 12.4"/></svg>
+        <svg id="icon-sound-off" viewBox="0 0 24 24" style="display:none"><path d="M11 5L6 9H3v6h3l5 4V5z"/><path d="M22 9l-6 6"/><path d="M16 9l6 6"/></svg>
+        <span id="label-sound">声音</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="hint" id="hint">拖拽毛线球抛掷 · 拉扯线尾逗猫拔河 · 轻抚猫背撸猫 · 点击地板呼唤</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. Utilities & Palettes
+      // ============================================================
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const damp = (cur, target, lambda, dt) => lerp(cur, target, 1 - Math.exp(-lambda * dt));
+      const hypot = Math.hypot;
+      const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+
+      const YARN_THEMES = {
+        crimson: {
+          base: '#C94F3E',
+          light: '#E37462',
+          dark: '#8C2D22',
+          stroke: '#5E1E16',
+          fuzz: 'rgba(235, 134, 118, 0.55)',
+          highlight: 'rgba(255, 224, 210, 0.35)'
+        },
+        sage: {
+          base: '#5E8764',
+          light: '#81AC87',
+          dark: '#3C5B41',
+          stroke: '#273D2B',
+          fuzz: 'rgba(138, 180, 144, 0.55)',
+          highlight: 'rgba(229, 245, 231, 0.34)'
+        },
+        mustard: {
+          base: '#D29534',
+          light: '#E9B55B',
+          dark: '#976319',
+          stroke: '#63400D',
+          fuzz: 'rgba(238, 192, 112, 0.55)',
+          highlight: 'rgba(255, 243, 212, 0.38)'
+        },
+        slate: {
+          base: '#4E728E',
+          light: '#7297B4',
+          dark: '#314D63',
+          stroke: '#203545',
+          fuzz: 'rgba(128, 166, 195, 0.52)',
+          highlight: 'rgba(220, 238, 250, 0.35)'
+        }
+      };
+
+      const CAT_PALETTE = {
+        coat: '#EA9645',
+        coatLight: '#F4B167',
+        coatFar: '#D67F33',
+        stripe: '#C15F21',
+        stripeFar: '#A94F1A',
+        cream: '#FDF2E2',
+        creamFar: '#EDE0CD',
+        pink: '#E49599',
+        nose: '#D97B80',
+        ink: '#472C1B',
+        eyeOuter: '#C69E32',
+        eyeInner: '#E7CA63',
+        pupil: '#2E1A0F',
+        blush: 'rgba(228, 134, 130, 0.34)'
+      };
+
+      // ============================================================
+      // 2. Procedural Web Audio Synthesizer (Zero External Assets)
+      // ============================================================
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+          this.noiseBuf = null;
+          this.purrGain = null;
+          this.purrMaster = null;
+          this.purrTarget = 0;
+          this.purrLevel = 0;
+          this.lastBounceAt = 0;
+          this.lastMeowAt = 0;
+        }
+
+        ensure() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+            this._buildNoiseBuffer();
+            this._buildPurrNode();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        setMuted(flag) {
+          this.muted = flag;
+          if (this.purrMaster && this.ctx) {
+            this.purrMaster.gain.setTargetAtTime(flag ? 0 : this.purrLevel * 0.14, this.ctx.currentTime, 0.08);
+          }
+        }
+
+        _buildNoiseBuffer() {
+          const sr = this.ctx.sampleRate;
+          const len = sr * 1.5;
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const data = buf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < len; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + w * 0.029;
+            b1 = 0.985 * b1 + w * 0.032;
+            b2 = 0.950 * b2 + w * 0.048;
+            data[i] = (b0 + b1 + b2 + w * 0.015) * 2.2;
+          }
+          this.noiseBuf = buf;
+        }
+
+        _buildPurrNode() {
+          const ctx = this.ctx;
+          // Warm continuous feline purr: ~26Hz flutter + low breathy resonance
+          const osc1 = ctx.createOscillator();
+          osc1.type = 'sawtooth';
+          osc1.frequency.value = 52;
+
+          const osc2 = ctx.createOscillator();
+          osc2.type = 'triangle';
+          osc2.frequency.value = 78;
+
+          const lfoFlutter = ctx.createOscillator();
+          lfoFlutter.type = 'sine';
+          lfoFlutter.frequency.value = 25.5;
+
+          const lfoBreath = ctx.createOscillator();
+          lfoBreath.type = 'sine';
+          lfoBreath.frequency.value = 0.42;
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 190;
+          filter.Q.value = 2.4;
+
+          const flutterGain = ctx.createGain();
+          flutterGain.gain.value = 0.55;
+
+          const flutterAmp = ctx.createGain();
+          flutterAmp.gain.value = 0.42;
+
+          const breathGain = ctx.createGain();
+          breathGain.gain.value = 0.72;
+
+          const breathAmp = ctx.createGain();
+          breathAmp.gain.value = 0.28;
+
+          const master = ctx.createGain();
+          master.gain.value = 0;
+
+          const mix = ctx.createGain();
+          mix.gain.value = 0.35;
+
+          osc1.connect(mix);
+          osc2.connect(mix);
+          mix.connect(filter);
+          filter.connect(flutterGain);
+
+          lfoFlutter.connect(flutterAmp);
+          flutterAmp.connect(flutterGain.gain);
+
+          flutterGain.connect(breathGain);
+          lfoBreath.connect(breathAmp);
+          breathAmp.connect(breathGain.gain);
+
+          breathGain.connect(master);
+          master.connect(ctx.destination);
+
+          osc1.start();
+          osc2.start();
+          lfoFlutter.start();
+          lfoBreath.start();
+
+          this.purrMaster = master;
+        }
+
+        setPurr(intensity, dt) {
+          this.purrTarget = clamp(intensity, 0, 1);
+          this.purrLevel = damp(this.purrLevel, this.purrTarget, 4.5, dt);
+          if (this.ctx && this.purrMaster) {
+            const g = this.muted ? 0 : this.purrLevel * 0.15;
+            this.purrMaster.gain.setTargetAtTime(g, this.ctx.currentTime, 0.06);
+          }
+        }
+
+        playYarnBounce(intensity) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (now - this.lastBounceAt < 0.045) return;
+          this.lastBounceAt = now;
+
+          const v = clamp(intensity, 0.08, 1);
+          // Soft wool thud
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(115 + v * 35, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(v * 0.15, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.12);
+
+          // Woolly cloth brush
+          if (this.noiseBuf) {
+            const n = ctx.createBufferSource();
+            n.buffer = this.noiseBuf;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.value = 520 + v * 380;
+            bp.Q.value = 1.2;
+            const ng = ctx.createGain();
+            ng.gain.setValueAtTime(v * 0.055, now);
+            ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+            n.connect(bp);
+            bp.connect(ng);
+            ng.connect(ctx.destination);
+            n.start(now, Math.random() * 0.5, 0.09);
+          }
+        }
+
+        playPawSwat(strength = 0.6) {
+          const ctx = this.ensure();
+          if (!ctx || !this.noiseBuf) return;
+          const now = ctx.currentTime;
+          const n = ctx.createBufferSource();
+          n.buffer = this.noiseBuf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(680, now);
+          bp.frequency.exponentialRampToValueAtTime(290, now + 0.075);
+          bp.Q.value = 1.4;
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(clamp(strength, 0.2, 1) * 0.12, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+          n.connect(bp);
+          bp.connect(g);
+          g.connect(ctx.destination);
+          n.start(now, Math.random() * 0.4, 0.09);
+        }
+
+        playFloorTap() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          // Crisp warm double-wood knock feel
+          [0, 0.085].forEach((delay, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'triangle';
+            const baseF = idx === 0 ? 190 : 215;
+            osc.frequency.setValueAtTime(baseF, now + delay);
+            osc.frequency.exponentialRampToValueAtTime(92, now + delay + 0.055);
+            g.gain.setValueAtTime(0.0001, now + delay);
+            g.gain.linearRampToValueAtTime(idx === 0 ? 0.11 : 0.075, now + delay + 0.005);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + delay + 0.065);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + delay);
+            osc.stop(now + delay + 0.07);
+          });
+        }
+
+        playTugPop() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(520, now + 0.045);
+          osc.frequency.exponentialRampToValueAtTime(170, now + 0.11);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.11, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        playChirp() {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (now - this.lastMeowAt < 0.35) return;
+          this.lastMeowAt = now;
+
+          // Playful rising cat "mrrp!" trill
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          const base = rand(460, 560);
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 1.48, now + 0.12);
+
+          const vib = ctx.createOscillator();
+          vib.frequency.value = 34;
+          const vibG = ctx.createGain();
+          vibG.gain.value = 22;
+          vib.connect(vibG);
+          vibG.connect(osc.frequency);
+
+          const f = ctx.createBiquadFilter();
+          f.type = 'bandpass';
+          f.frequency.setValueAtTime(1050, now);
+          f.frequency.exponentialRampToValueAtTime(1650, now + 0.12);
+          f.Q.value = 2.4;
+
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.095, now + 0.025);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+
+          osc.connect(f);
+          f.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          vib.start(now);
+          osc.stop(now + 0.17);
+          vib.stop(now + 0.17);
+        }
+
+        playMeow(variant = 'soft') {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (now - this.lastMeowAt < 0.55) return;
+          this.lastMeowAt = now;
+
+          const dur = variant === 'startled' ? 0.21 : 0.34;
+          const p0 = variant === 'startled' ? 620 : rand(450, 510);
+          const pPeak = variant === 'startled' ? 860 : p0 * 1.32;
+          const pEnd = variant === 'startled' ? 540 : p0 * 0.86;
+
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(p0, now);
+          osc.frequency.linearRampToValueAtTime(pPeak, now + dur * 0.32);
+          osc.frequency.exponentialRampToValueAtTime(pEnd, now + dur);
+
+          // Dual formant vowel filter ("m-e-o-w")
+          const f1 = ctx.createBiquadFilter();
+          f1.type = 'bandpass';
+          f1.Q.value = 3.5;
+          f1.frequency.setValueAtTime(680, now);
+          f1.frequency.linearRampToValueAtTime(1120, now + dur * 0.35);
+          f1.frequency.exponentialRampToValueAtTime(580, now + dur);
+
+          const f2 = ctx.createBiquadFilter();
+          f2.type = 'bandpass';
+          f2.Q.value = 4.2;
+          f2.frequency.setValueAtTime(1600, now);
+          f2.frequency.linearRampToValueAtTime(2250, now + dur * 0.32);
+          f2.frequency.exponentialRampToValueAtTime(1280, now + dur);
+
+          const g1 = ctx.createGain();
+          g1.gain.value = 0.72;
+          const g2 = ctx.createGain();
+          g2.gain.value = 0.35;
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(variant === 'startled' ? 0.085 : 0.075, now + 0.045);
+          env.gain.setValueAtTime(variant === 'startled' ? 0.07 : 0.068, now + dur * 0.55);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          osc.connect(f1);
+          osc.connect(f2);
+          f1.connect(g1);
+          f2.connect(g2);
+          g1.connect(env);
+          g2.connect(env);
+          env.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+      }
+
+      // ============================================================
+      // 3. Cached Procedural Room Backdrop & Sunbeam Dust
+      // ============================================================
+      class RoomScene {
+        constructor() {
+          this.w = 1;
+          this.h = 1;
+          this.dpr = 1;
+          this.floorY = 500;
+          this.baseboardY = 448;
+          this.sunCenterX = 360;
+          this.cache = document.createElement('canvas');
+          this.dust = [];
+          this.puffs = [];
+          this.ripples = [];
+          this.purrWaves = [];
+        }
+
+        resize(w, h, dpr) {
+          this.w = w;
+          this.h = h;
+          this.dpr = dpr;
+          const floorBand = clamp(h * 0.16, 86, 138);
+          this.floorY = Math.round(h - floorBand * 0.62);
+          this.baseboardY = Math.round(this.floorY - clamp(h * 0.075, 42, 64));
+          this.sunCenterX = w * 0.34;
+          this._renderStaticRoom();
+          this._initDust();
+        }
+
+        _initDust() {
+          const count = clamp(Math.floor(this.w / 48), 16, 30);
+          this.dust = [];
+          for (let i = 0; i < count; i++) {
+            this.dust.push({
+              x: rand(this.w * 0.04, this.w * 0.72),
+              y: rand(40, this.floorY - 12),
+              vx: rand(-5, 6),
+              vy: rand(-3, 4),
+              r: rand(1.0, 2.3),
+              phase: rand(0, Math.PI * 2),
+              alpha: rand(0.22, 0.55)
+            });
+          }
+        }
+
+        _renderStaticRoom() {
+          const c = this.cache;
+          c.width = Math.max(1, Math.floor(this.w * this.dpr));
+          c.height = Math.max(1, Math.floor(this.h * this.dpr));
+          const ctx = c.getContext('2d');
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+          const W = this.w;
+          const H = this.h;
+          const bbY = this.baseboardY;
+
+          // 1. Warm afternoon plaster wall
+          const wallGrad = ctx.createLinearGradient(0, 0, 0, bbY);
+          wallGrad.addColorStop(0, '#F5ECE0');
+          wallGrad.addColorStop(0.7, '#F0E4D3');
+          wallGrad.addColorStop(1, '#E6D6C0');
+          ctx.fillStyle = wallGrad;
+          ctx.fillRect(0, 0, W, bbY);
+
+          // Subtle vertical sunlit window glow cast on wall (upper-left)
+          const glow = ctx.createRadialGradient(W * 0.16, H * 0.12, 20, W * 0.25, H * 0.28, Math.max(W, H) * 0.65);
+          glow.addColorStop(0, 'rgba(255, 250, 232, 0.55)');
+          glow.addColorStop(0.55, 'rgba(255, 246, 222, 0.16)');
+          glow.addColorStop(1, 'rgba(255, 244, 218, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, W, bbY);
+
+          // Subtle faint wall molding line
+          const railY = Math.max(76, bbY - Math.min(185, H * 0.26));
+          ctx.fillStyle = 'rgba(138, 108, 78, 0.08)';
+          ctx.fillRect(0, railY, W, 2);
+          ctx.fillStyle = 'rgba(255, 252, 244, 0.42)';
+          ctx.fillRect(0, railY + 2, W, 1.5);
+
+          // Subtle sunlit window light projection on left wall
+          ctx.save();
+          const wx0 = W * 0.07;
+          const wx1 = W * 0.28;
+          const wyTop = Math.max(66, H * 0.13);
+          const wyBot = bbY - 18;
+          const winGrad = ctx.createLinearGradient(wx0, wyTop, wx1 + 65, wyBot);
+          winGrad.addColorStop(0, 'rgba(255, 251, 238, 0.38)');
+          winGrad.addColorStop(0.75, 'rgba(255, 249, 232, 0.22)');
+          winGrad.addColorStop(1, 'rgba(255, 248, 228, 0.06)');
+          ctx.fillStyle = winGrad;
+          ctx.beginPath();
+          ctx.moveTo(wx0, wyTop);
+          ctx.lineTo(wx1, wyTop + 14);
+          ctx.lineTo(wx1 + 68, wyBot);
+          ctx.lineTo(wx0 + 52, wyBot);
+          ctx.closePath();
+          ctx.fill();
+
+          // Soft mullion shadow cross
+          ctx.strokeStyle = 'rgba(232, 215, 193, 0.48)';
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo((wx0 + wx1) * 0.5, wyTop + 6);
+          ctx.lineTo((wx0 + wx1) * 0.5 + 60, wyBot);
+          ctx.moveTo(wx0 + 18, (wyTop + wyBot) * 0.48);
+          ctx.lineTo(wx1 + 42, (wyTop + 14 + wyBot) * 0.50);
+          ctx.stroke();
+          ctx.restore();
+
+          // 2. Wooden Baseboard (skirting)
+          const skH = 22;
+          ctx.fillStyle = '#EFE3D1';
+          ctx.fillRect(0, bbY - skH, W, skH);
+          ctx.fillStyle = 'rgba(255, 252, 245, 0.65)';
+          ctx.fillRect(0, bbY - skH, W, 2.5);
+          ctx.fillStyle = 'rgba(115, 82, 52, 0.14)';
+          ctx.fillRect(0, bbY - skH - 1, W, 1.5);
+          ctx.fillStyle = 'rgba(115, 82, 52, 0.18)';
+          ctx.fillRect(0, bbY - 2, W, 2.5);
+
+          // 3. Oak Hardwood Floor (perspective horizontal planks)
+          const floorH = H - bbY;
+          const flGrad = ctx.createLinearGradient(0, bbY, 0, H);
+          flGrad.addColorStop(0, '#CCA276');
+          flGrad.addColorStop(0.28, '#D7AE82');
+          flGrad.addColorStop(1, '#C59666');
+          ctx.fillStyle = flGrad;
+          ctx.fillRect(0, bbY, W, floorH);
+
+          // Plank rows with gentle perspective height increase
+          const rows = 5;
+          let py = bbY;
+          let seed = 1337;
+          const prand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+          };
+
+          for (let r = 0; r < rows; r++) {
+            const frac = (r + 1.15) / (rows * 0.72 + 1.15);
+            const rowH = r === rows - 1 ? H - py : Math.round(floorH * (0.14 + r * 0.045));
+            // Subtle per-plank tone variation
+            const cols = Math.ceil(W / 240) + 1;
+            const offset = (r % 2) * 115 + prand() * 40;
+            for (let col = -1; col <= cols; col++) {
+              const px = col * 240 + offset;
+              const tone = (prand() - 0.5) * 14;
+              ctx.fillStyle = tone > 0
+                ? `rgba(255, 238, 212, ${tone * 0.008})`
+                : `rgba(110, 65, 28, ${-tone * 0.008})`;
+              ctx.fillRect(px, py, 240, rowH);
+
+              // Subtle woodgrain lines
+              ctx.strokeStyle = 'rgba(112, 68, 30, 0.075)';
+              ctx.lineWidth = 1;
+              for (let g = 0; g < 3; g++) {
+                const gy = py + (g + 0.5 + (prand() - 0.5) * 0.4) * (rowH / 3);
+                ctx.beginPath();
+                ctx.moveTo(px + 6, gy);
+                ctx.bezierCurveTo(
+                  px + 80, gy + (prand() - 0.5) * 3.5,
+                  px + 160, gy + (prand() - 0.5) * 3.5,
+                  px + 234, gy
+                );
+                ctx.stroke();
+              }
+
+              // Vertical plank seam
+              ctx.strokeStyle = 'rgba(92, 54, 24, 0.14)';
+              ctx.lineWidth = 1;
+              ctx.beginPath();
+              ctx.moveTo(px, py);
+              ctx.lineTo(px, py + rowH);
+              ctx.stroke();
+            }
+            // Horizontal plank seam
+            ctx.strokeStyle = 'rgba(92, 54, 24, 0.17)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, py);
+            ctx.lineTo(W, py);
+            ctx.stroke();
+            py += rowH;
+            if (py >= H) break;
+          }
+
+          // Baseboard ambient occlusion shadow on floor
+          const ao = ctx.createLinearGradient(0, bbY, 0, bbY + 26);
+          ao.addColorStop(0, 'rgba(71, 44, 27, 0.18)');
+          ao.addColorStop(1, 'rgba(71, 44, 27, 0)');
+          ctx.fillStyle = ao;
+          ctx.fillRect(0, bbY, W, 26);
+
+          // 4. Soft low woven cream linen rug on left-center of floor
+          const rugCx = clamp(W * 0.31, 170, W * 0.42);
+          const rugCy = this.floorY + 2;
+          const rugRx = clamp(W * 0.16, 105, 185);
+          const rugRy = clamp(floorH * 0.24, 20, 32);
+
+          ctx.save();
+          // Rug subtle ground shadow
+          ctx.fillStyle = 'rgba(71, 44, 27, 0.12)';
+          ctx.beginPath();
+          ctx.ellipse(rugCx, rugCy + 3, rugRx + 3, rugRy + 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Rug body
+          ctx.fillStyle = '#EFE6D5';
+          ctx.beginPath();
+          ctx.ellipse(rugCx, rugCy, rugRx, rugRy, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Inner woven rings
+          ctx.strokeStyle = 'rgba(176, 146, 112, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.ellipse(rugCx, rugCy, rugRx * 0.85, rugRy * 0.82, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(198, 128, 86, 0.26)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.ellipse(rugCx, rugCy, rugRx * 0.68, rugRy * 0.64, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(122, 88, 56, 0.2)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(rugCx, rugCy, rugRx, rugRy, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+
+          // 5. Warm sunlight patch cast onto the floor & rug
+          ctx.save();
+          const sunFloor = ctx.createRadialGradient(
+            this.sunCenterX, this.floorY - 4, 15,
+            this.sunCenterX + 20, this.floorY + 4, rugRx * 1.45
+          );
+          sunFloor.addColorStop(0, 'rgba(255, 249, 224, 0.38)');
+          sunFloor.addColorStop(0.55, 'rgba(255, 245, 210, 0.16)');
+          sunFloor.addColorStop(1, 'rgba(255, 245, 210, 0)');
+          ctx.fillStyle = sunFloor;
+          ctx.beginPath();
+          ctx.ellipse(this.sunCenterX + 16, this.floorY, rugRx * 1.45, rugRy * 1.65, -0.06, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        spawnDustPuff(x, y, count = 4, dirX = 0) {
+          for (let i = 0; i < count; i++) {
+            this.puffs.push({
+              x: x + rand(-8, 8),
+              y: y + rand(-3, 2),
+              vx: dirX * rand(18, 55) + rand(-28, 28),
+              vy: rand(-38, -10),
+              r: rand(3.5, 7.5),
+              life: 1,
+              decay: rand(1.9, 3.1)
+            });
+          }
+        }
+
+        spawnFloorRipple(x, y) {
+          this.ripples.push({ x, y, r: 6, maxR: 52, life: 1 });
+        }
+
+        spawnPurrWave(x, y) {
+          this.purrWaves.push({
+            x: x + rand(-18, 18),
+            y: y + rand(-10, 4),
+            vx: rand(-8, 8),
+            vy: rand(-26, -16),
+            size: rand(8, 13),
+            life: 1,
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+
+        update(dt, ball, cat) {
+          // Gentle dust motes drifting in sunbeam + light wake from moving ball/cat
+          for (let i = 0; i < this.dust.length; i++) {
+            const d = this.dust[i];
+            d.phase += dt * 0.9;
+            d.vx += Math.cos(d.phase) * 2.2 * dt;
+            d.vy += Math.sin(d.phase * 0.7) * 1.8 * dt;
+
+            // Wake swirl from fast-moving ball
+            const dx = d.x - ball.x;
+            const dy = d.y - ball.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq < 5600 && distSq > 1) {
+              const factor = (1 - Math.sqrt(distSq) / 75) * 0.35;
+              d.vx += ball.vx * factor * dt;
+              d.vy += ball.vy * factor * dt;
+            }
+            // Wake swirl from pouncing cat
+            const cdx = d.x - cat.chestX;
+            const cdy = d.y - cat.chestY;
+            if (cdx * cdx + cdy * cdy < 6400) {
+              d.vx += cat.vx * 0.18 * dt;
+              d.vy += cat.vy * 0.18 * dt;
+            }
+
+            d.vx *= 0.985;
+            d.vy *= 0.985;
+            d.x += d.vx * dt;
+            d.y += d.vy * dt;
+
+            if (d.x < -10) d.x = this.w * 0.72;
+            if (d.x > this.w * 0.76) d.x = 12;
+            if (d.y < 30) d.y = this.floorY - 24;
+            if (d.y > this.floorY - 8) d.y = 38;
+          }
+
+          for (let i = this.puffs.length - 1; i >= 0; i--) {
+            const p = this.puffs[i];
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vx *= 0.92;
+            p.vy *= 0.94;
+            p.r += 9 * dt;
+            p.life -= p.decay * dt;
+            if (p.life <= 0) this.puffs.splice(i, 1);
+          }
+
+          for (let i = this.ripples.length - 1; i >= 0; i--) {
+            const rp = this.ripples[i];
+            rp.r = lerp(rp.r, rp.maxR, 1 - Math.exp(-7 * dt));
+            rp.life -= 2.2 * dt;
+            if (rp.life <= 0) this.ripples.splice(i, 1);
+          }
+
+          for (let i = this.purrWaves.length - 1; i >= 0; i--) {
+            const pw = this.purrWaves[i];
+            pw.phase += dt * 5;
+            pw.x += (pw.vx + Math.sin(pw.phase) * 8) * dt;
+            pw.y += pw.vy * dt;
+            pw.life -= 0.95 * dt;
+            if (pw.life <= 0) this.purrWaves.splice(i, 1);
+          }
+        }
+
+        drawBackdrop(ctx) {
+          ctx.drawImage(this.cache, 0, 0, this.w, this.h);
+          // Floor tap ripples (underneath cat & yarn)
+          for (let i = 0; i < this.ripples.length; i++) {
+            const rp = this.ripples[i];
+            ctx.save();
+            ctx.strokeStyle = `rgba(110, 72, 42, ${rp.life * 0.42})`;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.28, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        drawForegroundAtmosphere(ctx) {
+          // Soft diagonal sunbeam veil (very subtle atmospheric warmth)
+          ctx.save();
+          const beam = ctx.createLinearGradient(this.w * 0.08, 0, this.sunCenterX + 90, this.floorY);
+          beam.addColorStop(0, 'rgba(255, 250, 228, 0.14)');
+          beam.addColorStop(0.75, 'rgba(255, 248, 220, 0.05)');
+          beam.addColorStop(1, 'rgba(255, 248, 220, 0)');
+          ctx.fillStyle = beam;
+          ctx.beginPath();
+          ctx.moveTo(this.w * 0.04, 0);
+          ctx.lineTo(this.w * 0.30, 0);
+          ctx.lineTo(this.sunCenterX + 185, this.floorY + 20);
+          ctx.lineTo(this.sunCenterX - 155, this.floorY + 20);
+          ctx.closePath();
+          ctx.fill();
+
+          // Drifting dust motes
+          for (let i = 0; i < this.dust.length; i++) {
+            const d = this.dust[i];
+            const twinkle = 0.65 + 0.35 * Math.sin(d.phase * 1.6);
+            ctx.fillStyle = `rgba(255, 248, 220, ${d.alpha * twinkle})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Floor dust puffs
+          for (let i = 0; i < this.puffs.length; i++) {
+            const p = this.puffs[i];
+            ctx.fillStyle = `rgba(232, 212, 186, ${p.life * 0.52})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Minimal delicate curved acoustic purr waves
+          for (let i = 0; i < this.purrWaves.length; i++) {
+            const pw = this.purrWaves[i];
+            ctx.strokeStyle = `rgba(176, 108, 56, ${pw.life * 0.45})`;
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.arc(pw.x, pw.y, pw.size * (1.25 - pw.life * 0.35), -Math.PI * 0.78, -Math.PI * 0.22);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // 4. Yarn Ball Rigid Body + Coupled Verlet Rope Physics
+      // ============================================================
+      class YarnSystem {
+        constructor(scene, sound) {
+          this.scene = scene;
+          this.sound = sound;
+          this.themeKey = 'crimson';
+          this.theme = YARN_THEMES.crimson;
+
+          this.gravity = 1380;
+          this.ball = {
+            x: 500,
+            y: 340,
+            vx: 0,
+            vy: 0,
+            r: 29,
+            angle: 0,
+            omega: 0,
+            squashX: 1,
+            squashY: 1,
+            squashAngle: 0
+          };
+
+          this.nodeCount = 42;
+          this.segLen = 9.2;
+          this.nodes = [];
+          this.tension = 0; // smoothed rope tension (for tug-of-war + micro tremor)
+          this.tugVector = { x: 0, y: 0 };
+
+          // External pins / grabs
+          this.userGrab = null; // { type: 'ball' | 'yarn', nodeIndex, x, y }
+          this.catHoldBall = null; // { x, y, strength }
+          this.catBite = null; // { nodeIndex, x, y, strength }
+
+          this.reset(540, 320);
+        }
+
+        setTheme(key) {
+          if (YARN_THEMES[key]) {
+            this.themeKey = key;
+            this.theme = YARN_THEMES[key];
+          }
+        }
+
+        reset(bx, by) {
+          const b = this.ball;
+          b.r = clamp(Math.min(this.scene.w, this.scene.h) * 0.042, 24, 31);
+          b.x = clamp(bx, b.r + 30, this.scene.w - b.r - 30);
+          b.y = Math.min(by, this.scene.floorY - b.r);
+          b.vx = 0;
+          b.vy = 0;
+          b.omega = 0;
+          b.squashX = 1;
+          b.squashY = 1;
+
+          this.nodes = [];
+          for (let i = 0; i < this.nodeCount; i++) {
+            const nx = b.x + b.r * 0.7 + i * this.segLen * 0.62;
+            const ny = Math.min(this.scene.floorY - 3, b.y + b.r * 0.5 + Math.sin(i * 0.32) * 5 + i * 1.4);
+            this.nodes.push({ x: nx, y: ny, ox: nx, oy: ny });
+          }
+          this.tension = 0;
+          this.userGrab = null;
+          this.catHoldBall = null;
+          this.catBite = null;
+        }
+
+        tossRandom(towardX) {
+          const b = this.ball;
+          const dir = towardX > b.x ? 1 : -1;
+          b.vx = dir * rand(380, 620) + rand(-80, 80);
+          b.vy = -rand(520, 740);
+          b.omega = dir * rand(8, 16);
+          b.squashX = 1.14;
+          b.squashY = 0.88;
+          b.squashAngle = Math.atan2(b.vy, b.vx);
+          this.sound.playPawSwat(0.55);
+        }
+
+        applyBallImpulse(ix, iy, spin = 0) {
+          const b = this.ball;
+          b.vx = clamp(b.vx + ix, -1750, 1750);
+          b.vy = clamp(b.vy + iy, -1750, 1750);
+          b.omega = clamp(b.omega + spin, -38, 38);
+          const mag = hypot(ix, iy);
+          if (mag > 120) {
+            const amt = clamp(mag / 1800, 0.05, 0.22);
+            b.squashX = 1 + amt;
+            b.squashY = 1 - amt * 0.82;
+            b.squashAngle = Math.atan2(iy, ix);
+          }
+        }
+
+        getTailTip() {
+          return this.nodes[this.nodes.length - 1];
+        }
+
+        step(dt) {
+          const b = this.ball;
+          const floorY = this.scene.floorY;
+          const wallL = 20;
+          const wallR = this.scene.w - 20;
+          const wallT = 20;
+          const grav = this.gravity;
+
+          // Recover squash & stretch smoothly
+          b.squashX = damp(b.squashX, 1, 14, dt);
+          b.squashY = damp(b.squashY, 1, 14, dt);
+
+          // 1. Ball integration
+          if (this.userGrab && this.userGrab.type === 'ball') {
+            // Smooth spring-follow cursor for weighty, responsive feel
+            const dx = this.userGrab.x - b.x;
+            const dy = this.userGrab.y - b.y;
+            b.vx = clamp(dx / Math.max(dt, 0.008) * 0.42 + b.vx * 0.58, -2200, 2200);
+            b.vy = clamp(dy / Math.max(dt, 0.008) * 0.42 + b.vy * 0.58, -2200, 2200);
+            b.x += dx * 0.55;
+            b.y += dy * 0.55;
+            b.omega = damp(b.omega, clamp(b.vx / b.r * 0.45, -18, 18), 8, dt);
+          } else {
+            b.vy += grav * dt;
+
+            // If cat is holding/pinning the ball, apply spring anchor toward cat's paws
+            if (this.catHoldBall) {
+              const hx = this.catHoldBall.x - b.x;
+              const hy = this.catHoldBall.y - b.y;
+              const k = this.catHoldBall.strength || 38;
+              b.vx += (hx * k - b.vx * 8.5) * dt;
+              b.vy += (hy * k - b.vy * 8.5) * dt;
+              b.omega *= Math.pow(0.88, dt * 60);
+            }
+
+            b.vx *= Math.pow(0.996, dt * 60);
+            b.vy *= Math.pow(0.996, dt * 60);
+
+            b.x += b.vx * dt;
+            b.y += b.vy * dt;
+            b.angle += b.omega * dt;
+          }
+
+          // 2. Verlet integration for yarn nodes
+          const maxStep = 24;
+          for (let i = 1; i < this.nodeCount; i++) {
+            const n = this.nodes[i];
+            let vx = clamp((n.x - n.ox) * 0.992, -maxStep, maxStep);
+            let vy = clamp((n.y - n.oy) * 0.992, -maxStep, maxStep);
+
+            // Stronger friction when resting on floor
+            if (n.y >= floorY - 4.5) {
+              vx *= 0.85;
+            }
+            n.ox = n.x;
+            n.oy = n.y;
+            n.x += vx;
+            n.y += vy + grav * dt * dt * 0.86;
+          }
+
+          // 3. Constraint Solver (coupled ball + yarn + bending + pins)
+          const iterations = 16;
+          const anchorDist = b.r * 0.86 + this.segLen;
+          let frameTension = 0;
+          let tugAccX = 0;
+          let tugAccY = 0;
+
+          const ballGrabbed = this.userGrab && this.userGrab.type === 'ball';
+          const yarnGrabbed = this.userGrab && this.userGrab.type === 'yarn';
+
+          for (let it = 0; it < iterations; it++) {
+            // Pin user-grabbed yarn node
+            if (yarnGrabbed) {
+              const gn = this.nodes[this.userGrab.nodeIndex];
+              gn.x = lerp(gn.x, this.userGrab.x, 0.72);
+              gn.y = lerp(gn.y, this.userGrab.y, 0.72);
+            }
+
+            // Pin cat-bitten yarn node (soft elastic clamp so tug-of-war feels real)
+            if (this.catBite) {
+              const bn = this.nodes[this.catBite.nodeIndex];
+              const pullX = bn.x - this.catBite.x;
+              const pullY = bn.y - this.catBite.y;
+              if (it === iterations - 1) {
+                tugAccX += pullX;
+                tugAccY += pullY;
+              }
+              const stiff = this.catBite.strength || 0.36;
+              bn.x = lerp(bn.x, this.catBite.x, stiff);
+              bn.y = lerp(bn.y, this.catBite.y, stiff);
+            }
+
+            // Two-way coupling between ball center and node[1]
+            const n1 = this.nodes[1];
+            const dx0 = n1.x - b.x;
+            const dy0 = n1.y - b.y;
+            const dist0 = hypot(dx0, dy0) || 0.0001;
+
+            if (dist0 > anchorDist) {
+              const diff = dist0 - anchorDist;
+              const nx = dx0 / dist0;
+              const ny = dy0 / dist0;
+              if (it === 0) {
+                frameTension = Math.max(frameTension, diff);
+              }
+              const wBall = ballGrabbed ? 0.0 : (this.catHoldBall ? 0.07 : 0.16);
+              const wNode = 1.0 - wBall;
+
+              if (wBall > 0) {
+                const moveBx = nx * diff * wBall;
+                const moveBy = ny * diff * wBall;
+                b.x += moveBx;
+                b.y += moveBy;
+                b.vx += (moveBx / dt) * 0.24;
+                b.vy += (moveBy / dt) * 0.24;
+                // Tangential spin coupling: pulling yarn rotates the ball!
+                const torque = (nx * 0.55 - ny * 0.45) * diff * 0.095;
+                b.omega = clamp(b.omega + torque, -34, 34);
+                if (this.catHoldBall && it === iterations - 1) {
+                  tugAccX += nx * diff * 4.5;
+                  tugAccY += ny * diff * 4.5;
+                }
+              }
+              n1.x -= nx * diff * wNode;
+              n1.y -= ny * diff * wNode;
+            }
+
+            // Keep node[0] visually anchored on the ball's outer rim toward node[1]
+            const rDirX = (n1.x - b.x) / (hypot(n1.x - b.x, n1.y - b.y) || 1);
+            const rDirY = (n1.y - b.y) / (hypot(n1.x - b.x, n1.y - b.y) || 1);
+            this.nodes[0].x = b.x + rDirX * (b.r * 0.86);
+            this.nodes[0].y = b.y + rDirY * (b.r * 0.86);
+            this.nodes[0].ox = this.nodes[0].x;
+            this.nodes[0].oy = this.nodes[0].y;
+
+            // Adjacent rope distance constraints
+            for (let i = 1; i < this.nodeCount - 1; i++) {
+              const a = this.nodes[i];
+              const c = this.nodes[i + 1];
+              const dx = c.x - a.x;
+              const dy = c.y - a.y;
+              const dist = hypot(dx, dy) || 0.0001;
+              const diff = (dist - this.segLen) / dist;
+              if (it === 0 && diff > 0) {
+                frameTension = Math.max(frameTension, (dist - this.segLen));
+              }
+
+              const aPinned = (yarnGrabbed && this.userGrab.nodeIndex === i) ? 0.15 : 0.5;
+              const cPinned = (yarnGrabbed && this.userGrab.nodeIndex === i + 1) ? 0.15 : 0.5;
+              const sum = aPinned + cPinned;
+              const wa = aPinned / sum;
+              const wc = cPinned / sum;
+
+              a.x += dx * diff * wa;
+              a.y += dy * diff * wa;
+              c.x -= dx * diff * wc;
+              c.y -= dy * diff * wc;
+            }
+
+            // Gentle bending resistance (i to i+2) for natural thick wool curves
+            if (it % 3 === 0) {
+              const minBend = this.segLen * 1.48;
+              for (let i = 1; i < this.nodeCount - 2; i++) {
+                const a = this.nodes[i];
+                const c = this.nodes[i + 2];
+                const dx = c.x - a.x;
+                const dy = c.y - a.y;
+                const dist = hypot(dx, dy) || 0.0001;
+                if (dist < minBend) {
+                  const push = ((minBend - dist) / dist) * 0.055;
+                  a.x -= dx * push;
+                  a.y -= dy * push;
+                  c.x += dx * push;
+                  c.y += dy * push;
+                }
+              }
+            }
+
+            // Keep yarn nodes outside the yarn ball interior + within room boundaries
+            for (let i = 2; i < this.nodeCount; i++) {
+              const n = this.nodes[i];
+              const bx = n.x - b.x;
+              const by = n.y - b.y;
+              const bd = hypot(bx, by);
+              const minR = b.r + 3;
+              if (bd < minR && bd > 0.001) {
+                n.x = b.x + (bx / bd) * minR;
+                n.y = b.y + (by / bd) * minR;
+              }
+              if (n.y > floorY - 3) n.y = floorY - 3;
+              if (n.y < wallT) n.y = wallT;
+              if (n.x < wallL) n.x = wallL;
+              if (n.x > wallR) n.x = wallR;
+            }
+          }
+
+          // Smooth tension & tug vector readout
+          this.tension = damp(this.tension, clamp(frameTension * 0.45, 0, 12), 16, dt);
+          this.tugVector.x = damp(this.tugVector.x, tugAccX, 18, dt);
+          this.tugVector.y = damp(this.tugVector.y, tugAccY, 18, dt);
+
+          // 4. Ball Room Collisions & Rolling Physics
+          if (b.y > floorY - b.r) {
+            const impactVy = b.vy;
+            b.y = floorY - b.r;
+            if (impactVy > 95) {
+              b.vy = -impactVy * 0.56;
+              // Spin transfers subtly into bounce horizontal speed
+              b.vx += b.omega * 2.2;
+              const impactNorm = clamp((impactVy - 90) / 950, 0.1, 1);
+              b.squashX = 1 + impactNorm * 0.22;
+              b.squashY = 1 - impactNorm * 0.20;
+              b.squashAngle = 0;
+              this.sound.playYarnBounce(impactNorm);
+              if (impactVy > 220) {
+                this.scene.spawnDustPuff(b.x, floorY, Math.ceil(impactNorm * 4), Math.sign(b.vx));
+              }
+            } else {
+              b.vy = 0;
+              // Rolling ground friction & angular coupling
+              b.vx *= Math.pow(0.985, dt * 60);
+              if (Math.abs(b.vx) < 4) b.vx = 0;
+              const targetOmega = b.vx / b.r;
+              b.omega = lerp(b.omega, targetOmega, 0.28);
+            }
+          }
+          if (b.y < wallT + b.r) {
+            b.y = wallT + b.r;
+            if (b.vy < -90) {
+              this.sound.playYarnBounce(clamp(-b.vy / 1100, 0.08, 0.7));
+            }
+            b.vy = Math.abs(b.vy) * 0.55;
+          }
+          if (b.x < wallL + b.r) {
+            const impact = -b.vx;
+            b.x = wallL + b.r;
+            b.vx = Math.abs(b.vx) * 0.64;
+            b.omega *= 0.65;
+            if (impact > 110) {
+              b.squashX = 0.86;
+              b.squashY = 1.14;
+              b.squashAngle = 0;
+              this.sound.playYarnBounce(clamp(impact / 1000, 0.1, 0.85));
+            }
+          }
+          if (b.x > wallR - b.r) {
+            const impact = b.vx;
+            b.x = wallR - b.r;
+            b.vx = -Math.abs(b.vx) * 0.64;
+            b.omega *= 0.65;
+            if (impact > 110) {
+              b.squashX = 0.86;
+              b.squashY = 1.14;
+              b.squashAngle = 0;
+              this.sound.playYarnBounce(clamp(impact / 1000, 0.1, 0.85));
+            }
+          }
+
+          // Re-sync node[0] cleanly after ball clamping
+          const n1f = this.nodes[1];
+          const fd = hypot(n1f.x - b.x, n1f.y - b.y) || 1;
+          this.nodes[0].x = b.x + ((n1f.x - b.x) / fd) * (b.r * 0.86);
+          this.nodes[0].y = b.y + ((n1f.y - b.y) / fd) * (b.r * 0.86);
+        }
+
+        findNearestYarnNode(px, py, maxDist = 24) {
+          let bestIdx = -1;
+          let bestD = maxDist;
+          for (let i = 2; i < this.nodeCount; i++) {
+            const d = hypot(this.nodes[i].x - px, this.nodes[i].y - py);
+            if (d < bestD) {
+              bestD = d;
+              bestIdx = i;
+            }
+          }
+          return bestIdx;
+        }
+
+        drawStringShadow(ctx) {
+          const floorY = this.scene.floorY;
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(71, 44, 27, 0.13)';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < this.nodeCount; i++) {
+            const n = this.nodes[i];
+            const h = floorY - n.y;
+            if (h < 95) {
+              const sy = floorY + 2 + h * 0.04;
+              if (!started) {
+                ctx.moveTo(n.x, sy);
+                started = true;
+              } else {
+                ctx.lineTo(n.x, sy);
+              }
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawString(ctx, time) {
+          const th = this.theme;
+          const nodes = this.nodes;
+          // Subtle micro-tremor when pulled taut in tug-of-war
+          const tremor = this.tension > 1.8 ? Math.min((this.tension - 1.8) * 0.45, 2.1) : 0;
+
+          const traceSpline = () => {
+            ctx.beginPath();
+            ctx.moveTo(nodes[0].x, nodes[0].y);
+            for (let i = 1; i < nodes.length - 1; i++) {
+              const n = nodes[i];
+              const next = nodes[i + 1];
+              const jx = tremor ? Math.sin(time * 72 + i * 1.9) * tremor : 0;
+              const jy = tremor ? Math.cos(time * 65 + i * 1.7) * tremor : 0;
+              const mx = (n.x + next.x) * 0.5 + jx;
+              const my = (n.y + next.y) * 0.5 + jy;
+              ctx.quadraticCurveTo(n.x + jx, n.y + jy, mx, my);
+            }
+            const last = nodes[nodes.length - 1];
+            ctx.lineTo(last.x, last.y);
+          };
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Soft wool fuzz halo
+          ctx.strokeStyle = th.fuzz;
+          ctx.lineWidth = 8.4;
+          traceSpline();
+          ctx.stroke();
+
+          // Dark outline
+          ctx.strokeStyle = th.stroke;
+          ctx.lineWidth = 6.2;
+          traceSpline();
+          ctx.stroke();
+
+          // Main wool core
+          ctx.strokeStyle = th.base;
+          ctx.lineWidth = 4.4;
+          traceSpline();
+          ctx.stroke();
+
+          // Twisted ply highlight dashes
+          ctx.strokeStyle = th.light;
+          ctx.lineWidth = 2.0;
+          ctx.setLineDash([4.5, 4.5]);
+          traceSpline();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Cute slightly frayed yarn tail end
+          const end = nodes[nodes.length - 1];
+          const prev = nodes[nodes.length - 2];
+          const ang = Math.atan2(end.y - prev.y, end.x - prev.x);
+          ctx.strokeStyle = th.light;
+          ctx.lineWidth = 1.4;
+          for (let k = -1; k <= 1; k++) {
+            const a = ang + k * 0.34;
+            ctx.beginPath();
+            ctx.moveTo(end.x, end.y);
+            ctx.lineTo(end.x + Math.cos(a) * 6.5, end.y + Math.sin(a) * 6.5);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        drawBall(ctx) {
+          const b = this.ball;
+          const th = this.theme;
+          const floorY = this.scene.floorY;
+
+          // 1. Dynamic ground contact shadow
+          const heightAbove = Math.max(0, floorY - (b.y + b.r));
+          const shScale = clamp(1 - heightAbove / 420, 0.32, 1);
+          const shAlpha = clamp(0.24 - heightAbove / 1200, 0.05, 0.24);
+          ctx.save();
+          ctx.fillStyle = `rgba(71, 44, 27, ${shAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(b.x, floorY + 2, b.r * 0.96 * shScale, b.r * 0.25 * shScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // 2. Wool Ball Body with Squash & Stretch + Rotating Strand Texture
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(b.squashAngle);
+          ctx.scale(b.squashX, b.squashY);
+          ctx.rotate(-b.squashAngle);
+
+          // Tiny wool fiber wisps around the outer rim (rotates with ball)
+          ctx.save();
+          ctx.rotate(b.angle);
+          ctx.strokeStyle = th.fuzz;
+          ctx.lineWidth = 1.1;
+          for (let i = 0; i < 14; i++) {
+            const a = (i / 14) * Math.PI * 2 + (i % 2) * 0.14;
+            const r0 = b.r - 0.5;
+            const r1 = b.r + 2.6 + (i % 3) * 0.8;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+            ctx.lineTo(Math.cos(a + 0.08) * r1, Math.sin(a + 0.08) * r1);
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Base circular clip
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+          ctx.clip();
+
+          // Solid base color
+          ctx.fillStyle = th.base;
+          ctx.fillRect(-b.r - 2, -b.r - 2, b.r * 2 + 4, b.r * 2 + 4);
+
+          // Rotating wound yarn bands (multiple great-circle bundles)
+          ctx.save();
+          ctx.rotate(b.angle);
+          const bands = [
+            { rot: -0.45, offset: -0.35, curve: 0.42 },
+            { rot: 0.55, offset: 0.25, curve: -0.38 },
+            { rot: 1.55, offset: -0.1, curve: 0.36 },
+            { rot: -1.15, offset: 0.42, curve: -0.30 },
+            { rot: 0.08, offset: -0.05, curve: 0.26 }
+          ];
+          for (let bi = 0; bi < bands.length; bi++) {
+            const band = bands[bi];
+            ctx.save();
+            ctx.rotate(band.rot);
+            const cy = band.offset * b.r;
+            // Draw 4 parallel wound strands per bundle
+            for (let s = -1.5; s <= 1.5; s += 1) {
+              const sy = cy + s * (b.r * 0.16);
+              const cpY = sy + band.curve * b.r;
+              // Shadow groove between strands
+              ctx.strokeStyle = th.dark;
+              ctx.lineWidth = b.r * 0.18;
+              ctx.beginPath();
+              ctx.moveTo(-b.r * 1.2, sy);
+              ctx.quadraticCurveTo(0, cpY, b.r * 1.2, sy);
+              ctx.stroke();
+
+              // Main strand
+              ctx.strokeStyle = s === 0.5 ? th.light : th.base;
+              ctx.lineWidth = b.r * 0.125;
+              ctx.beginPath();
+              ctx.moveTo(-b.r * 1.2, sy - 0.8);
+              ctx.quadraticCurveTo(0, cpY - 0.8, b.r * 1.2, sy - 0.8);
+              ctx.stroke();
+
+              // Subtle ply texture glint
+              ctx.strokeStyle = th.highlight;
+              ctx.lineWidth = 1.2;
+              ctx.setLineDash([3.5, 5]);
+              ctx.beginPath();
+              ctx.moveTo(-b.r * 1.1, sy - 1.4);
+              ctx.quadraticCurveTo(0, cpY - 1.4, b.r * 1.1, sy - 1.4);
+              ctx.stroke();
+              ctx.setLineDash([]);
+            }
+            ctx.restore();
+          }
+          ctx.restore();
+
+          // World-aligned 3D spherical light & bottom-right ambient occlusion (does NOT rotate)
+          const shade = ctx.createRadialGradient(-b.r * 0.32, -b.r * 0.34, b.r * 0.08, 0, 0, b.r * 1.08);
+          shade.addColorStop(0, 'rgba(255, 246, 232, 0.30)');
+          shade.addColorStop(0.5, 'rgba(255, 246, 232, 0)');
+          shade.addColorStop(0.84, 'rgba(42, 16, 10, 0.14)');
+          shade.addColorStop(1, 'rgba(42, 16, 10, 0.36)');
+          ctx.fillStyle = shade;
+          ctx.fillRect(-b.r - 2, -b.r - 2, b.r * 2 + 4, b.r * 2 + 4);
+          ctx.restore();
+
+          // Outer crisp storybook outline
+          ctx.strokeStyle = th.stroke;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(0, 0, b.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // 5. Procedural Articulated Orange Tabby Cat & Behavior AI
+      // ============================================================
+      class OrangeCat {
+        constructor(scene, yarn, sound) {
+          this.scene = scene;
+          this.yarn = yarn;
+          this.sound = sound;
+
+          this.scale = 1.0;
+          this.x = 290;
+          this.y = 440;
+          this.vx = 0;
+          this.vy = 0;
+          this.grounded = true;
+          this.facing = 1;
+          this.facingSmooth = 1;
+
+          // Articulated smoothed spine/head joints (world coords)
+          this.hipX = 264;
+          this.hipY = 416;
+          this.chestX = 314;
+          this.chestY = 408;
+          this.headX = 330;
+          this.headY = 382;
+          this.headTilt = 0;
+          this.backArch = 0;
+          this.bellySag = 8;
+
+          // Expressive face state
+          this.lookX = 0;
+          this.lookY = 0;
+          this.pupilDilation = 0.34;
+          this.eyeOpen = 1.0;
+          this.happyEyes = 0;
+          this.mouthOpen = 0;
+          this.earBack = 0; // 0 = perked, 1 = airplane ears
+          this.earTwitchL = 0;
+          this.earTwitchR = 0;
+          this.blush = 0;
+          this.blinkTimer = rand(1.8, 4.2);
+          this.blinkDur = 0;
+          this.earTimer = rand(1.5, 4.0);
+          this.breathPhase = 0;
+          this.walkPhase = 0;
+
+          // Swat / reach paw animation
+          this.swatActive = 0; // 0..1 progress
+          this.swatTargetX = 360;
+          this.swatTargetY = 410;
+          this.swatSide = 1; // 1 = near paw, -1 = far paw
+          this.swatCooldown = 0;
+          this.swatHitApplied = false;
+
+          // Behavior state machine
+          this.state = 'idle_sit';
+          this.stateTime = 0;
+          this.idleTotal = 0;
+          this.interestTarget = { x: 460, y: 420, kind: 'ball' };
+          this.walkGoalX = 290;
+          this.wiggleDur = 0.65;
+          this.pounceGoal = { x: 460, y: 420, kind: 'ball' };
+          this.tugStrain = 0;
+          this.pettingEnergy = 0;
+          this.purrWaveTimer = 0;
+          this.biteNodeIdx = -1;
+          this.holdCooldown = 0;
+          this.reachHopTimer = 0;
+          this.attentionSpot = null; // { x, y, timer }
+          this.lastBallDist = 200;
+
+          // 8-segment physics tail
+          this.tailSegLen = 12.5;
+          this.tail = [];
+          this._initTail();
+        }
+
+        _initTail() {
+          this.tail = [];
+          for (let i = 0; i < 8; i++) {
+            const tx = this.hipX - i * this.tailSegLen * this.facing;
+            const ty = this.hipY - i * 4;
+            this.tail.push({ x: tx, y: ty, ox: tx, oy: ty });
+          }
+        }
+
+        reset(x) {
+          this.scale = clamp(Math.min(this.scene.w, this.scene.h) / 680, 0.90, 1.18);
+          this.x = clamp(x, 120, this.scene.w - 120);
+          this.y = this.scene.floorY;
+          this.vx = 0;
+          this.vy = 0;
+          this.grounded = true;
+          this.facing = 1;
+          this.facingSmooth = 1;
+          this.state = 'idle_sit';
+          this.stateTime = 0;
+          this.idleTotal = 0;
+          this.tugStrain = 0;
+          this.pettingEnergy = 0;
+          this.biteNodeIdx = -1;
+          this.yarn.catBite = null;
+          this.yarn.catHoldBall = null;
+
+          const s = this.scale;
+          this.hipX = this.x - 16 * s;
+          this.hipY = this.y - 25 * s;
+          this.chestX = this.x + 8 * s;
+          this.chestY = this.y - 52 * s;
+          this.headX = this.x + 18 * s;
+          this.headY = this.y - 80 * s;
+          this._initTail();
+        }
+
+        setState(next) {
+          if (this.state !== next) {
+            if (this.state === 'bite_yarn') {
+              this.yarn.catBite = null;
+              this.biteNodeIdx = -1;
+            }
+            if (this.state === 'hold_ball') {
+              this.yarn.catHoldBall = null;
+            }
+            this.state = next;
+            this.stateTime = 0;
+            this.tugStrain = 0;
+          }
+        }
+
+        onFloorTap(x, y) {
+          this.attentionSpot = { x: clamp(x, 85, this.scene.w - 85), y, timer: 4.0 };
+          this.idleTotal = 0;
+          if (this.state === 'loaf_nap' || this.state === 'idle_sit' || this.state === 'curious_watch') {
+            this.facing = x >= this.x ? 1 : -1;
+            this.walkGoalX = clamp(x - this.facing * 42 * this.scale, 90, this.scene.w - 90);
+            if (Math.abs(this.x - x) > 95 * this.scale) {
+              this.setState('walk_to');
+            } else {
+              this.setState('curious_watch');
+            }
+            this.sound.playChirp();
+          }
+        }
+
+        onPetStroke(px, py, speed) {
+          this.idleTotal = 0;
+          this.pettingEnergy = clamp(this.pettingEnergy + 0.34, 0, 1.35);
+          if (this.state !== 'petting') {
+            this.setState('petting');
+            if (Math.random() < 0.45) this.sound.playChirp();
+          }
+          // Slightly turn head toward hand
+          this.interestTarget = { x: px, y: py, kind: 'hand' };
+          if (speed > 18) {
+            this.blush = clamp(this.blush + 0.08, 0, 1);
+          }
+        }
+
+        onPoke(px, py) {
+          this.idleTotal = 0;
+          const headDist = hypot(px - this.headX, py - this.headY);
+          if (headDist < 32 * this.scale) {
+            // Gentle boop on head -> happy chirp & purr
+            this.pettingEnergy = 0.85;
+            this.setState('petting');
+            this.sound.playChirp();
+          } else {
+            // Sudden poke on rump/belly -> cute startled little hop!
+            this.setState('startled');
+            this.vy = -340 * this.scale;
+            this.vx = (this.x >= px ? 1 : -1) * 125 * this.scale;
+            this.grounded = false;
+            this.facing = px >= this.x ? 1 : -1;
+            this.sound.playMeow('startled');
+            this.scene.spawnDustPuff(this.x, this.scene.floorY, 5, Math.sign(this.vx));
+          }
+        }
+
+        hitTestBody(px, py) {
+          const s = this.scale;
+          if (hypot(px - this.headX, py - this.headY) < 31 * s) return 'head';
+          if (hypot(px - this.chestX, py - this.chestY) < 30 * s) return 'back';
+          if (hypot(px - this.hipX, py - this.hipY) < 32 * s) return 'rump';
+          const mx = (this.hipX + this.chestX) * 0.5;
+          const my = (this.hipY + this.chestY) * 0.5;
+          if (hypot(px - mx, py - my) < 31 * s) return 'back';
+          return null;
+        }
+
+        _triggerSwat(tx, ty, kind) {
+          if (this.swatCooldown > 0 || this.swatActive > 0) return;
+          this.swatActive = 0.001;
+          this.swatTargetX = tx;
+          this.swatTargetY = ty;
+          this.swatSide = Math.random() < 0.7 ? 1 : -1;
+          this.swatHitApplied = false;
+          this.swatCooldown = rand(0.32, 0.58);
+          this.swatKind = kind;
+          this.sound.playPawSwat(0.5);
+        }
+
+        update(dt, pointer) {
+          const s = this.scale;
+          const b = this.yarn.ball;
+          const floorY = this.scene.floorY;
+          const tailTip = this.yarn.getTailTip();
+
+          this.stateTime += dt;
+          this.breathPhase += dt * (this.state === 'loaf_nap' ? 1.8 : 2.6);
+          if (this.swatCooldown > 0) this.swatCooldown -= dt;
+          if (this.holdCooldown > 0) this.holdCooldown -= dt;
+          if (this.attentionSpot) {
+            this.attentionSpot.timer -= dt;
+            if (this.attentionSpot.timer <= 0) this.attentionSpot = null;
+          }
+
+          // Blink & ear twitch timers
+          this.blinkTimer -= dt;
+          if (this.blinkTimer <= 0) {
+            this.blinkDur = 0.14;
+            this.blinkTimer = rand(2.2, 5.2);
+          }
+          if (this.blinkDur > 0) this.blinkDur -= dt;
+
+          this.earTimer -= dt;
+          if (this.earTimer <= 0) {
+            if (Math.random() < 0.5) this.earTwitchL = 1;
+            else this.earTwitchR = 1;
+            this.earTimer = rand(1.4, 4.2);
+          }
+          this.earTwitchL = damp(this.earTwitchL, 0, 16, dt);
+          this.earTwitchR = damp(this.earTwitchR, 0, 16, dt);
+
+          // Evaluate interesting stimuli in the room
+          const ballSpeed = hypot(b.vx, b.vy);
+          const distToBall = hypot(b.x - this.x, b.y - (this.y - 42 * s));
+          const ballHeight = floorY - (b.y + b.r);
+          const distToTip = hypot(tailTip.x - this.x, tailTip.y - (this.y - 34 * s));
+          const tipSpeed = hypot(tailTip.x - tailTip.ox, tailTip.y - tailTip.oy) / Math.max(dt, 0.008);
+          const distToPtr = pointer.inside ? hypot(pointer.x - this.headX, pointer.y - this.headY) : 9999;
+          const ptrSpeed = pointer.speed;
+          const userHoldingBall = this.yarn.userGrab && this.yarn.userGrab.type === 'ball';
+          const userHoldingYarn = this.yarn.userGrab && this.yarn.userGrab.type === 'yarn';
+
+          // Pick primary focus target
+          let desiredTarget = { x: b.x, y: b.y, kind: 'ball' };
+          if (userHoldingYarn) {
+            const gn = this.yarn.nodes[this.yarn.userGrab.nodeIndex];
+            desiredTarget = { x: gn.x, y: gn.y, kind: 'yarn' };
+          } else if (userHoldingBall) {
+            desiredTarget = { x: b.x, y: b.y, kind: 'ball' };
+          } else if (this.state === 'petting' && pointer.inside) {
+            desiredTarget = { x: pointer.x, y: pointer.y, kind: 'hand' };
+          } else if (pointer.inside && distToPtr < 155 * s && (ptrSpeed > 90 || pointer.down) && ballSpeed < 160) {
+            desiredTarget = { x: pointer.x, y: pointer.y, kind: 'finger' };
+          } else if (tipSpeed > 180 && distToTip < 220 * s && ballSpeed < 120) {
+            desiredTarget = { x: tailTip.x, y: tailTip.y, kind: 'yarn' };
+          } else if (this.attentionSpot && ballSpeed < 80) {
+            desiredTarget = { x: this.attentionSpot.x, y: this.attentionSpot.y, kind: 'spot' };
+          }
+          this.interestTarget = desiredTarget;
+
+          // Mid-air Goalkeeper Swat reflex! (when user throws ball near the cat's head/body)
+          if (
+            !userHoldingBall &&
+            this.grounded &&
+            this.state !== 'petting' &&
+            this.state !== 'hold_ball' &&
+            this.state !== 'startled' &&
+            ballSpeed > 320 &&
+            distToBall < 115 * s &&
+            b.y < floorY - 36 * s
+          ) {
+            // Check if ball is heading toward cat
+            const toCatX = this.x - b.x;
+            if (toCatX * b.vx > 0 || distToBall < 78 * s) {
+              this.facing = b.x >= this.x ? 1 : -1;
+              this.vy = -rand(340, 470) * s;
+              this.vx = clamp((b.x - this.x) * 2.2, -280, 280);
+              this.grounded = false;
+              this.setState('pounce');
+              this.pounceGoal = { x: b.x, y: b.y, kind: 'air_swat' };
+              this._triggerSwat(b.x, b.y, 'ball');
+              this.sound.playChirp();
+            }
+          }
+
+          // ========================================================
+          // State Machine Logic
+          // ========================================================
+          let wantPurr = 0;
+
+          if (this.state === 'petting') {
+            wantPurr = clamp(this.pettingEnergy, 0.25, 1);
+            this.pettingEnergy = Math.max(0, this.pettingEnergy - dt * 0.82);
+            this.vx = damp(this.vx, 0, 10, dt);
+            this.purrWaveTimer -= dt;
+            if (this.purrWaveTimer <= 0 && wantPurr > 0.3) {
+              this.scene.spawnPurrWave(this.chestX, this.chestY - 22 * s);
+              this.purrWaveTimer = rand(0.45, 0.8);
+            }
+            if (this.pettingEnergy <= 0.02) {
+              this.setState('idle_sit');
+            }
+          } else if (this.state === 'startled') {
+            if (this.grounded && this.stateTime > 0.38) {
+              this.setState('curious_watch');
+            }
+          } else if (this.state === 'pounce') {
+            // In-flight pounce check for ball/yarn contact
+            const pawReachX = this.chestX + this.facing * 36 * s;
+            const pawReachY = this.chestY + 8 * s;
+
+            if (!userHoldingBall && hypot(b.x - pawReachX, b.y - pawReachY) < b.r + 34 * s) {
+              if (this.pounceGoal.kind === 'air_swat' || ballSpeed > 260) {
+                // Playful mid-air volleyball swat!
+                const pushDir = this.x < this.scene.w * 0.5 ? 1 : -1;
+                this.yarn.applyBallImpulse(
+                  pushDir * rand(320, 520),
+                  -rand(260, 420),
+                  pushDir * rand(8, 16)
+                );
+                this.sound.playPawSwat(0.85);
+                this.pounceGoal.kind = 'swatted';
+              } else if (this.holdCooldown <= 0 && Math.random() < 0.48 && ballHeight < 55) {
+                // Pin & hug the yarn ball!
+                this.setState('hold_ball');
+                this.sound.playPawSwat(0.65);
+              } else {
+                // Energetic pounce-bat!
+                const centerDir = this.x < this.scene.w * 0.5 ? 1 : -1;
+                const swatDir = Math.abs(b.x - this.scene.w * 0.5) > this.scene.w * 0.34 ? centerDir : this.facing;
+                this.yarn.applyBallImpulse(
+                  swatDir * rand(280, 480),
+                  -rand(140, 290),
+                  swatDir * rand(6, 14)
+                );
+                this.sound.playPawSwat(0.75);
+                this.pounceGoal.kind = 'swatted';
+              }
+            } else if (this.pounceGoal.kind === 'yarn' && this.holdCooldown <= 0) {
+              // Try to bite the moving yarn string!
+              const nearNode = this.yarn.findNearestYarnNode(pawReachX, pawReachY, 38 * s);
+              if (nearNode >= 5) {
+                this.biteNodeIdx = nearNode;
+                this.setState('bite_yarn');
+                this.sound.playChirp();
+              }
+            }
+
+            if (this.grounded && this.stateTime > 0.16) {
+              this.vx *= 0.45;
+              this.scene.spawnDustPuff(this.x, floorY, 4, Math.sign(this.vx));
+              if (hypot(b.x - this.x, b.y - this.y) < 105 * s && !userHoldingBall) {
+                this.setState('bat_play');
+              } else {
+                this.setState('curious_watch');
+              }
+            }
+          } else if (this.state === 'hold_ball') {
+            // Cat pins/hugs the ball with paws; pulling yarn creates tug-of-war!
+            const holdX = this.x + this.facing * 36 * s;
+            const holdY = floorY - b.r;
+            this.yarn.catHoldBall = { x: holdX, y: holdY, strength: 42 };
+            this.vx = damp(this.vx, 0, 8, dt);
+
+            const tugMag = hypot(this.yarn.tugVector.x, this.yarn.tugVector.y);
+            const userPullingBallDirectly = userHoldingBall && hypot(b.x - holdX, b.y - holdY) > 22;
+
+            if (userPullingBallDirectly || (userHoldingYarn && (this.yarn.tension > 1.4 || tugMag > 5))) {
+              // Tug-of-war! Cat resists and slides slightly with dust puffs
+              const pullDirX = userPullingBallDirectly
+                ? Math.sign(this.yarn.userGrab.x - this.x)
+                : Math.sign(this.yarn.nodes[this.yarn.userGrab.nodeIndex].x - this.x);
+              this.facing = pullDirX || this.facing;
+              const pullForce = userPullingBallDirectly
+                ? clamp(hypot(this.yarn.userGrab.x - holdX, this.yarn.userGrab.y - holdY) * 0.04, 0.5, 2.5)
+                : clamp(this.yarn.tension * 0.55 + tugMag * 0.05, 0.4, 2.4);
+
+              this.tugStrain += dt * pullForce;
+              // Cat slides slightly under tug tension
+              this.vx = pullDirX * clamp(pullForce * 42, 10, 95);
+              if (Math.random() < dt * 9) {
+                this.scene.spawnDustPuff(this.x - pullDirX * 14 * s, floorY, 1, -pullDirX);
+              }
+              if (this.tugStrain > 0.78) {
+                // Pop free!
+                this.yarn.catHoldBall = null;
+                this.holdCooldown = 1.4;
+                this.sound.playTugPop();
+                if (!userHoldingBall) {
+                  this.yarn.applyBallImpulse(pullDirX * 320, -180, pullDirX * 9);
+                }
+                this.vx = -pullDirX * 135;
+                this.vy = -140;
+                this.grounded = false;
+                this.setState('startled');
+              }
+            } else {
+              this.tugStrain = damp(this.tugStrain, 0, 5, dt);
+              // Playful little bunny-kick / bat after hugging for ~1.8-3.0s
+              if (this.stateTime > 1.9 && Math.random() < dt * 1.1) {
+                this.yarn.catHoldBall = null;
+                this.holdCooldown = 1.1;
+                const pushDir = this.x < this.scene.w * 0.5 ? 1 : -1;
+                this.facing = pushDir;
+                this.yarn.applyBallImpulse(pushDir * rand(320, 480), -rand(160, 260), pushDir * rand(8, 14));
+                this.sound.playPawSwat(0.7);
+                this.setState('curious_watch');
+              }
+            }
+          } else if (this.state === 'bite_yarn') {
+            // Cat clamps yarn node in its teeth!
+            if (this.biteNodeIdx < 2 || this.biteNodeIdx >= this.yarn.nodeCount) {
+              this.setState('curious_watch');
+            } else {
+              const mouthX = this.headX + this.facing * 18 * s;
+              const mouthY = this.headY + 6 * s;
+              this.yarn.catBite = { nodeIndex: this.biteNodeIdx, x: mouthX, y: mouthY, strength: 0.44 };
+
+              const pullX = this.yarn.tugVector.x;
+              const pullY = this.yarn.tugVector.y;
+              const pullMag = hypot(pullX, pullY);
+
+              if ((userHoldingBall || userHoldingYarn) && (pullMag > 8 || this.yarn.tension > 1.3)) {
+                // Tug-of-war while biting the yarn string!
+                const pullDirX = Math.sign(pullX || (this.yarn.userGrab.x - this.x)) || this.facing;
+                this.facing = pullDirX;
+                const strainRate = clamp(pullMag * 0.045 + this.yarn.tension * 0.42, 0.4, 2.5);
+                this.tugStrain += dt * strainRate;
+                this.vx = pullDirX * clamp(strainRate * 48, 12, 105);
+                if (Math.random() < dt * 10) {
+                  this.scene.spawnDustPuff(this.x - pullDirX * 16 * s, floorY, 1, -pullDirX);
+                }
+                if (this.tugStrain > 0.85) {
+                  this.yarn.catBite = null;
+                  this.holdCooldown = 1.5;
+                  this.sound.playTugPop();
+                  this.vx = -pullDirX * 145;
+                  this.vy = -125;
+                  this.grounded = false;
+                  this.setState('startled');
+                }
+              } else {
+                // Playful little head-shake with yarn in mouth, then drop & watch
+                this.tugStrain = damp(this.tugStrain, 0, 5, dt);
+                this.vx = damp(this.vx, 0, 8, dt);
+                if (this.stateTime > 1.8) {
+                  this.holdCooldown = 1.2;
+                  this.setState('curious_watch');
+                }
+              }
+            }
+          } else if (this.state === 'reach_up') {
+            // Standing on hind legs batting at dangling yarn ball or yarn tip overhead!
+            const target = userHoldingYarn
+              ? this.yarn.nodes[this.yarn.userGrab.nodeIndex]
+              : (userHoldingBall ? b : desiredTarget);
+            const dx = target.x - this.x;
+            const hAbove = floorY - target.y;
+            this.facing = dx >= 0 ? 1 : -1;
+
+            // Shuffle slightly under the dangling toy
+            if (Math.abs(dx) > 46 * s) {
+              this.vx = damp(this.vx, Math.sign(dx) * 95 * s, 6, dt);
+            } else {
+              this.vx = damp(this.vx, 0, 8, dt);
+            }
+
+            // Periodic cute upward swipe or mini-hop!
+            this.reachHopTimer -= dt;
+            if (this.reachHopTimer <= 0 && hAbove < 235 * s && Math.abs(dx) < 115 * s) {
+              this._triggerSwat(target.x, target.y, userHoldingYarn ? 'yarn' : 'ball');
+              if (hAbove > 115 * s && this.grounded && Math.random() < 0.55) {
+                this.vy = -clamp(hAbove * 2.1, 220, 440) * s;
+                this.grounded = false;
+                this.sound.playChirp();
+              }
+              this.reachHopTimer = rand(0.45, 0.9);
+            }
+
+            // Exit reach_up if target drops low or moves far away
+            if (hAbove < 65 * s || Math.abs(dx) > 195 * s || hAbove > 340 * s) {
+              this.setState('curious_watch');
+            }
+          } else if (this.state === 'stalk') {
+            // Crouched stalk -> butt-wiggle -> ballistic pounce!
+            const goal = this.pounceGoal.kind === 'yarn' ? tailTip : b;
+            const dx = goal.x - this.x;
+            this.facing = dx >= 0 ? 1 : -1;
+            this.vx = damp(this.vx, 0, 12, dt);
+
+            // Abort if target suddenly lifted high (switch to reach_up!)
+            if (floorY - goal.y > 90 * s && Math.abs(dx) < 155 * s) {
+              this.setState('reach_up');
+            } else if (Math.abs(dx) > 390 * s) {
+              this.walkGoalX = clamp(goal.x - this.facing * 145 * s, 90, this.scene.w - 90);
+              this.setState('walk_to');
+            } else if (this.stateTime >= this.wiggleDur) {
+              // LAUNCH POUNCE!
+              const leadX = goal.x + (this.pounceGoal.kind === 'ball' ? clamp(b.vx * 0.24, -90, 90) : 0);
+              const jumpDx = clamp(leadX - this.x, -340 * s, 340 * s);
+              const flightT = clamp(Math.abs(jumpDx) / (460 * s), 0.34, 0.62);
+              this.vx = jumpDx / flightT;
+              this.vy = -clamp(0.5 * 1260 * flightT, 280, 540);
+              this.grounded = false;
+              this.pounceGoal = { x: leadX, y: goal.y, kind: this.pounceGoal.kind };
+              this.setState('pounce');
+              this.sound.playChirp();
+              this.scene.spawnDustPuff(this.x, floorY, 5, -Math.sign(this.vx));
+            }
+          } else if (this.state === 'bat_play') {
+            // Up close to yarn ball -> playful paw swat!
+            const dx = b.x - this.x;
+            this.facing = dx >= 0 ? 1 : -1;
+            this.vx = damp(this.vx, 0, 10, dt);
+
+            if (Math.abs(dx) > 105 * s || ballHeight > 70 * s) {
+              this.setState('curious_watch');
+            } else if (this.stateTime > 0.22 && this.swatCooldown <= 0 && !userHoldingBall) {
+              this._triggerSwat(b.x, b.y, 'ball');
+              if (this.stateTime > 1.2) {
+                this.setState('curious_watch');
+              }
+            } else if (this.stateTime > 1.4) {
+              this.setState('curious_watch');
+            }
+          } else if (this.state === 'walk_to') {
+            const dx = this.walkGoalX - this.x;
+            if (Math.abs(dx) < 18 * s) {
+              this.vx = damp(this.vx, 0, 10, dt);
+              // Upon arriving near ball, stalk or bat!
+              if (distToBall < 105 * s && ballHeight < 55 * s && !userHoldingBall) {
+                this.setState('bat_play');
+              } else if (distToBall < 245 * s && ballHeight < 70 * s && !userHoldingBall && Math.random() < 0.65) {
+                this.pounceGoal = { x: b.x, y: b.y, kind: 'ball' };
+                this.wiggleDur = rand(0.52, 0.78);
+                this.setState('stalk');
+              } else {
+                this.setState('curious_watch');
+              }
+            } else {
+              const dir = Math.sign(dx);
+              this.facing = dir;
+              const speed = (ballSpeed > 180 || userHoldingYarn || userHoldingBall ? 245 : 165) * s;
+              this.vx = damp(this.vx, dir * speed, 8, dt);
+              this.walkPhase += Math.abs(this.vx) * dt * 0.048;
+
+              // Dynamically adjust walk goal if chasing moving ball/dangling yarn
+              if (userHoldingBall || userHoldingYarn) {
+                const tx = userHoldingBall ? b.x : this.yarn.nodes[this.yarn.userGrab.nodeIndex].x;
+                const ty = userHoldingBall ? b.y : this.yarn.nodes[this.yarn.userGrab.nodeIndex].y;
+                if (floorY - ty > 75 * s && Math.abs(tx - this.x) < 145 * s) {
+                  this.setState('reach_up');
+                } else {
+                  this.walkGoalX = clamp(tx - Math.sign(tx - this.x) * 65 * s, 90, this.scene.w - 90);
+                }
+              } else if (ballSpeed > 140 && Math.abs(b.x - this.x) > 120 * s) {
+                this.walkGoalX = clamp(b.x - Math.sign(b.x - this.x) * 85 * s, 90, this.scene.w - 90);
+              }
+            }
+          } else {
+            // idle_sit, loaf_nap, curious_watch
+            this.vx = damp(this.vx, 0, 10, dt);
+            const activeStimulus =
+              ballSpeed > 45 ||
+              tipSpeed > 95 ||
+              userHoldingBall ||
+              userHoldingYarn ||
+              (pointer.inside && distToPtr < 145 * s && ptrSpeed > 65) ||
+              !!this.attentionSpot;
+
+            if (activeStimulus) {
+              this.idleTotal = 0;
+              if (this.state === 'loaf_nap') {
+                this.setState('curious_watch');
+              }
+            } else {
+              this.idleTotal += dt;
+            }
+
+            // Face target smoothly when awake
+            if (this.state !== 'loaf_nap') {
+              const tdx = desiredTarget.x - this.x;
+              if (Math.abs(tdx) > 22) {
+                this.facing = tdx > 0 ? 1 : -1;
+              }
+            }
+
+            // Reactions to dangling toy / moving ball / teasing finger
+            if (this.state === 'curious_watch' || this.state === 'idle_sit') {
+              // 1. Dangling ball or yarn overhead -> stand up & reach!
+              if ((userHoldingBall || userHoldingYarn)) {
+                const tx = userHoldingBall ? b.x : this.yarn.nodes[this.yarn.userGrab.nodeIndex].x;
+                const ty = userHoldingBall ? b.y : this.yarn.nodes[this.yarn.userGrab.nodeIndex].y;
+                const hAbove = floorY - ty;
+                if (hAbove > 72 * s && hAbove < 285 * s && Math.abs(tx - this.x) < 145 * s) {
+                  this.reachHopTimer = 0.28;
+                  this.setState('reach_up');
+                } else if (Math.abs(tx - this.x) > 125 * s && this.stateTime > 0.35) {
+                  this.walkGoalX = clamp(tx - Math.sign(tx - this.x) * 70 * s, 90, this.scene.w - 90);
+                  this.setState('walk_to');
+                } else if (userHoldingYarn && hAbove <= 72 * s && Math.abs(tx - this.x) < 170 * s && tipSpeed > 70 && this.holdCooldown <= 0) {
+                  this.pounceGoal = { x: tx, y: ty, kind: 'yarn' };
+                  this.wiggleDur = rand(0.45, 0.72);
+                  this.setState('stalk');
+                }
+              }
+              // 2. Wiggling finger right near face -> playful paw bat!
+              else if (
+                desiredTarget.kind === 'finger' &&
+                distToPtr < 96 * s &&
+                ptrSpeed > 110 &&
+                this.swatCooldown <= 0
+              ) {
+                this.setState('curious_watch');
+                this._triggerSwat(pointer.x, pointer.y, 'finger');
+              }
+              // 3. Ball rolling or resting within play distance
+              else if (ballSpeed > 95 && this.stateTime > 0.25) {
+                if (distToBall < 250 * s && distToBall > 85 * s && ballHeight < 70 * s) {
+                  this.pounceGoal = { x: b.x, y: b.y, kind: 'ball' };
+                  this.wiggleDur = rand(0.48, 0.72);
+                  this.setState('stalk');
+                } else if (distToBall >= 230 * s) {
+                  this.walkGoalX = clamp(b.x - Math.sign(b.x - this.x) * 105 * s, 90, this.scene.w - 90);
+                  this.setState('walk_to');
+                } else if (distToBall <= 92 * s && ballHeight < 50 * s) {
+                  this.setState('bat_play');
+                }
+              }
+              // 4. Playful autonomous initiative (every few seconds if ball sits nearby)
+              else if (this.state === 'curious_watch' && this.stateTime > 2.2) {
+                if (distToBall < 92 * s && ballHeight < 45 * s) {
+                  this.setState('bat_play');
+                } else if (distToBall < 240 * s && Math.random() < 0.55) {
+                  this.pounceGoal = { x: b.x, y: b.y, kind: 'ball' };
+                  this.wiggleDur = rand(0.55, 0.85);
+                  this.setState('stalk');
+                } else {
+                  this.setState('idle_sit');
+                }
+              }
+              // 5. Settle down into cozy sunbeam loaf nap if calm for a while
+              else if (this.state === 'idle_sit' && this.idleTotal > 9.5) {
+                if (Math.abs(this.x - this.scene.sunCenterX) > 130 * s && Math.random() < 0.4) {
+                  this.walkGoalX = clamp(this.scene.sunCenterX + rand(-40, 40), 110, this.scene.w - 110);
+                  this.idleTotal = 4.0;
+                  this.setState('walk_to');
+                } else {
+                  this.setState('loaf_nap');
+                }
+              }
+            }
+          }
+
+          // ========================================================
+          // Swat Animation & Impulse Application
+          // ========================================================
+          if (this.swatActive > 0) {
+            this.swatActive += dt * 4.4;
+            if (this.swatActive >= 0.42 && !this.swatHitApplied) {
+              this.swatHitApplied = true;
+              if (this.swatKind === 'ball') {
+                const db = hypot(b.x - this.swatTargetX, b.y - this.swatTargetY);
+                if (db < b.r + 58 * s) {
+                  // Smart direction: keep ball in room center if near wall
+                  let dir = b.x >= this.x ? 1 : -1;
+                  if (b.x < 130) dir = 1;
+                  if (b.x > this.scene.w - 130) dir = -1;
+                  this.yarn.applyBallImpulse(
+                    dir * rand(280, 510),
+                    -rand(150, 310),
+                    dir * rand(7, 15)
+                  );
+                  this.sound.playYarnBounce(0.35);
+                }
+              } else if (this.swatKind === 'yarn') {
+                const ni = this.yarn.findNearestYarnNode(this.swatTargetX, this.swatTargetY, 44 * s);
+                if (ni >= 2) {
+                  const n = this.yarn.nodes[ni];
+                  n.ox -= this.facing * 12;
+                  n.oy += 8;
+                  if (this.holdCooldown <= 0 && Math.random() < 0.35) {
+                    this.biteNodeIdx = ni;
+                    this.setState('bite_yarn');
+                  }
+                }
+              }
+            }
+            if (this.swatActive >= 1) {
+              this.swatActive = 0;
+            }
+          }
+
+          // ========================================================
+          // Cat Gravity & Floor Physics
+          // ========================================================
+          if (!this.grounded) {
+            this.vy += 1260 * dt;
+          }
+          this.x += this.vx * dt;
+          this.y += this.vy * dt;
+
+          if (this.y >= floorY) {
+            this.y = floorY;
+            if (!this.grounded && this.vy > 140) {
+              this.scene.spawnDustPuff(this.x, floorY, 3, Math.sign(this.vx));
+            }
+            this.vy = 0;
+            this.grounded = true;
+          }
+          this.x = clamp(this.x, 68 * s, this.scene.w - 68 * s);
+
+          // ========================================================
+          // Procedural Skeleton Pose Computation (Smooth Spring-Damped)
+          // ========================================================
+          this.facingSmooth = damp(this.facingSmooth, this.facing, 12, dt);
+          const dir = this.facingSmooth;
+          const breath = Math.sin(this.breathPhase);
+
+          let tHipX = this.x - 16 * dir * s;
+          let tHipY = this.y - 25 * s;
+          let tChestX = this.x + 10 * dir * s;
+          let tChestY = this.y - 52 * s + breath * 1.4 * s;
+          let tHeadX = this.x + 19 * dir * s;
+          let tHeadY = this.y - 80 * s + breath * 1.6 * s;
+          let tHeadTilt = 0;
+          let tBackArch = 2;
+          let tBellySag = 10;
+
+          let tPupil = 0.36;
+          let tHappyEyes = 0;
+          let tMouth = 0;
+          let tEarBack = 0;
+          let tBlush = 0;
+
+          if (this.state === 'loaf_nap') {
+            tHipX = this.x - 20 * dir * s;
+            tHipY = this.y - 21 * s + breath * 1.2 * s;
+            tChestX = this.x + 15 * dir * s;
+            tChestY = this.y - 23 * s + breath * 1.6 * s;
+            tHeadX = this.x + 32 * dir * s;
+            tHeadY = this.y - 34 * s + breath * 1.2 * s;
+            tHeadTilt = 0.08 * dir;
+            tBackArch = 9;
+            tBellySag = 5;
+            tHappyEyes = 1;
+            tPupil = 0.24;
+          } else if (this.state === 'walk_to') {
+            const bob = Math.abs(Math.sin(this.walkPhase)) * 4.5 * s;
+            tHipX = this.x - 27 * dir * s;
+            tHipY = this.y - 38 * s - bob * 0.65;
+            tChestX = this.x + 25 * dir * s;
+            tChestY = this.y - 40 * s - bob;
+            tHeadX = this.x + 44 * dir * s;
+            tHeadY = this.y - 59 * s - bob * 0.8;
+            tBackArch = 2;
+            tBellySag = 9;
+            tPupil = 0.56;
+          } else if (this.state === 'stalk') {
+            // Classic crouched predator + adorable butt-wiggle!
+            const wiggle = this.stateTime > 0.14 ? Math.sin(this.stateTime * 28) : 0;
+            tHipX = this.x - 29 * dir * s + wiggle * 2.2 * s;
+            tHipY = this.y - 39 * s + Math.abs(wiggle) * 4.5 * s;
+            tChestX = this.x + 25 * dir * s;
+            tChestY = this.y - 24 * s;
+            tHeadX = this.x + 48 * dir * s;
+            tHeadY = this.y - 34 * s;
+            tHeadTilt = -0.1 * dir;
+            tBackArch = -4;
+            tBellySag = 5;
+            tPupil = 0.88;
+            tEarBack = 0.25;
+          } else if (this.state === 'pounce') {
+            const pitch = clamp(this.vy / 650, -0.52, 0.52);
+            tHipX = this.x - 32 * dir * s;
+            tHipY = this.y - 32 * s - pitch * 18 * s;
+            tChestX = this.x + 29 * dir * s;
+            tChestY = this.y - 40 * s + pitch * 18 * s;
+            tHeadX = this.x + 50 * dir * s;
+            tHeadY = this.y - 52 * s + pitch * 16 * s;
+            tHeadTilt = pitch * 0.45 * dir;
+            tBackArch = 6;
+            tBellySag = 4;
+            tPupil = 0.90;
+            tMouth = 0.28;
+            tEarBack = 0.35;
+          } else if (this.state === 'reach_up') {
+            // Upright on hind legs, reaching skyward!
+            tHipX = this.x - 8 * dir * s;
+            tHipY = this.y - 27 * s;
+            tChestX = this.x + 7 * dir * s;
+            tChestY = this.y - 72 * s + breath * 1.5 * s;
+            tHeadX = this.x + 14 * dir * s;
+            tHeadY = this.y - 102 * s + breath * 1.5 * s;
+            tHeadTilt = -0.26 * dir;
+            tBackArch = -2;
+            tBellySag = 11;
+            tPupil = 0.86;
+            tMouth = 0.16;
+          } else if (this.state === 'bat_play') {
+            tHipX = this.x - 22 * dir * s;
+            tHipY = this.y - 30 * s;
+            tChestX = this.x + 16 * dir * s;
+            tChestY = this.y - 46 * s;
+            tHeadX = this.x + 32 * dir * s;
+            tHeadY = this.y - 68 * s;
+            tHeadTilt = 0.12 * dir;
+            tBackArch = 3;
+            tBellySag = 9;
+            tPupil = 0.78;
+          } else if (this.state === 'hold_ball') {
+            const lean = -dir * clamp(this.tugStrain * 14, 0, 14) * s;
+            tHipX = this.x - 25 * dir * s + lean;
+            tHipY = this.y - 26 * s;
+            tChestX = this.x + 14 * dir * s + lean * 0.5;
+            tChestY = this.y - 34 * s;
+            tHeadX = this.x + 28 * dir * s + lean * 0.4;
+            tHeadY = this.y - 54 * s;
+            tHeadTilt = (0.14 - this.tugStrain * 0.28) * dir;
+            tBackArch = 5;
+            tPupil = 0.82;
+            tEarBack = clamp(this.tugStrain * 1.15, 0.15, 0.95);
+          } else if (this.state === 'bite_yarn') {
+            const shake = this.tugStrain < 0.12 ? Math.sin(this.stateTime * 22) * 5 * s : 0;
+            const lean = -dir * clamp(this.tugStrain * 16, 0, 16) * s;
+            tHipX = this.x - 26 * dir * s + lean;
+            tHipY = this.y - 33 * s;
+            tChestX = this.x + 17 * dir * s + lean * 0.6;
+            tChestY = this.y - 36 * s;
+            tHeadX = this.x + 37 * dir * s + lean * 0.4 + shake * 0.5;
+            tHeadY = this.y - 46 * s + Math.abs(shake) * 0.35;
+            tHeadTilt = (-this.tugStrain * 0.25 + shake * 0.03) * dir;
+            tBackArch = 3;
+            tPupil = 0.84;
+            tMouth = 0.42;
+            tEarBack = clamp(this.tugStrain * 1.2, 0.22, 0.95);
+          } else if (this.state === 'petting') {
+            // Cozy arched back leaning into the user's hand!
+            tHipX = this.x - 20 * dir * s;
+            tHipY = this.y - 33 * s;
+            tChestX = this.x + 16 * dir * s;
+            tChestY = this.y - 49 * s + breath * 1.5 * s;
+            tHeadX = this.x + 29 * dir * s;
+            tHeadY = this.y - 72 * s + breath * 1.5 * s;
+            tHeadTilt = -0.14 * dir;
+            tBackArch = 14;
+            tBellySag = 8;
+            tHappyEyes = 1;
+            tBlush = 0.9;
+            tPupil = 0.32;
+          } else if (this.state === 'startled') {
+            tHipX = this.x - 20 * dir * s;
+            tHipY = this.y - 42 * s;
+            tChestX = this.x + 16 * dir * s;
+            tChestY = this.y - 46 * s;
+            tHeadX = this.x + 28 * dir * s;
+            tHeadY = this.y - 72 * s;
+            tHeadTilt = -0.15 * dir;
+            tBackArch = 16;
+            tBellySag = 3;
+            tPupil = 0.92;
+            tMouth = 0.55;
+            tEarBack = 0.95;
+          } else if (this.state === 'curious_watch') {
+            // Alert lean forward toward target
+            tHipX = this.x - 18 * dir * s;
+            tHipY = this.y - 26 * s;
+            tChestX = this.x + 13 * dir * s;
+            tChestY = this.y - 51 * s + breath * 1.2 * s;
+            tHeadX = this.x + 25 * dir * s;
+            tHeadY = this.y - 78 * s + breath * 1.2 * s;
+            const dyLook = clamp((this.interestTarget.y - tHeadY) / 260, -0.32, 0.28);
+            tHeadTilt = dyLook * 0.55 * dir;
+            tPupil = clamp(0.54 + ballSpeed / 700, 0.54, 0.88);
+          }
+
+          // Smoothly damp skeleton coordinates
+          const poseRate = this.state === 'pounce' ? 22 : 14;
+          this.hipX = damp(this.hipX, tHipX, poseRate, dt);
+          this.hipY = damp(this.hipY, tHipY, poseRate, dt);
+          this.chestX = damp(this.chestX, tChestX, poseRate, dt);
+          this.chestY = damp(this.chestY, tChestY, poseRate, dt);
+          this.headX = damp(this.headX, tHeadX, poseRate + 2, dt);
+          this.headY = damp(this.headY, tHeadY, poseRate + 2, dt);
+          this.headTilt = damp(this.headTilt, tHeadTilt, 10, dt);
+          this.backArch = damp(this.backArch, tBackArch, 9, dt);
+          this.bellySag = damp(this.bellySag, tBellySag, 9, dt);
+
+          this.pupilDilation = damp(this.pupilDilation, tPupil, 8, dt);
+          this.happyEyes = damp(this.happyEyes, tHappyEyes, 10, dt);
+          this.mouthOpen = damp(this.mouthOpen, tMouth, 14, dt);
+          this.earBack = damp(this.earBack, tEarBack, 11, dt);
+          this.blush = damp(this.blush, tBlush, 5, dt);
+          this.eyeOpen = damp(this.eyeOpen, this.blinkDur > 0 ? 0 : 1, 26, dt);
+
+          // Gaze tracking
+          const gx = this.interestTarget.x - this.headX;
+          const gy = this.interestTarget.y - this.headY;
+          const gd = hypot(gx, gy) || 1;
+          this.lookX = damp(this.lookX, clamp(gx / gd, -1, 1), 12, dt);
+          this.lookY = damp(this.lookY, clamp(gy / gd, -1, 1), 12, dt);
+
+          // Update purring synthesizer
+          this.sound.setPurr(wantPurr, dt);
+
+          // Update 8-segment physics tail
+          this._updateTail(dt);
+        }
+
+        _updateTail(dt) {
+          const s = this.scale;
+          const segLen = this.tailSegLen * s;
+          const dir = this.facingSmooth >= 0 ? 1 : -1;
+          const floorY = this.scene.floorY;
+          const t = this.breathPhase;
+
+          // Root attached smoothly at rear of hip
+          const rootX = this.hipX - 16 * dir * s;
+          const rootY = this.hipY - 4 * s;
+          this.tail[0].x = rootX;
+          this.tail[0].y = rootY;
+
+          // Expressive progressive S-curve forces per segment so the tail always feels plush & sinuous
+          let liftBase = -16;
+          let liftTip = -62;
+          let sweepAmp = 34;
+          let sweepFreq = 2.0;
+          let backBase = -dir * 64;
+          let backTip = -dir * 20;
+
+          if (this.state === 'stalk') {
+            liftBase = 16;
+            liftTip = -18;
+            sweepAmp = 68;
+            sweepFreq = 9.5; // rapid sinuous whip at tip
+            backBase = -dir * 72;
+            backTip = -dir * 45;
+          } else if (this.state === 'petting') {
+            liftBase = -92; // tall happy upright tail with graceful "?" curl at top!
+            liftTip = -42;
+            sweepAmp = 24;
+            sweepFreq = 2.4;
+            backBase = -dir * 34;
+            backTip = dir * 92; // pronounced forward question-mark hook!
+          } else if (this.state === 'startled' || this.tugStrain > 0.2) {
+            liftBase = -85;
+            liftTip = -60;
+            sweepAmp = 54;
+            sweepFreq = 7.4;
+            backBase = -dir * 42;
+            backTip = dir * 18;
+          } else if (this.state === 'loaf_nap') {
+            liftBase = 28;
+            liftTip = 18;
+            sweepAmp = 9;
+            sweepFreq = 1.1;
+            backBase = -dir * 22;
+            backTip = dir * 56; // curls cozily around the loaf
+          } else if (this.state === 'reach_up') {
+            liftBase = 48;
+            liftTip = 18;
+            sweepAmp = 18;
+            sweepFreq = 2.8;
+            backBase = -dir * 68;
+            backTip = -dir * 36;
+          } else if (this.state === 'walk_to') {
+            liftBase = -38;
+            liftTip = -76;
+            sweepAmp = 30;
+            sweepFreq = 3.2;
+            backBase = -dir * 62;
+            backTip = dir * 32; // joyful curved arc while trotting
+          }
+
+          for (let i = 1; i < this.tail.length; i++) {
+            const p = this.tail[i];
+            const vx = clamp((p.x - p.ox) * 0.86, -18, 18);
+            const vy = clamp((p.y - p.oy) * 0.86, -18, 18);
+            p.ox = p.x;
+            p.oy = p.y;
+
+            const frac = i / (this.tail.length - 1);
+            const curveLift = lerp(liftBase, liftTip, frac);
+            const curveBack = lerp(backBase, backTip, frac * frac);
+            const sWave = Math.sin(t * sweepFreq - i * 0.85) * sweepAmp * (0.25 + frac * 0.95);
+            const yWave = Math.cos(t * sweepFreq - i * 0.7) * sweepAmp * 0.65 * frac;
+
+            p.x += vx + (curveBack + sWave) * dt * dt * 16;
+            p.y += vy + (curveLift + yWave) * dt * dt * 16;
+          }
+
+          // Distance constraints
+          for (let it = 0; it < 6; it++) {
+            this.tail[0].x = rootX;
+            this.tail[0].y = rootY;
+            for (let i = 0; i < this.tail.length - 1; i++) {
+              const a = this.tail[i];
+              const b = this.tail[i + 1];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const d = hypot(dx, dy) || 0.001;
+              const diff = (d - segLen) / d;
+              if (i === 0) {
+                b.x -= dx * diff;
+                b.y -= dy * diff;
+              } else {
+                a.x += dx * diff * 0.35;
+                a.y += dy * diff * 0.35;
+                b.x -= dx * diff * 0.65;
+                b.y -= dy * diff * 0.65;
+              }
+            }
+            for (let i = 1; i < this.tail.length; i++) {
+              if (this.tail[i].y > floorY - 5) this.tail[i].y = floorY - 5;
+            }
+          }
+        }
+
+        // 2-bone analytical IK helper for expressive limbs
+        _solve2BoneIK(sx, sy, tx, ty, l1, l2, bendDir) {
+          let dx = tx - sx;
+          let dy = ty - sy;
+          let d = hypot(dx, dy) || 0.001;
+          const maxL = (l1 + l2) * 0.985;
+          const minL = Math.abs(l1 - l2) + 2;
+          if (d > maxL) {
+            dx = (dx / d) * maxL;
+            dy = (dy / d) * maxL;
+            d = maxL;
+          } else if (d < minL) {
+            d = minL;
+          }
+          const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+          const baseAng = Math.atan2(dy, dx);
+          const angle = baseAng + bendDir * Math.acos(cosA);
+          return {
+            jx: sx + Math.cos(angle) * l1,
+            jy: sy + Math.sin(angle) * l1,
+            ex: sx + dx,
+            ey: sy + dy
+          };
+        }
+
+        _drawLimb(ctx, sx, sy, tx, ty, l1, l2, bendDir, isFar, showBeans = false, blendRoot = false) {
+          const s = this.scale;
+          const ik = this._solve2BoneIK(sx, sy, tx, ty, l1, l2, bendDir);
+          const coat = isFar ? CAT_PALETTE.coatFar : CAT_PALETTE.coat;
+          const sock = isFar ? CAT_PALETTE.creamFar : CAT_PALETTE.cream;
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Start outer outline slightly below socket when blending near-side limbs into torso
+          const oSx = blendRoot ? lerp(sx, ik.jx, 0.24) : sx;
+          const oSy = blendRoot ? lerp(sy, ik.jy, 0.24) : sy;
+
+          // Outer outline
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 14.4 * s;
+          ctx.beginPath();
+          ctx.moveTo(oSx, oSy);
+          ctx.quadraticCurveTo(ik.jx, ik.jy, ik.ex, ik.ey);
+          ctx.stroke();
+
+          // Orange leg fill (starts all the way at socket to blend seamlessly!)
+          ctx.strokeStyle = coat;
+          ctx.lineWidth = 10.6 * s;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.quadraticCurveTo(ik.jx, ik.jy, ik.ex, ik.ey);
+          ctx.stroke();
+
+          // Soft fur patch over upper shoulder/hip joint so near limb merges organically with torso
+          if (blendRoot) {
+            ctx.fillStyle = coat;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 7.6 * s, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Subtle leg tabby band
+          const mx = lerp(sx, ik.jx, 0.62);
+          const my = lerp(sy, ik.jy, 0.62);
+          ctx.strokeStyle = isFar ? CAT_PALETTE.stripeFar : CAT_PALETTE.stripe;
+          ctx.lineWidth = 2.4 * s;
+          ctx.beginPath();
+          ctx.moveTo(mx - 2.6 * s, my - 1.5 * s);
+          ctx.lineTo(mx + 2.6 * s, my + 1.5 * s);
+          ctx.stroke();
+
+          // White "sock" mitten paw
+          const pawAng = Math.atan2(ik.ey - ik.jy, ik.ex - ik.jx);
+          ctx.translate(ik.ex, ik.ey);
+          ctx.rotate(showBeans ? pawAng - Math.PI * 0.5 : 0);
+
+          ctx.fillStyle = sock;
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 1.9 * s;
+          ctx.beginPath();
+          ctx.ellipse(showBeans ? 0 : 2.5 * this.facingSmooth * s, 0, 8.2 * s, 6.0 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Cute pink toe beans when batting/swatting/standing up!
+          if (showBeans) {
+            ctx.fillStyle = CAT_PALETTE.pink;
+            ctx.beginPath();
+            ctx.ellipse(0, 1.4 * s, 3.0 * s, 2.3 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            for (let t = -1; t <= 1; t++) {
+              ctx.beginPath();
+              ctx.arc(t * 2.8 * s, -2.0 * s, 1.35 * s, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
+
+        _drawSeatedHaunch(ctx, floorY) {
+          // Plush folded hind haunch + tucked paw for seated/curious/petting states
+          const s = this.scale;
+          const dir = this.facingSmooth >= 0 ? 1 : -1;
+          const hx = this.hipX + 2 * dir * s;
+          const hy = this.hipY + 5 * s;
+
+          ctx.save();
+          // Plump curved thigh blending into torso
+          ctx.fillStyle = CAT_PALETTE.coat;
+          ctx.beginPath();
+          ctx.ellipse(hx, hy, 17.5 * s, 14.5 * s, dir * 0.18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Delicate outer curved haunch line (open on upper-back side so it merges naturally!)
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 2.0 * s;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          if (dir >= 0) {
+            ctx.arc(hx, hy, 15.5 * s, -0.35, Math.PI * 0.72);
+          } else {
+            ctx.arc(hx, hy, 15.5 * s, Math.PI * 0.28, Math.PI * 1.35);
+          }
+          ctx.stroke();
+
+          // Subtle tabby stripe on haunch
+          ctx.strokeStyle = CAT_PALETTE.stripe;
+          ctx.lineWidth = 3.0 * s;
+          ctx.beginPath();
+          ctx.moveTo(hx - 6 * dir * s, hy - 5 * s);
+          ctx.quadraticCurveTo(hx + 2 * dir * s, hy - 2 * s, hx + 5 * dir * s, hy + 4 * s);
+          ctx.stroke();
+
+          // Tucked cream hind paw peeking neatly at the floor
+          ctx.fillStyle = CAT_PALETTE.cream;
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 1.9 * s;
+          ctx.beginPath();
+          ctx.ellipse(hx + 11 * dir * s, floorY - 3 * s, 8.4 * s, 5.6 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        _drawTail(ctx) {
+          const s = this.scale;
+          const pts = this.tail;
+          const puff = (this.state === 'startled' || this.tugStrain > 0.25) ? 1.32 : 1.0;
+
+          const traceTail = () => {
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length - 1; i++) {
+              const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+              const my = (pts[i].y + pts[i + 1].y) * 0.5;
+              ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+            }
+            const last = pts[pts.length - 1];
+            ctx.lineTo(last.x, last.y);
+          };
+
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Ink outline
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 14.5 * s * puff;
+          traceTail();
+          ctx.stroke();
+
+          // Orange base tail
+          ctx.strokeStyle = CAT_PALETTE.coat;
+          ctx.lineWidth = 10.6 * s * puff;
+          traceTail();
+          ctx.stroke();
+
+          // Tabby rings along tail segments (cleanly inset inside tail width)
+          ctx.strokeStyle = CAT_PALETTE.stripe;
+          ctx.lineWidth = 3.0 * s * puff;
+          for (let i = 1; i < pts.length - 2; i += 2) {
+            const p = pts[i];
+            const n = pts[i + 1];
+            const ang = Math.atan2(n.y - p.y, n.x - p.x) + Math.PI * 0.5;
+            const hw = 3.3 * s * puff;
+            ctx.beginPath();
+            ctx.moveTo(p.x - Math.cos(ang) * hw, p.y - Math.sin(ang) * hw);
+            ctx.lineTo(p.x + Math.cos(ang) * hw, p.y + Math.sin(ang) * hw);
+            ctx.stroke();
+          }
+
+          // Cute cream tail tip
+          const tip = pts[pts.length - 1];
+          const prev = pts[pts.length - 2];
+          ctx.strokeStyle = CAT_PALETTE.cream;
+          ctx.lineWidth = 9.2 * s * puff;
+          ctx.beginPath();
+          ctx.moveTo(lerp(prev.x, tip.x, 0.35), lerp(prev.y, tip.y, 0.35));
+          ctx.lineTo(tip.x, tip.y);
+          ctx.stroke();
+
+          ctx.restore();
+        }
+
+        _drawTorso(ctx) {
+          const s = this.scale;
+          const hx = this.hipX;
+          const hy = this.hipY;
+          const cx = this.chestX;
+          const cy = this.chestY;
+          const dir = this.facingSmooth >= 0 ? 1 : -1;
+
+          const dx = cx - hx;
+          const dy = cy - hy;
+          const len = hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          // Exact back-facing normal in screen coordinates (Y-down):
+          // dir=+1 -> 90° CCW (uy, -ux); dir=-1 -> 90° CW (-uy, ux)
+          const nx = uy * dir;
+          const ny = -ux * dir;
+
+          const rHip = 24.5 * s;
+          const rChest = 21.5 * s;
+          const midX = (hx + cx) * 0.5;
+          const midY = (hy + cy) * 0.5;
+
+          const backCtrlX = midX + nx * (26 * s + this.backArch * s);
+          const backCtrlY = midY + ny * (26 * s + this.backArch * s);
+          const bellyCtrlX = midX - nx * (22 * s + this.bellySag * s);
+          const bellyCtrlY = midY - ny * (22 * s + this.bellySag * s);
+
+          const hBackX = hx + nx * rHip;
+          const hBackY = hy + ny * rHip;
+          const cBackX = cx + nx * rChest;
+          const cBackY = cy + ny * rChest;
+          const cBellyX = cx - nx * rChest;
+          const cBellyY = cy - ny * rChest;
+          const hBellyX = hx - nx * rHip;
+          const hBellyY = hy - ny * rHip;
+
+          const traceTorso = () => {
+            ctx.beginPath();
+            ctx.moveTo(hBackX, hBackY);
+            ctx.quadraticCurveTo(backCtrlX, backCtrlY, cBackX, cBackY);
+            // Smooth rounded chest front curve
+            ctx.bezierCurveTo(
+              cBackX + ux * rChest * 1.28 - nx * rChest * 0.14, cBackY + uy * rChest * 1.28 - ny * rChest * 0.14,
+              cBellyX + ux * rChest * 1.28 + nx * rChest * 0.14, cBellyY + uy * rChest * 1.28 + ny * rChest * 0.14,
+              cBellyX, cBellyY
+            );
+            // Cozy plump belly curve
+            ctx.quadraticCurveTo(bellyCtrlX, bellyCtrlY, hBellyX, hBellyY);
+            // Soft round rump curve
+            ctx.bezierCurveTo(
+              hBellyX - ux * rHip * 1.32 + nx * rHip * 0.16, hBellyY - uy * rHip * 1.32 + ny * rHip * 0.16,
+              hBackX - ux * rHip * 1.32 - nx * rHip * 0.16, hBackY - uy * rHip * 1.32 - ny * rHip * 0.16,
+              hBackX, hBackY
+            );
+            ctx.closePath();
+          };
+
+          ctx.save();
+          traceTorso();
+          // Warm ginger gradient
+          const grad = ctx.createLinearGradient(backCtrlX, backCtrlY, bellyCtrlX, bellyCtrlY);
+          grad.addColorStop(0, CAT_PALETTE.coatLight);
+          grad.addColorStop(0.55, CAT_PALETTE.coat);
+          grad.addColorStop(1, '#DC8234');
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Clip inside torso for cream belly, chest bib & organic tabby stripes
+          ctx.save();
+          traceTorso();
+          ctx.clip();
+
+          // Soft cream belly & chest bib
+          ctx.fillStyle = CAT_PALETTE.cream;
+          ctx.beginPath();
+          ctx.ellipse(
+            bellyCtrlX + ux * 8 * s,
+            bellyCtrlY + uy * 8 * s,
+            len * 0.56 + 14 * s,
+            16 * s,
+            Math.atan2(uy, ux),
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+
+          // Fluffy cream chest puff
+          ctx.beginPath();
+          ctx.arc(cx + ux * 10 * s - nx * 4 * s, cy + uy * 10 * s - ny * 4 * s, 16 * s, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Mackerel tabby stripes curving down from the back
+          ctx.strokeStyle = CAT_PALETTE.stripe;
+          ctx.lineCap = 'round';
+          const stripeFracs = [0.16, 0.36, 0.56, 0.76];
+          for (let i = 0; i < stripeFracs.length; i++) {
+            const f = stripeFracs[i];
+            const sx = lerp(hBackX, cBackX, f) + nx * (4 + this.backArch * 0.32) * s;
+            const sy = lerp(hBackY, cBackY, f) + ny * (4 + this.backArch * 0.32) * s;
+            const depth = (i === 1 || i === 2 ? 23 : 18) * s;
+            ctx.lineWidth = (i === 1 || i === 2 ? 6.2 : 5.0) * s;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.quadraticCurveTo(
+              sx - nx * depth * 0.55 - ux * 5 * s,
+              sy - ny * depth * 0.55 - uy * 5 * s,
+              sx - nx * depth - ux * 2 * s,
+              sy - ny * depth - uy * 2 * s
+            );
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Crisp storybook outline
+          traceTorso();
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 2.1 * s;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        _drawEar(ctx, x, y, side, isBack) {
+          const s = this.scale;
+          const twitch = side < 0 ? this.earTwitchL : this.earTwitchR;
+          // Base ear tilt + airplane-ear flattening + idle twitch
+          const baseRot = side * (0.34 + this.earBack * 0.62) + twitch * side * 0.24;
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(baseRot);
+
+          ctx.fillStyle = isBack ? CAT_PALETTE.coatFar : CAT_PALETTE.coat;
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 2.0 * s;
+          ctx.lineJoin = 'round';
+
+          ctx.beginPath();
+          ctx.moveTo(-9.5 * s, 4 * s);
+          ctx.quadraticCurveTo(-8.5 * s, -15 * s, 0, -21 * s);
+          ctx.quadraticCurveTo(9.5 * s, -14 * s, 10.5 * s, 4 * s);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // Inner soft coral-pink ear
+          ctx.fillStyle = CAT_PALETTE.pink;
+          ctx.beginPath();
+          ctx.moveTo(-5.2 * s, 1.5 * s);
+          ctx.quadraticCurveTo(-4.5 * s, -10.5 * s, 0, -14.5 * s);
+          ctx.quadraticCurveTo(5.2 * s, -10 * s, 5.8 * s, 1.5 * s);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        _drawHead(ctx) {
+          const s = this.scale;
+          const dir = this.facingSmooth;
+
+          ctx.save();
+          ctx.translate(this.headX, this.headY);
+          ctx.rotate(this.headTilt);
+
+          // Pseudo-3D horizontal face shift based on facing + gaze
+          const faceShiftX = clamp(dir * 5.2 + this.lookX * 3.8, -8.5, 8.5) * s;
+          const faceShiftY = clamp(this.lookY * 3.2, -4.5, 4.5) * s;
+
+          // Back ear & Front ear positioned relative to turn
+          const leftEarX = -15 * s + faceShiftX * 0.22;
+          const rightEarX = 15 * s + faceShiftX * 0.22;
+          const earY = -14 * s;
+          if (dir >= 0) {
+            this._drawEar(ctx, leftEarX, earY, -1, true);
+            this._drawEar(ctx, rightEarX, earY, 1, false);
+          } else {
+            this._drawEar(ctx, rightEarX, earY, 1, true);
+            this._drawEar(ctx, leftEarX, earY, -1, false);
+          }
+
+          // Plump orange cat head silhouette (wider chubby cheeks!)
+          const traceHead = () => {
+            ctx.beginPath();
+            ctx.moveTo(0, -22.5 * s);
+            ctx.bezierCurveTo(18 * s, -22.5 * s, 29 * s, -8 * s, 28 * s, 4 * s);
+            ctx.bezierCurveTo(27.5 * s, 16 * s, 15 * s, 22.5 * s, 0, 22.5 * s);
+            ctx.bezierCurveTo(-15 * s, 22.5 * s, -27.5 * s, 16 * s, -28 * s, 4 * s);
+            ctx.bezierCurveTo(-29 * s, -8 * s, -18 * s, -22.5 * s, 0, -22.5 * s);
+            ctx.closePath();
+          };
+
+          traceHead();
+          const hGrad = ctx.createRadialGradient(-6 * s, -10 * s, 4 * s, 0, 2 * s, 30 * s);
+          hGrad.addColorStop(0, CAT_PALETTE.coatLight);
+          hGrad.addColorStop(0.65, CAT_PALETTE.coat);
+          hGrad.addColorStop(1, '#DA8033');
+          ctx.fillStyle = hGrad;
+          ctx.fill();
+
+          // Clipped forehead tabby "M" & cheek stripes
+          ctx.save();
+          traceHead();
+          ctx.clip();
+
+          // Soft cream lower chin/muzzle area
+          ctx.fillStyle = CAT_PALETTE.cream;
+          ctx.beginPath();
+          ctx.ellipse(faceShiftX, 11.5 * s + faceShiftY * 0.4, 15.5 * s, 11.2 * s, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Forehead tabby "M" mark
+          ctx.strokeStyle = CAT_PALETTE.stripe;
+          ctx.lineWidth = 2.6 * s;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          const fx = faceShiftX * 0.85;
+          const fy = -12.5 * s + faceShiftY * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(fx - 7.5 * s, fy + 2.5 * s);
+          ctx.lineTo(fx - 4.2 * s, fy - 4.8 * s);
+          ctx.lineTo(fx, fy - 0.5 * s);
+          ctx.lineTo(fx + 4.2 * s, fy - 4.8 * s);
+          ctx.lineTo(fx + 7.5 * s, fy + 2.5 * s);
+          ctx.stroke();
+
+          // Crown vertical dashes
+          ctx.lineWidth = 2.4 * s;
+          ctx.beginPath();
+          ctx.moveTo(fx, -22 * s);
+          ctx.lineTo(fx, -16.5 * s);
+          ctx.moveTo(fx - 5.5 * s, -21 * s);
+          ctx.lineTo(fx - 4.5 * s, -17 * s);
+          ctx.moveTo(fx + 5.5 * s, -21 * s);
+          ctx.lineTo(fx + 4.5 * s, -17 * s);
+          ctx.stroke();
+
+          // Cheek tabby stripes (2 per side)
+          ctx.lineWidth = 2.5 * s;
+          for (const side of [-1, 1]) {
+            const cx0 = side * 27 * s;
+            ctx.beginPath();
+            ctx.moveTo(cx0, 1 * s);
+            ctx.lineTo(cx0 - side * 7.5 * s, 2.8 * s);
+            ctx.moveTo(cx0, 7.2 * s);
+            ctx.lineTo(cx0 - side * 6.5 * s, 7.6 * s);
+            ctx.stroke();
+          }
+
+          // Rosy blush when purring/petted
+          if (this.blush > 0.02) {
+            ctx.fillStyle = `rgba(228, 128, 124, ${this.blush * 0.38})`;
+            ctx.beginPath();
+            ctx.ellipse(faceShiftX - 13.5 * s, 7.5 * s + faceShiftY * 0.4, 5.2 * s, 3.1 * s, 0, 0, Math.PI * 2);
+            ctx.ellipse(faceShiftX + 13.5 * s, 7.5 * s + faceShiftY * 0.4, 5.2 * s, 3.1 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+
+          // Head outline
+          traceHead();
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 2.1 * s;
+          ctx.stroke();
+
+          // Eyes (expressive iris + dynamic hunter pupil dilation + catchlights)
+          const eyeY = -1.2 * s + faceShiftY * 0.65;
+          const eyeSpan = 10.6 * s;
+          const eyeR = 5.4 * s;
+          const closedHappy = this.happyEyes > 0.55;
+          const blinking = this.eyeOpen < 0.25;
+
+          for (const side of [-1, 1]) {
+            const ex = faceShiftX + side * eyeSpan;
+            if (closedHappy) {
+              // Happy purring crescent eyes (^ ^) or peaceful loaf nap eyes
+              ctx.strokeStyle = CAT_PALETTE.ink;
+              ctx.lineWidth = 2.2 * s;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              if (this.state === 'loaf_nap') {
+                ctx.arc(ex, eyeY + 0.5 * s, 4.4 * s, Math.PI * 0.12, Math.PI * 0.88);
+              } else {
+                ctx.arc(ex, eyeY + 2.2 * s, 4.6 * s, Math.PI * 1.14, Math.PI * 1.86);
+              }
+              ctx.stroke();
+            } else if (blinking) {
+              ctx.strokeStyle = CAT_PALETTE.ink;
+              ctx.lineWidth = 2.0 * s;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(ex - 4.6 * s, eyeY + 0.5 * s);
+              ctx.quadraticCurveTo(ex, eyeY + 2.2 * s, ex + 4.6 * s, eyeY + 0.5 * s);
+              ctx.stroke();
+            } else {
+              ctx.save();
+              ctx.translate(ex, eyeY);
+              ctx.scale(1, clamp(this.eyeOpen, 0.2, 1));
+
+              // Amber-gold iris
+              const ig = ctx.createRadialGradient(0, 1.5 * s, 0.8 * s, 0, 0, eyeR);
+              ig.addColorStop(0, CAT_PALETTE.eyeInner);
+              ig.addColorStop(1, CAT_PALETTE.eyeOuter);
+              ctx.fillStyle = ig;
+              ctx.beginPath();
+              ctx.arc(0, 0, eyeR, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Pupil tracks target & dilates dramatically when stalking/pouncing!
+              const pxOff = clamp(this.lookX * 1.9, -2.0, 2.0) * s;
+              const pyOff = clamp(this.lookY * 1.5, -1.6, 1.6) * s;
+              const dil = this.pupilDilation;
+              const pRx = lerp(1.5, 4.4, dil) * s;
+              const pRy = lerp(3.9, 4.5, dil) * s;
+
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(0, 0, eyeR - 0.3, 0, Math.PI * 2);
+              ctx.clip();
+
+              ctx.fillStyle = CAT_PALETTE.pupil;
+              ctx.beginPath();
+              ctx.ellipse(pxOff, pyOff, pRx, pRy, 0, 0, Math.PI * 2);
+              ctx.fill();
+
+              // Crisp double catchlights
+              ctx.fillStyle = '#FFFFFF';
+              ctx.beginPath();
+              ctx.arc(pxOff - 1.5 * s, pyOff - 1.6 * s, (1.45 + dil * 0.45) * s, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.beginPath();
+              ctx.arc(pxOff + 1.4 * s, pyOff + 1.5 * s, 0.72 * s, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+
+              // Crisp upper lash accent
+              ctx.strokeStyle = CAT_PALETTE.ink;
+              ctx.lineWidth = 1.6 * s;
+              ctx.beginPath();
+              ctx.arc(0, 0, eyeR, 0, Math.PI * 2);
+              ctx.stroke();
+
+              ctx.restore();
+            }
+          }
+
+          // Pink Nose & Expressive Mouth
+          const nx = faceShiftX;
+          const ny = 6.2 * s + faceShiftY * 0.55;
+
+          // Open mouth (meow / startled / biting yarn)
+          if (this.mouthOpen > 0.08) {
+            ctx.fillStyle = '#B85C62';
+            ctx.strokeStyle = CAT_PALETTE.ink;
+            ctx.lineWidth = 1.5 * s;
+            ctx.beginPath();
+            ctx.ellipse(nx, ny + 5.8 * s, 3.8 * s * (0.6 + this.mouthOpen * 0.5), 4.4 * s * this.mouthOpen, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // Classic cute ":3" cat mouth
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 1.75 * s;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(nx, ny + 1.6 * s);
+          ctx.lineTo(nx, ny + 4.0 * s);
+          ctx.moveTo(nx - 5.2 * s, ny + 4.4 * s);
+          ctx.quadraticCurveTo(nx - 2.6 * s, ny + 7.2 * s, nx, ny + 4.0 * s);
+          ctx.quadraticCurveTo(nx + 2.6 * s, ny + 7.2 * s, nx + 5.2 * s, ny + 4.4 * s);
+          ctx.stroke();
+
+          // Soft triangular nose
+          ctx.fillStyle = CAT_PALETTE.nose;
+          ctx.beginPath();
+          ctx.moveTo(nx - 3.3 * s, ny - 1.2 * s);
+          ctx.quadraticCurveTo(nx, ny - 2.2 * s, nx + 3.3 * s, ny - 1.2 * s);
+          ctx.quadraticCurveTo(nx, ny + 2.6 * s, nx - 3.3 * s, ny - 1.2 * s);
+          ctx.fill();
+
+          // Whiskers (3 subtle flexible lines per cheek)
+          ctx.strokeStyle = 'rgba(71, 44, 27, 0.52)';
+          ctx.lineWidth = 1.15 * s;
+          ctx.lineCap = 'round';
+          const wWag = Math.sin(this.breathPhase * 1.4) * 1.2 * s;
+          for (const side of [-1, 1]) {
+            const wx = faceShiftX + side * 12.5 * s;
+            const wy = ny + 2.4 * s;
+            for (let k = -1; k <= 1; k++) {
+              ctx.beginPath();
+              ctx.moveTo(wx, wy + k * 2.2 * s);
+              ctx.quadraticCurveTo(
+                wx + side * 11 * s, wy + k * 3.4 * s - 1 * s,
+                wx + side * (20 - Math.abs(k) * 2) * s, wy + k * 5.6 * s + wWag * 0.4
+              );
+              ctx.stroke();
+            }
+          }
+
+          ctx.restore();
+        }
+
+        draw(ctx) {
+          const s = this.scale;
+          const floorY = this.scene.floorY;
+          const dir = this.facingSmooth >= 0 ? 1 : -1;
+
+          // 1. Soft floor contact shadow
+          const airH = Math.max(0, floorY - this.y);
+          const shScale = clamp(1 - airH / 380, 0.42, 1);
+          const shAlpha = clamp(0.22 - airH / 1100, 0.06, 0.22);
+          const shCenterX = (this.hipX + this.chestX) * 0.5;
+          const shSpan = Math.max(36 * s, Math.abs(this.chestX - this.hipX) * 0.65 + 24 * s);
+
+          ctx.save();
+          ctx.fillStyle = `rgba(71, 44, 27, ${shAlpha})`;
+          ctx.beginPath();
+          ctx.ellipse(shCenterX, floorY + 2.5, shSpan * shScale, 11.5 * s * shScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Compute paw target positions based on posture & gait
+          const legLen1 = 21 * s;
+          const legLen2 = 20 * s;
+
+          const hipJointFar = { x: this.hipX - 5 * dir * s, y: this.hipY + 8 * s };
+          const hipJointNear = { x: this.hipX + 3 * dir * s, y: this.hipY + 10 * s };
+          const shJointFar = { x: this.chestX + 6 * dir * s, y: this.chestY + 11 * s };
+          const shJointNear = { x: this.chestX - 2 * dir * s, y: this.chestY + 13 * s };
+
+          let backFarFoot, backNearFoot, frontFarFoot, frontNearFoot;
+          let showFrontFarBeans = false;
+          let showFrontNearBeans = false;
+
+          if (this.state === 'loaf_nap') {
+            // Tucked cozily underneath loaf
+            backFarFoot = { x: this.hipX + 4 * dir * s, y: floorY - 3 * s };
+            backNearFoot = { x: this.hipX + 10 * dir * s, y: floorY - 2 * s };
+            frontFarFoot = { x: this.chestX + 12 * dir * s, y: floorY - 3 * s };
+            frontNearFoot = { x: this.chestX + 4 * dir * s, y: floorY - 2 * s };
+          } else if (this.state === 'walk_to') {
+            const p = this.walkPhase;
+            const stride = 20 * s;
+            const lift = 10 * s;
+            const stepPos = (baseX, phase) => ({
+              x: baseX + Math.sin(phase) * stride,
+              y: floorY - 3 * s - Math.max(0, Math.cos(phase)) * lift
+            });
+            backFarFoot = stepPos(this.hipX - 4 * dir * s, p + Math.PI);
+            backNearFoot = stepPos(this.hipX + 2 * dir * s, p);
+            frontFarFoot = stepPos(this.chestX + 5 * dir * s, p + Math.PI * 0.5);
+            frontNearFoot = stepPos(this.chestX - 1 * dir * s, p + Math.PI * 1.5);
+          } else if (this.state === 'pounce') {
+            // Dynamic flying leap: hind legs push back, front paws reach out!
+            backFarFoot = { x: this.hipX - 26 * dir * s, y: this.hipY + 24 * s };
+            backNearFoot = { x: this.hipX - 20 * dir * s, y: this.hipY + 28 * s };
+            frontFarFoot = { x: this.chestX + 34 * dir * s, y: this.chestY + 8 * s };
+            frontNearFoot = { x: this.chestX + 28 * dir * s, y: this.chestY + 15 * s };
+            showFrontFarBeans = true;
+            showFrontNearBeans = true;
+          } else if (this.state === 'reach_up') {
+            // Standing on hind paws, front paws held up ready to bat!
+            backFarFoot = { x: this.hipX + 5 * dir * s, y: floorY - 3 * s };
+            backNearFoot = { x: this.hipX - 2 * dir * s, y: floorY - 2 * s };
+            const wave = Math.sin(this.breathPhase * 2.8) * 5 * s;
+            frontFarFoot = { x: this.chestX + 22 * dir * s, y: this.chestY - 12 * s + wave };
+            frontNearFoot = { x: this.chestX + 14 * dir * s, y: this.chestY - 5 * s - wave };
+            showFrontFarBeans = true;
+            showFrontNearBeans = true;
+          } else if (this.state === 'hold_ball') {
+            // Hind legs brace, front paws wrap lovingly around the yarn ball!
+            const b = this.yarn.ball;
+            backFarFoot = { x: this.hipX - 8 * dir * s, y: floorY - 3 * s };
+            backNearFoot = { x: this.hipX + 2 * dir * s, y: floorY - 2 * s };
+            frontFarFoot = { x: b.x + 6 * dir * s, y: b.y - 4 * s };
+            frontNearFoot = { x: b.x - 4 * dir * s, y: b.y + 4 * s };
+            showFrontNearBeans = true;
+          } else if (this.state === 'bite_yarn') {
+            // Bracing feet forward during tug-of-war!
+            const brace = clamp(this.tugStrain * 14, 0, 14) * dir * s;
+            backFarFoot = { x: this.hipX - 4 * dir * s + brace * 0.5, y: floorY - 3 * s };
+            backNearFoot = { x: this.hipX + 6 * dir * s + brace * 0.6, y: floorY - 2 * s };
+            frontFarFoot = { x: this.chestX + 10 * dir * s + brace, y: floorY - 3 * s };
+            frontNearFoot = { x: this.chestX + 3 * dir * s + brace, y: floorY - 2 * s };
+          } else if (this.state === 'stalk') {
+            backFarFoot = { x: this.hipX - 7 * dir * s, y: floorY - 3 * s };
+            backNearFoot = { x: this.hipX + 3 * dir * s, y: floorY - 2 * s };
+            frontFarFoot = { x: this.chestX + 12 * dir * s, y: floorY - 3 * s };
+            frontNearFoot = { x: this.chestX + 2 * dir * s, y: floorY - 2 * s };
+          } else {
+            // Neat seated / alert / petting pose
+            backFarFoot = { x: this.hipX + 4 * dir * s, y: floorY - 3 * s };
+            backNearFoot = { x: this.hipX + 11 * dir * s, y: floorY - 2 * s };
+            frontFarFoot = { x: this.chestX + 12 * dir * s, y: floorY - 3 * s };
+            frontNearFoot = { x: this.chestX + 4 * dir * s, y: floorY - 2 * s };
+          }
+
+          // Override active front paw when swatting/batting!
+          if (this.swatActive > 0) {
+            const p = this.swatActive;
+            // Smooth windup -> snappy strike -> graceful return
+            const reach = p < 0.45 ? Math.sin((p / 0.45) * Math.PI * 0.5) : Math.cos(((p - 0.45) / 0.55) * Math.PI * 0.5);
+            const sx = this.swatSide > 0 ? shJointNear.x : shJointFar.x;
+            const sy = this.swatSide > 0 ? shJointNear.y : shJointFar.y;
+            const toX = this.swatTargetX - sx;
+            const toY = this.swatTargetY - sy;
+            const dist = hypot(toX, toY) || 1;
+            const maxReach = (legLen1 + legLen2) * 1.06;
+            const clampedX = sx + (toX / dist) * Math.min(dist, maxReach);
+            const clampedY = sy + (toY / dist) * Math.min(dist, maxReach);
+
+            if (this.swatSide > 0) {
+              frontNearFoot = {
+                x: lerp(frontNearFoot.x, clampedX, reach),
+                y: lerp(frontNearFoot.y, clampedY, reach)
+              };
+              showFrontNearBeans = reach > 0.35;
+            } else {
+              frontFarFoot = {
+                x: lerp(frontFarFoot.x, clampedX, reach),
+                y: lerp(frontFarFoot.y, clampedY, reach)
+              };
+              showFrontFarBeans = reach > 0.35;
+            }
+          }
+
+          // Painter's Layer Order for crisp 2.5D depth:
+          const seatedLike =
+            this.state === 'idle_sit' ||
+            this.state === 'curious_watch' ||
+            this.state === 'petting' ||
+            this.state === 'bat_play';
+
+          // 1. Tail
+          this._drawTail(ctx);
+
+          // 2. Far limbs
+          if (this.state !== 'loaf_nap') {
+            if (!seatedLike) {
+              this._drawLimb(ctx, hipJointFar.x, hipJointFar.y, backFarFoot.x, backFarFoot.y, legLen1, legLen2, -dir, true, false, false);
+            }
+            this._drawLimb(ctx, shJointFar.x, shJointFar.y, frontFarFoot.x, frontFarFoot.y, legLen1, legLen2, dir, true, showFrontFarBeans, false);
+          }
+
+          // 3. Plump Torso
+          this._drawTorso(ctx);
+
+          // 4. Near hind leg (plush folded haunch when sitting; seamlessly blended IK leg when moving/stalking)
+          if (this.state === 'loaf_nap') {
+            // Little tucked front paws peeking under loaf
+            ctx.save();
+            ctx.fillStyle = CAT_PALETTE.cream;
+            ctx.strokeStyle = CAT_PALETTE.ink;
+            ctx.lineWidth = 1.8 * s;
+            ctx.beginPath();
+            ctx.ellipse(this.chestX + 16 * dir * s, floorY - 4 * s, 8.5 * s, 5.2 * s, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          } else if (seatedLike) {
+            this._drawSeatedHaunch(ctx, floorY);
+          } else {
+            this._drawLimb(ctx, hipJointNear.x, hipJointNear.y, backNearFoot.x, backNearFoot.y, legLen1, legLen2, -dir, false, false, true);
+          }
+
+          // 5. Head
+          this._drawHead(ctx);
+
+          // 6. Near front paw (blended seamlessly at shoulder, drawn in front for batting/hugging!)
+          if (this.state !== 'loaf_nap') {
+            this._drawLimb(ctx, shJointNear.x, shJointNear.y, frontNearFoot.x, frontNearFoot.y, legLen1, legLen2, dir, false, showFrontNearBeans, true);
+          }
+        }
+      }
+
+      // ============================================================
+      // 6. Main Application & Unified Pointer Controller
+      // ============================================================
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const hintEl = document.getElementById('hint');
+      const btnToss = document.getElementById('btn-toss');
+      const btnReset = document.getElementById('btn-reset');
+      const btnSound = document.getElementById('btn-sound');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+      const swatchEls = Array.from(document.querySelectorAll('.swatch'));
+
+      const sound = new SoundEngine();
+      const scene = new RoomScene();
+      const yarn = new YarnSystem(scene, sound);
+      const cat = new OrangeCat(scene, yarn, sound);
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let hasInteracted = false;
+
+      const pointer = {
+        x: width * 0.5,
+        y: height * 0.5,
+        prevX: width * 0.5,
+        prevY: height * 0.5,
+        vx: 0,
+        vy: 0,
+        speed: 0,
+        down: false,
+        inside: false,
+        downX: 0,
+        downY: 0,
+        downTime: 0,
+        dragDist: 0,
+        mode: 'none', // 'none' | 'ball' | 'yarn' | 'pet' | 'tease'
+        history: []
+      };
+
+      function markInteracted() {
+        sound.ensure();
+        if (!hasInteracted) {
+          hasInteracted = true;
+          hintEl.classList.add('dimmed');
+        }
+      }
+
+      function handleResize(first = false) {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        scene.resize(width, height, dpr);
+
+        if (first) {
+          cat.reset(width * 0.34);
+          yarn.reset(width * 0.64, scene.floorY - 60);
+        } else {
+          cat.scale = clamp(Math.min(width, height) / 680, 0.90, 1.18);
+          cat.x = clamp(cat.x, 70, width - 70);
+          cat.y = Math.min(cat.y, scene.floorY);
+          yarn.ball.r = clamp(Math.min(width, height) * 0.042, 24, 31);
+          yarn.ball.x = clamp(yarn.ball.x, yarn.ball.r + 24, width - yarn.ball.r - 24);
+          yarn.ball.y = Math.min(yarn.ball.y, scene.floorY - yarn.ball.r);
+        }
+      }
+
+      function pushPointerSample(x, y, now) {
+        pointer.history.push({ x, y, t: now });
+        const cutoff = now - 95;
+        while (pointer.history.length > 2 && pointer.history[0].t < cutoff) {
+          pointer.history.shift();
+        }
+      }
+
+      function computeThrowVelocity() {
+        const h = pointer.history;
+        if (h.length < 2) return { vx: 0, vy: 0 };
+        const a = h[0];
+        const b = h[h.length - 1];
+        const dt = Math.max((b.t - a.t) / 1000, 0.016);
+        return {
+          vx: clamp((b.x - a.x) / dt, -1850, 1850),
+          vy: clamp((b.y - a.y) / dt, -1850, 1850)
+        };
+      }
+
+      function updateCursorStyle(px, py) {
+        if (pointer.mode === 'ball' || pointer.mode === 'yarn') {
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+        const b = yarn.ball;
+        if (hypot(px - b.x, py - b.y) <= b.r + 16) {
+          canvas.style.cursor = 'grab';
+          return;
+        }
+        if (yarn.findNearestYarnNode(px, py, 22) >= 2) {
+          canvas.style.cursor = 'grab';
+          return;
+        }
+        if (cat.hitTestBody(px, py)) {
+          canvas.style.cursor = 'pointer';
+          return;
+        }
+        canvas.style.cursor = 'default';
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+        markInteracted();
+        canvas.setPointerCapture(e.pointerId);
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const now = performance.now();
+
+        pointer.down = true;
+        pointer.inside = true;
+        pointer.x = px;
+        pointer.y = py;
+        pointer.prevX = px;
+        pointer.prevY = py;
+        pointer.downX = px;
+        pointer.downY = py;
+        pointer.downTime = now;
+        pointer.dragDist = 0;
+        pointer.history = [];
+        pushPointerSample(px, py, now);
+
+        const b = yarn.ball;
+        const distBall = hypot(px - b.x, py - b.y);
+        const yarnIdx = yarn.findNearestYarnNode(px, py, 24);
+        const catPart = cat.hitTestBody(px, py);
+
+        // Priority 1: Grab Yarn Ball
+        if (distBall <= b.r + 16) {
+          pointer.mode = 'ball';
+          yarn.userGrab = { type: 'ball', x: px, y: py };
+          sound.playPawSwat(0.28);
+        }
+        // Priority 2: Pinch & Pull Yarn String
+        else if (yarnIdx >= 2) {
+          pointer.mode = 'yarn';
+          yarn.userGrab = { type: 'yarn', nodeIndex: yarnIdx, x: px, y: py };
+          sound.playPawSwat(0.22);
+        }
+        // Priority 3: Pet or Poke the Cat
+        else if (catPart) {
+          pointer.mode = 'pet';
+        }
+        // Priority 4: Floor tap / Teasing finger
+        else {
+          pointer.mode = 'tease';
+          const tapY = py > scene.baseboardY ? clamp(py, scene.baseboardY + 10, scene.floorY + 10) : scene.floorY;
+          scene.spawnFloorRipple(px, tapY);
+          sound.playFloorTap();
+          cat.onFloorTap(px, tapY);
+        }
+
+        updateCursorStyle(px, py);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const now = performance.now();
+
+        const dx = px - pointer.x;
+        const dy = py - pointer.y;
+        pointer.prevX = pointer.x;
+        pointer.prevY = pointer.y;
+        pointer.x = px;
+        pointer.y = py;
+        pointer.inside = true;
+
+        if (pointer.down) {
+          pointer.dragDist += hypot(dx, dy);
+          pushPointerSample(px, py, now);
+
+          if (pointer.mode === 'ball' && yarn.userGrab) {
+            yarn.userGrab.x = px;
+            yarn.userGrab.y = py;
+          } else if (pointer.mode === 'yarn' && yarn.userGrab) {
+            yarn.userGrab.x = px;
+            yarn.userGrab.y = py;
+          } else if (pointer.mode === 'pet') {
+            const moveStep = hypot(dx, dy);
+            if (moveStep > 1.5 && cat.hitTestBody(px, py)) {
+              cat.onPetStroke(px, py, moveStep * 16);
+            }
+          }
+        } else {
+          // Gentle hover petting if user glides slowly across the cat? Keep hover for teasing, click-drag for petting!
+          updateCursorStyle(px, py);
+        }
+      });
+
+      function endPointer(e) {
+        if (!pointer.down) return;
+        const now = performance.now();
+        const heldMs = now - pointer.downTime;
+
+        if (pointer.mode === 'ball') {
+          const vel = computeThrowVelocity();
+          yarn.userGrab = null;
+          yarn.ball.vx = vel.vx;
+          yarn.ball.vy = vel.vy;
+          yarn.ball.omega = clamp(vel.vx / (yarn.ball.r * 1.1), -28, 28);
+          if (hypot(vel.vx, vel.vy) > 260) {
+            sound.playPawSwat(0.42);
+          }
+        } else if (pointer.mode === 'yarn') {
+          const vel = computeThrowVelocity();
+          if (yarn.userGrab) {
+            const gn = yarn.nodes[yarn.userGrab.nodeIndex];
+            gn.ox = gn.x - clamp(vel.vx * 0.008, -18, 18);
+            gn.oy = gn.y - clamp(vel.vy * 0.008, -18, 18);
+          }
+          yarn.userGrab = null;
+        } else if (pointer.mode === 'pet') {
+          // Short tap without dragging counts as a cute poke/boop
+          if (heldMs < 240 && pointer.dragDist < 12) {
+            cat.onPoke(pointer.x, pointer.y);
+          }
+        }
+
+        pointer.down = false;
+        pointer.mode = 'none';
+        pointer.history = [];
+        try {
+          if (e && e.pointerId !== undefined) canvas.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+        updateCursorStyle(pointer.x, pointer.y);
+      }
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+      canvas.addEventListener('pointerleave', () => {
+        if (!pointer.down) {
+          pointer.inside = false;
+        }
+      });
+
+      // Toolbar Controls
+      swatchEls.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          markInteracted();
+          const key = btn.dataset.color;
+          yarn.setTheme(key);
+          swatchEls.forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      btnToss.addEventListener('click', () => {
+        markInteracted();
+        yarn.catHoldBall = null;
+        yarn.catBite = null;
+        if (cat.state === 'hold_ball' || cat.state === 'bite_yarn') {
+          cat.setState('curious_watch');
+        }
+        // Toss in a playful arc across the room toward or past the cat
+        const targetX = cat.x < width * 0.5 ? width * 0.72 : width * 0.28;
+        yarn.tossRandom(targetX);
+      });
+
+      btnReset.addEventListener('click', () => {
+        markInteracted();
+        cat.reset(width * 0.34);
+        yarn.reset(width * 0.64, scene.floorY - 70);
+      });
+
+      btnSound.addEventListener('click', () => {
+        const nextMuted = !sound.muted;
+        sound.setMuted(nextMuted);
+        if (!nextMuted) sound.ensure();
+        btnSound.classList.toggle('muted', nextMuted);
+        iconSoundOn.style.display = nextMuted ? 'none' : '';
+        iconSoundOff.style.display = nextMuted ? '' : 'none';
+      });
+
+      window.addEventListener('resize', () => handleResize(false));
+
+      // ============================================================
+      // 7. Fixed-Timestep Simulation & Render Loop
+      // ============================================================
+      handleResize(true);
+
+      const FIXED_DT = 1 / 120;
+      let lastTime = performance.now();
+      let accumulator = 0;
+      let simTime = 0;
+
+      function render(timeSec) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // 1. Cached room & sunlit oak floor
+        scene.drawBackdrop(ctx);
+
+        // 2. Yarn string floor shadow
+        yarn.drawStringShadow(ctx);
+
+        // 3. Draw yarn behind or in front depending on cat hold/bite state
+        const catInBack = cat.state !== 'hold_ball';
+        if (catInBack) {
+          cat.draw(ctx);
+          yarn.drawString(ctx, timeSec);
+          yarn.drawBall(ctx);
+        } else {
+          yarn.drawString(ctx, timeSec);
+          yarn.drawBall(ctx);
+          cat.draw(ctx);
+        }
+
+        // If cat is biting the yarn, draw a subtle little upper muzzle highlight over the yarn node
+        if (cat.state === 'bite_yarn' && yarn.catBite) {
+          const n = yarn.nodes[yarn.catBite.nodeIndex];
+          ctx.save();
+          ctx.fillStyle = CAT_PALETTE.cream;
+          ctx.strokeStyle = CAT_PALETTE.ink;
+          ctx.lineWidth = 1.4 * cat.scale;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y - 2.8 * cat.scale, 3.8 * cat.scale, 0, Math.PI);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 4. Subtle tug-of-war pinch highlight when grabbing yarn string
+        if (yarn.userGrab && yarn.userGrab.type === 'yarn') {
+          const gn = yarn.nodes[yarn.userGrab.nodeIndex];
+          ctx.save();
+          ctx.strokeStyle = 'rgba(71, 44, 27, 0.34)';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(gn.x, gn.y, 9.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 5. Atmospheric sunbeam veil, drifting dust motes, floor puffs & purr waves
+        scene.drawForegroundAtmosphere(ctx);
+      }
+
+      function tick(now) {
+        const frameDt = Math.min((now - lastTime) / 1000, 0.05);
+        lastTime = now;
+
+        // Track smoothed pointer speed
+        const instVx = (pointer.x - pointer.prevX) / Math.max(frameDt, 0.008);
+        const instVy = (pointer.y - pointer.prevY) / Math.max(frameDt, 0.008);
+        pointer.vx = damp(pointer.vx, instVx, 14, frameDt);
+        pointer.vy = damp(pointer.vy, instVy, 14, frameDt);
+        pointer.speed = hypot(pointer.vx, pointer.vy);
+        pointer.prevX = pointer.x;
+        pointer.prevY = pointer.y;
+
+        accumulator += frameDt;
+        let substeps = 0;
+        while (accumulator >= FIXED_DT && substeps < 8) {
+          yarn.step(FIXED_DT);
+          cat.update(FIXED_DT, pointer);
+          accumulator -= FIXED_DT;
+          simTime += FIXED_DT;
+          substeps++;
+        }
+
+        scene.update(frameDt, yarn.ball, cat);
+        render(simTime);
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

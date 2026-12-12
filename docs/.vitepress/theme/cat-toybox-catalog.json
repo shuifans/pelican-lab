@@ -7,6 +7,10 @@
     {
       "id": "batch-001",
       "label": "首批"
+    },
+    {
+      "id": "batch-002",
+      "label": "第二批 · 2026-12-12"
     }
   ],
   "results": [
@@ -37,6 +41,66 @@
         },
         "browser": "Chrome headless",
         "timing": "导航后在画面中点击 3 次并拖拽一次，约 6 秒后截图",
+        "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-002-gemini4-neon-xhigh-963687ed63",
+      "modelId": "gemini4-neon",
+      "modelLabel": "gemini4-neon",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-toybox",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-002",
+      "runId": "963687ed63",
+      "sourceFilename": "cat-yarn-toybox-gemini4-neon-xhigh.html",
+      "artifactPath": "/playground/cat-toybox/assets/batch-002/batch-002-gemini4-neon-xhigh-963687ed63.html.txt",
+      "thumbnailPath": "/playground/cat-toybox/assets/batch-002/batch-002-gemini4-neon-xhigh-963687ed63.webp",
+      "sha256": "963687ed636bd10fac5f0c92412963bf26df4f4268f1447a3d48cdfc61fdeff2",
+      "importedAt": "2026-12-12T14:24:54.865Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "点击「抛球」并点击地板呼唤橘猫，约 6 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-002-gpt6.3-astra-xhigh-8ff440a5b8",
+      "modelId": "gpt6.3-astra",
+      "modelLabel": "gpt6.3-astra",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-toybox",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-002",
+      "runId": "8ff440a5b8",
+      "sourceFilename": "cat-yarn-toybox-gpt6.3-astra-xhigh.html",
+      "artifactPath": "/playground/cat-toybox/assets/batch-002/batch-002-gpt6.3-astra-xhigh-8ff440a5b8.html.txt",
+      "thumbnailPath": "/playground/cat-toybox/assets/batch-002/batch-002-gpt6.3-astra-xhigh-8ff440a5b8.webp",
+      "sha256": "8ff440a5b8bb73b9e29087a4d13094f47ce66445a7f5a1bb6db73e9d91e62d32",
+      "importedAt": "2026-12-12T14:24:54.866Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "导航后点击画面 3 次并拖拽毛线球一次，约 6 秒后截图",
         "capturedOn": "2026-12-12"
       }
     }

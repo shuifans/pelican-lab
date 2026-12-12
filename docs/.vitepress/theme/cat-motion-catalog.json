@@ -7,6 +7,10 @@
     {
       "id": "batch-001",
       "label": "首批"
+    },
+    {
+      "id": "batch-002",
+      "label": "第二批 · 2026-12-12"
     }
   ],
   "results": [
@@ -37,6 +41,66 @@
         },
         "browser": "Chrome headless",
         "timing": "点击「开始播放」后约 6 秒截图（影片约 00:05 处），随后在画面中点击 3 次",
+        "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-002-gemini4-neon-xhigh-bd7c4fc4ef",
+      "modelId": "gemini4-neon",
+      "modelLabel": "gemini4-neon",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-motion",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-002",
+      "runId": "bd7c4fc4ef",
+      "sourceFilename": "cat-yarn-motion-gemini4-neon-xhigh.html",
+      "artifactPath": "/playground/cat-motion/assets/batch-002/batch-002-gemini4-neon-xhigh-bd7c4fc4ef.html.txt",
+      "thumbnailPath": "/playground/cat-motion/assets/batch-002/batch-002-gemini4-neon-xhigh-bd7c4fc4ef.webp",
+      "sha256": "bd7c4fc4ef87405eb6e0c593d9fe6b0d7d8c9675dc069ad50233745dabd725bd",
+      "importedAt": "2026-12-12T14:24:54.692Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "点击画面 3 次开始播放，约 6 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-002-gpt6.3-astra-xhigh-b936908069",
+      "modelId": "gpt6.3-astra",
+      "modelLabel": "gpt6.3-astra",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-motion",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-002",
+      "runId": "b936908069",
+      "sourceFilename": "cat-yarn-motion-gpt6.3-astra-xhigh.html",
+      "artifactPath": "/playground/cat-motion/assets/batch-002/batch-002-gpt6.3-astra-xhigh-b936908069.html.txt",
+      "thumbnailPath": "/playground/cat-motion/assets/batch-002/batch-002-gpt6.3-astra-xhigh-b936908069.webp",
+      "sha256": "b936908069665e7c646d7a854b74b9ddf758ed4cb8220b0c37e5a2c70f00aa09",
+      "importedAt": "2026-12-12T14:24:54.694Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "点击画面 3 次开始播放，约 6 秒时截图；动画相位不固定",
         "capturedOn": "2026-12-12"
       }
     }

@@ -1,0 +1,3386 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>橘猫与毛线球</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #efe5d5;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #2b2118;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+  canvas.dragging-cam { cursor: grabbing; }
+  canvas.hover-yarn { cursor: grab; }
+  canvas.dragging-yarn { cursor: grabbing; }
+
+  .hud-top {
+    position: fixed;
+    top: 20px;
+    left: 22px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-title {
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #2c2016;
+    text-shadow: 0 1px 10px rgba(255, 248, 236, 0.85);
+  }
+  .hud-state {
+    font-size: 13px;
+    font-weight: 500;
+    color: #7c5636;
+    background: rgba(255, 250, 242, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(130, 96, 64, 0.16);
+    padding: 3px 10px;
+    border-radius: 999px;
+    transition: opacity 0.25s ease;
+  }
+
+  .hud-bottom {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+    max-width: calc(100vw - 24px);
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    background: rgba(255, 251, 245, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(118, 86, 56, 0.16);
+    border-radius: 999px;
+    box-shadow: 0 10px 28px rgba(72, 48, 24, 0.10);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #3a2a1d;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+    white-space: nowrap;
+  }
+  .btn:hover {
+    background: rgba(164, 114, 68, 0.12);
+  }
+  .btn:active {
+    transform: scale(0.97);
+  }
+  .btn-primary {
+    background: #2b2017;
+    color: #fdf8f0;
+  }
+  .btn-primary:hover {
+    background: #403022;
+  }
+  .btn.active {
+    background: rgba(207, 106, 46, 0.15);
+    color: #9e4514;
+  }
+  .sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(118, 86, 56, 0.18);
+    margin: 0 2px;
+  }
+  .color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(0, 0, 0, 0.16);
+    flex-shrink: 0;
+  }
+
+  .hint {
+    font-size: 12px;
+    color: rgba(66, 49, 34, 0.72);
+    text-shadow: 0 1px 8px rgba(255, 249, 239, 0.9);
+    pointer-events: none;
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+
+  .fallback {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: #f5ede0;
+    color: #3a2a1d;
+    padding: 32px;
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 640px) {
+    .hud-top { top: 14px; left: 14px; }
+    .hud-bottom { bottom: 14px; }
+    .btn { padding: 7px 11px; font-size: 12px; }
+    .hint { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+
+<div class="hud-top">
+  <div class="hud-title">橘猫与毛线球</div>
+  <div class="hud-state" id="catStateLabel">端坐观望</div>
+</div>
+
+<div class="hud-bottom">
+  <div class="toolbar">
+    <button class="btn btn-primary" id="btnToss">抛毛线球</button>
+    <button class="btn" id="btnPounce">触发扑球</button>
+    <span class="sep"></span>
+    <button class="btn" id="btnColor">
+      <span class="color-dot" id="colorDot" style="background:#cf453d"></span>
+      <span id="colorName">绯红毛线</span>
+    </button>
+    <button class="btn" id="btnCam">自由视角</button>
+    <button class="btn" id="btnSound">音效：关</button>
+  </div>
+  <div class="hint">点击地面抛球 · 拖拽毛线球逗猫 · 拖拽空白处旋转视角 · 滚轮缩放</div>
+</div>
+
+<div class="fallback" id="fallbackMsg">
+  当前浏览器未能初始化 WebGL2 上下文，无法渲染实时 3D 场景。请使用支持 WebGL2 的现代浏览器打开本页面。
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. Minimal Linear Algebra (Vec3, Quat, Mat4, Mat3)
+  // =========================================================================
+  const v3 = (x = 0, y = 0, z = 0) => [x, y, z];
+  const v3Add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const v3Sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const v3Scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const v3Dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const v3Cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+  const v3Len = (a) => Math.hypot(a[0], a[1], a[2]);
+  const v3Dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const v3Norm = (a) => {
+    const l = Math.hypot(a[0], a[1], a[2]);
+    return l > 1e-6 ? [a[0] / l, a[1] / l, a[2] / l] : [0, 1, 0];
+  };
+  const v3Lerp = (a, b, t) => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t
+  ];
+  const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const wrapAngle = (a) => {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  };
+
+  function m4Identity() {
+    return new Float32Array([
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1
+    ]);
+  }
+  function m4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) {
+      const b0 = b[c * 4], b1 = b[c * 4 + 1], b2 = b[c * 4 + 2], b3 = b[c * 4 + 3];
+      o[c * 4 + 0] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+      o[c * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+      o[c * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+      o[c * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+    }
+    return o;
+  }
+  function m4Translate(x, y, z) {
+    const m = m4Identity();
+    m[12] = x; m[13] = y; m[14] = z;
+    return m;
+  }
+  function m4Scale(x, y, z) {
+    const m = m4Identity();
+    m[0] = x; m[5] = y; m[10] = z;
+    return m;
+  }
+  function m4RotX(r) {
+    const c = Math.cos(r), s = Math.sin(r), m = m4Identity();
+    m[5] = c; m[6] = s; m[9] = -s; m[10] = c;
+    return m;
+  }
+  function m4RotY(r) {
+    const c = Math.cos(r), s = Math.sin(r), m = m4Identity();
+    m[0] = c; m[2] = -s; m[8] = s; m[10] = c;
+    return m;
+  }
+  function m4RotZ(r) {
+    const c = Math.cos(r), s = Math.sin(r), m = m4Identity();
+    m[0] = c; m[1] = s; m[4] = -s; m[5] = c;
+    return m;
+  }
+  function m4FromQuat(q) {
+    const [x, y, z, w] = q;
+    const x2 = x + x, y2 = y + y, z2 = z + z;
+    const xx = x * x2, xy = x * y2, xz = x * z2;
+    const yy = y * y2, yz = y * z2, zz = z * z2;
+    const wx = w * x2, wy = w * y2, wz = w * z2;
+    return new Float32Array([
+      1 - (yy + zz), xy + wz, xz - wy, 0,
+      xy - wz, 1 - (xx + zz), yz + wx, 0,
+      xz + wy, yz - wx, 1 - (xx + yy), 0,
+      0, 0, 0, 1
+    ]);
+  }
+  function qMul(a, b) {
+    return [
+      a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+      a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+      a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+      a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]
+    ];
+  }
+  function qNorm(q) {
+    const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+    return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+  }
+  function qFromAxisAngle(axis, angle) {
+    const h = angle * 0.5, s = Math.sin(h);
+    return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(h)];
+  }
+  function qRotateVec(q, v) {
+    const u = [q[0], q[1], q[2]], s = q[3];
+    const uv = v3Cross(u, v);
+    const uuv = v3Cross(u, uv);
+    return [
+      v[0] + 2 * (s * uv[0] + uuv[0]),
+      v[1] + 2 * (s * uv[1] + uuv[1]),
+      v[2] + 2 * (s * uv[2] + uuv[2])
+    ];
+  }
+  function m4Perspective(fovy, aspect, near, far) {
+    const f = 1.0 / Math.tan(fovy * 0.5);
+    const nf = 1.0 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+  function m4Ortho(l, r, b, t, n, f) {
+    const rl = 1 / (r - l), tb = 1 / (t - b), fn = 1 / (f - n);
+    return new Float32Array([
+      2 * rl, 0, 0, 0,
+      0, 2 * tb, 0, 0,
+      0, 0, -2 * fn, 0,
+      -(r + l) * rl, -(t + b) * tb, -(f + n) * fn, 1
+    ]);
+  }
+  function m4LookAt(eye, target, up) {
+    const z = v3Norm(v3Sub(eye, target));
+    const x = v3Norm(v3Cross(up, z));
+    const y = v3Cross(z, x);
+    return new Float32Array([
+      x[0], y[0], z[0], 0,
+      x[1], y[1], z[1], 0,
+      x[2], y[2], z[2], 0,
+      -v3Dot(x, eye), -v3Dot(y, eye), -v3Dot(z, eye), 1
+    ]);
+  }
+  function m4Invert(m) {
+    const out = new Float32Array(16);
+    const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3];
+    const a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7];
+    const a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11];
+    const a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+    const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10;
+    const b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11;
+    const b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12;
+    const b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30;
+    const b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31;
+    const b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+    let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+    if (Math.abs(det) < 1e-12) return m4Identity();
+    det = 1.0 / det;
+    out[0] = (a11 * b11 - a12 * b10 + a13 * b09) * det;
+    out[1] = (a02 * b10 - a01 * b11 - a03 * b09) * det;
+    out[2] = (a31 * b05 - a32 * b04 + a33 * b03) * det;
+    out[3] = (a22 * b04 - a21 * b05 - a23 * b03) * det;
+    out[4] = (a12 * b08 - a10 * b11 - a13 * b07) * det;
+    out[5] = (a00 * b11 - a02 * b08 + a03 * b07) * det;
+    out[6] = (a32 * b02 - a30 * b05 - a33 * b01) * det;
+    out[7] = (a20 * b05 - a22 * b02 + a23 * b01) * det;
+    out[8] = (a10 * b10 - a11 * b08 + a13 * b06) * det;
+    out[9] = (a01 * b08 - a00 * b10 - a03 * b06) * det;
+    out[10] = (a30 * b04 - a31 * b02 + a33 * b00) * det;
+    out[11] = (a21 * b02 - a20 * b04 - a23 * b00) * det;
+    out[12] = (a11 * b07 - a10 * b09 - a12 * b06) * det;
+    out[13] = (a00 * b09 - a01 * b07 + a02 * b06) * det;
+    out[14] = (a31 * b01 - a30 * b03 - a32 * b00) * det;
+    out[15] = (a20 * b03 - a21 * b01 + a22 * b00) * det;
+    return out;
+  }
+  function m3NormalFromM4(m) {
+    const a00 = m[0], a01 = m[1], a02 = m[2];
+    const a10 = m[4], a11 = m[5], a12 = m[6];
+    const a20 = m[8], a21 = m[9], a22 = m[10];
+    const c00 = a11 * a22 - a12 * a21;
+    const c01 = a12 * a20 - a10 * a22;
+    const c02 = a10 * a21 - a11 * a20;
+    const det = a00 * c00 + a01 * c01 + a02 * c02;
+    if (Math.abs(det) < 1e-10) {
+      return new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    }
+    const inv = 1.0 / det;
+    return new Float32Array([
+      c00 * inv, c01 * inv, c02 * inv,
+      (a02 * a21 - a01 * a22) * inv, (a00 * a22 - a02 * a20) * inv, (a01 * a20 - a00 * a21) * inv,
+      (a01 * a12 - a02 * a11) * inv, (a02 * a10 - a00 * a12) * inv, (a00 * a11 - a01 * a10) * inv
+    ]);
+  }
+  function m4TransformPoint(m, p) {
+    const x = p[0], y = p[1], z = p[2];
+    return [
+      m[0] * x + m[4] * y + m[8] * z + m[12],
+      m[1] * x + m[5] * y + m[9] * z + m[13],
+      m[2] * x + m[6] * y + m[10] * z + m[14]
+    ];
+  }
+  function m4SegmentMatrix(a, b, radiusX, radiusZ, upHint = [0, 0, 1]) {
+    const diff = v3Sub(b, a);
+    const len = v3Len(diff);
+    const yAxis = len > 1e-5 ? v3Scale(diff, 1 / len) : [0, 1, 0];
+    let xAxis = v3Cross(upHint, yAxis);
+    if (v3Len(xAxis) < 1e-4) xAxis = v3Cross([1, 0, 0], yAxis);
+    xAxis = v3Norm(xAxis);
+    const zAxis = v3Cross(xAxis, yAxis);
+    const mid = v3Lerp(a, b, 0.5);
+    return new Float32Array([
+      xAxis[0] * radiusX, xAxis[1] * radiusX, xAxis[2] * radiusX, 0,
+      yAxis[0] * (len * 0.5), yAxis[1] * (len * 0.5), yAxis[2] * (len * 0.5), 0,
+      zAxis[0] * radiusZ, zAxis[1] * radiusZ, zAxis[2] * radiusZ, 0,
+      mid[0], mid[1], mid[2], 1
+    ]);
+  }
+
+  // Analytical 2-bone IK solver
+  function solve2BoneIK(root, target, l1, l2, poleDir) {
+    const diff = v3Sub(target, root);
+    const rawDist = v3Len(diff);
+    const minD = Math.abs(l1 - l2) + 0.006;
+    const maxD = l1 + l2 - 0.004;
+    const d = clamp(rawDist, minD, maxD);
+    const dir = rawDist > 1e-5 ? v3Scale(diff, 1 / rawDist) : [0, -1, 0];
+    const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+    const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+    let bend = v3Sub(poleDir, v3Scale(dir, v3Dot(poleDir, dir)));
+    if (v3Len(bend) < 1e-4) bend = v3Cross(dir, [1, 0, 0]);
+    bend = v3Norm(bend);
+    const joint = v3Add(root, v3Add(v3Scale(dir, l1 * cosA), v3Scale(bend, l1 * sinA)));
+    const end = v3Add(root, v3Scale(dir, d));
+    return { joint, end };
+  }
+
+  // =========================================================================
+  // 2. Procedural Web Audio (Gentle Cozy Sound Effects)
+  // =========================================================================
+  const Sound = (() => {
+    let ctx = null;
+    let enabled = false;
+    function ensureCtx() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) ctx = new AC();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+    }
+    function setEnabled(v) {
+      enabled = v;
+      if (enabled) ensureCtx();
+    }
+    function isEnabled() { return enabled; }
+
+    function playThump(intensity = 0.5) {
+      if (!enabled || !ctx) return;
+      const now = ctx.currentTime;
+      const gain = ctx.createGain();
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      const vol = clamp(intensity, 0.08, 1.0) * 0.14;
+      osc.frequency.setValueAtTime(118 + intensity * 36, now);
+      osc.frequency.exponentialRampToValueAtTime(46, now + 0.11);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    }
+
+    function playBell(intensity = 0.6) {
+      if (!enabled || !ctx) return;
+      const now = ctx.currentTime;
+      const freqs = [3320, 4980, 6780];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f + (Math.random() - 0.5) * 35, now);
+        const amp = (0.018 / (idx + 1)) * clamp(intensity, 0.25, 1.0);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(amp, now + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22 - idx * 0.04);
+        osc.connect(g).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      });
+    }
+
+    function playChirp() {
+      if (!enabled || !ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(670, now + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(530, now + 0.24);
+
+      lfo.frequency.setValueAtTime(28, now);
+      lfoGain.gain.setValueAtTime(22, now);
+      lfo.connect(lfoGain).connect(osc.frequency);
+
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(980, now);
+      filter.Q.setValueAtTime(2.6, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.065, now + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+      osc.connect(filter).connect(gain).connect(ctx.destination);
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.28);
+      lfo.stop(now + 0.28);
+    }
+
+    function playSwat() {
+      if (!enabled || !ctx) return;
+      playThump(0.35);
+      playBell(0.45);
+    }
+
+    return { setEnabled, isEnabled, playThump, playBell, playChirp, playSwat };
+  })();
+
+  // =========================================================================
+  // 3. WebGL2 Initialization & Shaders
+  // =========================================================================
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl2', {
+    antialias: true,
+    alpha: false,
+    depth: true,
+    powerPreference: 'high-performance'
+  });
+
+  if (!gl) {
+    document.getElementById('fallbackMsg').style.display = 'flex';
+    return;
+  }
+
+  function compileShader(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('Shader error:', gl.getShaderInfoLog(sh));
+      throw new Error(gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  }
+
+  function createProgram(vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Link error:', gl.getProgramInfoLog(p));
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  // --- Shadow Pass Shaders ---
+  const SHADOW_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  void main() {
+    gl_Position = uLightVP * uModel * vec4(aPos, 1.0);
+  }`;
+
+  const SHADOW_FS = `#version 300 es
+  precision highp float;
+  void main() {}`;
+
+  // --- Main Stylized Warm PBR Scene Shaders ---
+  const MAIN_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 1) in vec3 aNorm;
+  layout(location = 2) in vec2 aUV;
+  layout(location = 3) in vec3 aLocal;
+
+  uniform mat4 uVP;
+  uniform mat4 uLightVP;
+  uniform mat4 uModel;
+  uniform mat3 uNormalMat;
+
+  out vec3 vWorldPos;
+  out vec3 vNormal;
+  out vec2 vUV;
+  out vec3 vLocal;
+  out vec4 vLightPos;
+
+  void main() {
+    vec4 wp = uModel * vec4(aPos, 1.0);
+    vWorldPos = wp.xyz;
+    vNormal = normalize(uNormalMat * aNorm);
+    vUV = aUV;
+    vLocal = aLocal;
+    vLightPos = uLightVP * wp;
+    gl_Position = uVP * wp;
+  }`;
+
+  const MAIN_FS = `#version 300 es
+  precision highp float;
+  precision highp int;
+
+  in vec3 vWorldPos;
+  in vec3 vNormal;
+  in vec2 vUV;
+  in vec3 vLocal;
+  in vec4 vLightPos;
+
+  uniform sampler2D uShadowMap;
+  uniform vec3 uCamPos;
+  uniform vec3 uSunDir;
+  uniform int uMatId;
+  uniform int uPartId;
+  uniform vec3 uColor;
+  uniform vec4 uParams;
+  uniform vec3 uCatPos;
+  uniform vec3 uYarnPos;
+  uniform vec4 uRipple; // xyz = pos, w = age (0..1, <0 off)
+  uniform float uTime;
+
+  out vec4 fragColor;
+
+  // --- Procedural Noise Helpers ---
+  float hash21(vec2 p) {
+    p = fract(p * vec2(234.34, 435.345));
+    p += dot(p, p + 34.23);
+    return fract(p.x * p.y);
+  }
+
+  float hash31(vec3 p) {
+    p = fract(p * vec3(443.897, 441.423, 437.195));
+    p += dot(p, p.yzx + 19.19);
+    return fract((p.x + p.y) * p.z);
+  }
+
+  float noise2(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float noise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash31(i + vec3(0,0,0));
+    float n100 = hash31(i + vec3(1,0,0));
+    float n010 = hash31(i + vec3(0,1,0));
+    float n110 = hash31(i + vec3(1,1,0));
+    float n001 = hash31(i + vec3(0,0,1));
+    float n101 = hash31(i + vec3(1,0,1));
+    float n011 = hash31(i + vec3(0,1,1));
+    float n111 = hash31(i + vec3(1,1,1));
+    float nx00 = mix(n000, n100, f.x);
+    float nx10 = mix(n010, n110, f.x);
+    float nx01 = mix(n001, n101, f.x);
+    float nx11 = mix(n011, n111, f.x);
+    return mix(mix(nx00, nx10, f.y), mix(nx01, nx11, f.y), f.z);
+  }
+
+  float fbm3(vec3 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += a * noise3(p);
+      p = p * 2.07 + vec3(13.1, 7.7, 5.3);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  float fbm2(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += a * noise2(p);
+      p = p * 2.04 + vec2(17.3, 9.1);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // --- Soft 3x3 PCF Shadow Lookup ---
+  float computeShadow(vec4 lightPos, vec3 N, vec3 L) {
+    vec3 proj = lightPos.xyz / lightPos.w;
+    proj = proj * 0.5 + 0.5;
+    if (proj.z > 1.0 || proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0) {
+      return 1.0;
+    }
+    float bias = max(0.0020 * (1.0 - max(dot(N, L), 0.0)), 0.0007);
+    vec2 texel = 1.0 / vec2(textureSize(uShadowMap, 0));
+    float lit = 0.0;
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        float d = texture(uShadowMap, proj.xy + vec2(x, y) * texel * 1.45).r;
+        lit += (proj.z - bias <= d) ? 1.0 : 0.0;
+      }
+    }
+    return lit / 9.0;
+  }
+
+  // --- Window Sunbeam Gobo on Floor & Rug ---
+  float windowGobo(vec2 xz) {
+    // Diagonal window light patch projected onto the play arena
+    vec2 p = vec2(xz.x * 0.88 - xz.y * 0.48, xz.x * 0.48 + xz.y * 0.88);
+    p -= vec2(0.15, -0.10);
+    float outerX = smoothstep(2.65, 2.05, abs(p.x));
+    float outerY = smoothstep(2.35, 1.70, abs(p.y));
+    // Gentle mullion cross bar
+    float barX = 1.0 - 0.55 * smoothstep(0.18, 0.05, abs(p.x - 0.1));
+    float barY = 1.0 - 0.55 * smoothstep(0.18, 0.05, abs(p.y + 0.15));
+    return outerX * outerY * barX * barY;
+  }
+
+  // --- Orange Tabby Procedural Fur Shader ---
+  void evalCatFur(int partId, vec3 p, vec2 uv, out vec3 albedo, out float rough, out float fuzz) {
+    // Rich cozy orange tabby palette (sRGB, converted to linear before lighting)
+    vec3 gingerBase  = vec3(0.92, 0.52, 0.20);
+    vec3 gingerLight = vec3(0.97, 0.70, 0.36);
+    vec3 tabbyDark   = vec3(0.66, 0.27, 0.07);
+    vec3 creamWhite  = vec3(0.98, 0.94, 0.87);
+    vec3 earPink     = vec3(0.92, 0.58, 0.54);
+
+    float furNoise = fbm3(p * 14.0);
+    float fineFur  = noise3(p * 42.0);
+    float stripeMask = 0.0;
+    float whiteMask  = 0.0;
+    float pinkMask   = 0.0;
+
+    albedo = mix(gingerBase, gingerLight, furNoise * 0.55 + 0.15);
+
+    if (partId == 1) {
+      // TORSO: p.z in [-1, 1] (tail -> chest), p.y in [-1, 1] (belly -> back), p.x in [-1, 1]
+      float warp = fbm3(p * 3.8) * 0.45;
+      // Dorsal spine stripe
+      float dorsal = smoothstep(0.28, 0.05, abs(p.x + (warp - 0.22) * 0.25)) * smoothstep(0.15, 0.62, p.y);
+      // Curved mackerel flank rib stripes
+      float ribWave = sin((p.z * 11.5 - abs(p.x) * 2.2 + warp * 4.5));
+      float ribs = smoothstep(0.35, 0.85, ribWave) * smoothstep(-0.35, 0.35, p.y) * smoothstep(0.95, 0.45, abs(p.z));
+      // Subtle swirling side patches
+      float swirl = smoothstep(0.55, 0.82, sin(p.z * 6.5 + p.y * 4.5 + warp * 5.0)) * 0.35;
+      stripeMask = clamp(max(dorsal * 0.85, max(ribs * 0.72, swirl)), 0.0, 1.0);
+
+      // Soft cream belly & chest bib
+      float belly = smoothstep(-0.18, -0.58, p.y + (furNoise - 0.5) * 0.16);
+      float chestBib = smoothstep(0.50, 0.86, p.z) * smoothstep(0.22, -0.18, p.y) * smoothstep(0.65, 0.15, abs(p.x));
+      whiteMask = clamp(max(belly, chestBib), 0.0, 1.0);
+    } else if (partId == 2) {
+      // HEAD: p roughly unit sphere, +z nose, +y crown, x cheeks
+      float warp = (fbm3(p * 5.5) - 0.5) * 0.18;
+      // Classic Tabby "M" on forehead
+      float fhZone = smoothstep(0.12, 0.38, p.y) * smoothstep(0.88, 0.55, p.y) * smoothstep(0.22, 0.58, p.z);
+      float mCenter = smoothstep(0.11, 0.03, abs(p.x + warp * 0.25));
+      float mOuter  = smoothstep(0.11, 0.03, abs(abs(p.x) - 0.24 - (p.y - 0.25) * 0.28 + warp * 0.2));
+      float foreheadM = fhZone * max(mCenter, mOuter);
+      // Crown stripes sweeping back
+      float crownZone = smoothstep(0.35, 0.72, p.y) * smoothstep(0.45, -0.25, p.z);
+      float crownStripes = crownZone * smoothstep(0.35, 0.80, sin(abs(p.x) * 20.0 + warp * 4.0));
+      // Cheek mascara/eyeliner sweeps
+      float cheekLine1 = smoothstep(0.08, 0.02, abs(p.y - (-0.04 - (0.55 - p.z) * 0.18)))
+                       * smoothstep(0.38, 0.62, abs(p.x)) * smoothstep(-0.35, 0.55, p.z);
+      float cheekLine2 = smoothstep(0.075, 0.02, abs(p.y - (-0.22 - (0.55 - p.z) * 0.10)))
+                       * smoothstep(0.42, 0.68, abs(p.x)) * smoothstep(-0.35, 0.48, p.z);
+      stripeMask = clamp(max(max(foreheadM * 0.90, crownStripes * 0.65), max(cheekLine1, cheekLine2) * 0.75), 0.0, 1.0);
+
+      // Cute pale cream muzzle, whisker pads, chin & eye highlight rings
+      float muzzle = smoothstep(0.46, 0.78, p.z) * smoothstep(0.05, -0.26, p.y) * smoothstep(0.68, 0.28, abs(p.x));
+      float chin = smoothstep(-0.34, -0.64, p.y) * smoothstep(0.18, 0.55, p.z);
+      whiteMask = clamp(max(muzzle, chin), 0.0, 1.0);
+
+      // Soft lighter fur just around eyes
+      float eyeDist = min(length(p - vec3(0.42, 0.14, 0.82)), length(p - vec3(-0.42, 0.14, 0.82)));
+      albedo = mix(albedo, gingerLight * 1.06, smoothstep(0.28, 0.10, eyeDist) * 0.55);
+    } else if (partId == 3) {
+      // EAR: local x in [-1,1], y in [0,1] (base->tip), z in [-1,1] (back->front concave)
+      float frontInner = smoothstep(0.02, 0.24, p.z)
+                       * smoothstep(0.06, 0.24, p.y) * smoothstep(0.88, 0.60, p.y)
+                       * smoothstep(0.70, 0.28, abs(p.x) / max(1.0 - p.y * 0.75, 0.2));
+      pinkMask = frontInner * 0.92;
+      // Slightly darker ginger ear tip on back
+      stripeMask = smoothstep(0.45, 0.95, p.y) * smoothstep(0.15, -0.2, p.z) * 0.45;
+      // Cream inner-ear fluff tufts near base
+      float earTuft = smoothstep(0.32, 0.08, p.y) * smoothstep(0.0, 0.25, p.z) * smoothstep(0.62, 0.18, abs(p.x));
+      whiteMask = earTuft * 0.72;
+    } else if (partId == 5) {
+      // CONTINUOUS SKINNED LEG: uv.y in [0, 1] (shoulder/hip -> ankle)
+      float t = uv.y;
+      float rings = smoothstep(0.28, 0.84, sin(t * 20.0 + furNoise * 2.2));
+      stripeMask = rings * 0.72 * smoothstep(0.76, 0.30, t);
+      // Smooth transition to cute white socks near ankle
+      float sock = smoothstep(0.72, 0.90, t + (furNoise - 0.5) * 0.08);
+      whiteMask = sock;
+    } else if (partId == 6) {
+      // PAW: plush cream-white mittens with cute pink toe beans underneath
+      whiteMask = 0.96;
+      // Pink toe beans strictly on underside!
+      float padMain = smoothstep(0.42, 0.18, length(p.xz - vec2(0.0, -0.05))) * smoothstep(-0.52, -0.82, p.y);
+      float padT1 = smoothstep(0.22, 0.08, length(p.xz - vec2(-0.34, 0.44))) * smoothstep(-0.45, -0.76, p.y);
+      float padT2 = smoothstep(0.22, 0.08, length(p.xz - vec2(0.0, 0.54))) * smoothstep(-0.45, -0.76, p.y);
+      float padT3 = smoothstep(0.22, 0.08, length(p.xz - vec2(0.34, 0.44))) * smoothstep(-0.45, -0.76, p.y);
+      pinkMask = clamp(max(padMain, max(padT1, max(padT2, padT3))), 0.0, 1.0);
+    } else if (partId == 7) {
+      // TAIL: uv.y in [0, 1] (base -> tip)
+      float rings = smoothstep(0.20, 0.80, sin(uv.y * 34.0 + furNoise * 2.0));
+      stripeMask = rings * 0.88 * smoothstep(0.92, 0.78, uv.y);
+      // Cute cream-dipped tail tip
+      whiteMask = smoothstep(0.84, 0.96, uv.y + (furNoise - 0.5) * 0.06);
+    }
+
+    albedo = mix(albedo, tabbyDark, stripeMask * (1.0 - whiteMask * 0.85));
+    albedo = mix(albedo, creamWhite, whiteMask);
+    albedo = mix(albedo, earPink, pinkMask);
+    // Micro-fur color grain
+    albedo *= 0.93 + 0.14 * fineFur;
+    rough = mix(0.84, 0.65, pinkMask);
+    fuzz = 1.0 - pinkMask * 0.7;
+  }
+
+  // --- Yarn Ball & Trail Wool Shader ---
+  void evalYarn(vec3 p, vec2 uv, vec3 baseCol, bool isTrail, out vec3 albedo, out vec3 bumpDelta, out float rough) {
+    float woolFiber = fbm3(p * 34.0);
+    if (isTrail) {
+      float twist = sin(uv.y * 165.0 + uv.x * 12.566);
+      float ridge = 0.5 + 0.5 * twist;
+      albedo = baseCol * (0.76 + 0.30 * ridge + (woolFiber - 0.5) * 0.14);
+      bumpDelta = vec3(twist * 0.15, ridge * 0.15, 0.0);
+      rough = 0.88;
+      return;
+    }
+
+    // 7 overlapping tilted great-circle yarn wrapping bands
+    vec3 axes[7];
+    axes[0] = normalize(vec3( 0.85,  0.32,  0.42));
+    axes[1] = normalize(vec3(-0.78,  0.50,  0.38));
+    axes[2] = normalize(vec3( 0.24,  0.90, -0.36));
+    axes[3] = normalize(vec3(-0.34,  0.42, -0.84));
+    axes[4] = normalize(vec3( 0.60, -0.68, -0.42));
+    axes[5] = normalize(vec3(-0.88, -0.25, -0.40));
+    axes[6] = normalize(vec3( 0.15, -0.52,  0.84));
+
+    vec3 np = normalize(p);
+    float bestHeight = -10.0;
+    float bestPly = 0.0;
+    float bestCrevice = 1.0;
+    float bestShade = 1.0;
+
+    for (int i = 0; i < 7; i++) {
+      vec3 ax = axes[i];
+      float lat = dot(np, ax); // -1..1 across band
+      vec3 t1 = normalize(cross(ax, abs(ax.y) < 0.9 ? vec3(0,1,0) : vec3(1,0,0)));
+      vec3 t2 = cross(ax, t1);
+      float lon = atan(dot(np, t2), dot(np, t1));
+
+      // Each axis wraps a swath of parallel yarn strands near its equator
+      float swath = smoothstep(0.66, 0.24, abs(lat));
+      float strandPhase = lat * 26.0 + sin(lon * 2.0 + float(i) * 1.7) * 0.45;
+      float strandArch = sqrt(max(0.0, 1.0 - pow(fract(strandPhase) * 2.0 - 1.0, 2.0)));
+      float ply = 0.5 + 0.5 * sin(lon * 38.0 + strandPhase * 6.283);
+      float h = swath * (0.55 + 0.45 * strandArch) + float(i) * 0.045;
+
+      if (h > bestHeight) {
+        bestHeight = h;
+        bestPly = ply;
+        bestCrevice = 0.55 + 0.45 * strandArch;
+        bestShade = 0.88 + 0.20 * hash21(vec2(floor(strandPhase), float(i)));
+      }
+    }
+
+    float heightField = bestCrevice * 0.72 + bestPly * 0.22 + woolFiber * 0.12;
+    albedo = baseCol * bestShade * (0.72 + 0.36 * bestCrevice) * (0.90 + 0.18 * bestPly);
+    albedo = mix(albedo, albedo * 1.18 + vec3(0.06), woolFiber * 0.22);
+    bumpDelta = vec3(dFdx(heightField), dFdy(heightField), heightField);
+    rough = 0.87;
+  }
+
+  // ACES-like filmic tone mapping
+  vec3 acesToneMap(vec3 x) {
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+  }
+
+  void main() {
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(uCamPos - vWorldPos);
+    vec3 L = normalize(uSunDir);
+
+    vec3 albedo = uColor;
+    float roughness = 0.75;
+    float metallic = 0.0;
+    float fuzz = 0.0;
+    float emissive = 0.0;
+
+    // -----------------------------------------------------------------
+    // Material Selection
+    // -----------------------------------------------------------------
+    if (uMatId == 0) {
+      // HONEY OAK WOOD FLOOR
+      vec2 fp = vWorldPos.xz;
+      float plankW = 0.38;
+      float plankIdx = floor(fp.x / plankW);
+      float offset = hash21(vec2(plankIdx, 7.13)) * 2.4;
+      float plankLen = 2.15;
+      float lenIdx = floor((fp.y + offset) / plankLen);
+      float lx = fract(fp.x / plankW);
+      float ly = fract((fp.y + offset) / plankLen);
+
+      // Subtle bevel seams between planks
+      float seamX = smoothstep(0.0, 0.022, lx) * smoothstep(1.0, 0.978, lx);
+      float seamY = smoothstep(0.0, 0.008, ly) * smoothstep(1.0, 0.992, ly);
+      float seam = seamX * seamY;
+
+      float plankTone = hash21(vec2(plankIdx, lenIdx));
+      float grain = fbm2(vec2(fp.x * 16.0 + plankTone * 11.0, fp.y * 2.6));
+      float fineGrain = sin(fp.x * 78.0 + grain * 9.0) * 0.5 + 0.5;
+
+      vec3 oakA = vec3(0.76, 0.56, 0.37);
+      vec3 oakB = vec3(0.65, 0.45, 0.28);
+      albedo = mix(oakA, oakB, plankTone * 0.65 + grain * 0.35);
+      albedo *= 0.92 + 0.12 * fineGrain;
+      albedo *= mix(0.56, 1.0, seam);
+
+      // Subtle floor distance fade toward soft warm room perimeter
+      float distCenter = length(fp);
+      float gobo = windowGobo(fp);
+      albedo *= mix(0.92, 1.12, gobo);
+
+      // Interactive floor click ripple
+      if (uRipple.w >= 0.0 && uRipple.w < 1.0) {
+        float rd = length(fp - uRipple.xz);
+        float rad = mix(0.06, 0.65, uRipple.w);
+        float ring = smoothstep(0.065, 0.0, abs(rd - rad)) * (1.0 - uRipple.w);
+        albedo = mix(albedo, vec3(1.0, 0.94, 0.80), ring * 0.55);
+      }
+
+      // Soft ambient edge dimming far away
+      albedo *= smoothstep(9.5, 3.6, distCenter) * 0.25 + 0.75;
+      roughness = mix(0.62, 0.42, seam) + grain * 0.08;
+    } else if (uMatId == 1) {
+      // WOVEN CIRCULAR CREAM RUG
+      vec2 rp = vWorldPos.xz;
+      float r = length(rp);
+      float ang = atan(rp.y, rp.x);
+      float braid = sin(r * 78.0) * 0.5 + 0.5;
+      float stitch = sin(ang * max(18.0, floor(r * 52.0)) + floor(r * 25.0) * 1.4) * 0.5 + 0.5;
+      float fibers = fbm2(rp * 26.0);
+
+      vec3 rugCream = vec3(0.92, 0.87, 0.79);
+      vec3 rugOat   = vec3(0.84, 0.77, 0.66);
+      vec3 rugTrim  = vec3(0.78, 0.57, 0.43);
+
+      albedo = mix(rugOat, rugCream, braid * 0.55 + stitch * 0.25 + fibers * 0.20);
+      // Subtle warm woven border ring near outer edge
+      float border1 = smoothstep(0.05, 0.01, abs(r - 1.62));
+      float border2 = smoothstep(0.028, 0.008, abs(r - 1.72));
+      albedo = mix(albedo, rugTrim, (border1 * 0.65 + border2 * 0.5));
+      float gobo = windowGobo(rp);
+      albedo *= mix(0.93, 1.10, gobo);
+
+      if (uRipple.w >= 0.0 && uRipple.w < 1.0) {
+        float rd = length(rp - uRipple.xz);
+        float rad = mix(0.06, 0.65, uRipple.w);
+        float ring = smoothstep(0.065, 0.0, abs(rd - rad)) * (1.0 - uRipple.w);
+        albedo = mix(albedo, vec3(0.96, 0.72, 0.48), ring * 0.45);
+      }
+
+      // Subtle screen-space weave bump
+      float h = braid * 0.6 + stitch * 0.3 + fibers * 0.2;
+      N = normalize(N - vec3(dFdx(h), 0.0, dFdy(h)) * 1.8);
+      roughness = 0.92;
+      fuzz = 0.45;
+    } else if (uMatId == 2) {
+      // ORANGE TABBY CAT FUR
+      evalCatFur(uPartId, vLocal, vUV, albedo, roughness, fuzz);
+    } else if (uMatId == 3) {
+      // CAT FEATURES (Eyes, Nose, Whiskers, Collar, Bell)
+      if (uPartId == 8) {
+        // GLOSSY AMBER-GOLD CAT EYE (large feline iris, minimal sclera, soft dark lash rim)
+        vec3 p = normalize(vLocal);
+        float r = length(p.xy);
+        float pupilW = mix(0.18, 0.40, clamp(uParams.x, 0.0, 1.0));
+        float pupilH = mix(0.50, 0.58, clamp(uParams.x, 0.0, 1.0));
+        float pDist = length(vec2(p.x / pupilW, p.y / pupilH));
+        float irisAngle = atan(p.y, p.x);
+        float irisFibers = 0.5 + 0.5 * sin(irisAngle * 28.0 + r * 14.0) * sin(irisAngle * 11.0 - r * 8.0);
+
+        vec3 irisInner = vec3(0.95, 0.68, 0.16); // warm honey amber
+        vec3 irisOuter = vec3(0.66, 0.54, 0.16); // rich golden-olive outer ring
+        vec3 irisCol = mix(irisInner, irisOuter, smoothstep(0.30, 0.82, r));
+        irisCol *= 0.88 + 0.22 * irisFibers;
+        // Soft feline dark outer eyeliner rim (hides harsh white sclera)
+        float limbal = smoothstep(0.96, 0.78, r);
+        albedo = mix(vec3(0.14, 0.09, 0.06), irisCol, limbal);
+        // Vertical slit pupil
+        float pupil = smoothstep(1.06, 0.84, pDist) * step(0.0, p.z);
+        albedo = mix(albedo, vec3(0.025, 0.02, 0.018), pupil);
+
+        // Crisp corneal window catchlights
+        float c1 = smoothstep(0.19, 0.06, length(p.xy - vec2(0.22, 0.24))) * step(0.0, p.z);
+        float c2 = smoothstep(0.09, 0.02, length(p.xy - vec2(-0.18, -0.18))) * step(0.0, p.z);
+        albedo += vec3(1.0, 0.98, 0.94) * (c1 * 1.15 + c2 * 0.48);
+        emissive = c1 * 0.42 + (1.0 - pupil) * 0.06;
+        roughness = 0.06;
+      } else if (uPartId == 9) {
+        // SOFT PINK BUTTON NOSE
+        albedo = vec3(0.87, 0.48, 0.46);
+        roughness = 0.34;
+      } else if (uPartId == 10) {
+        // WHISKERS / MOUTH
+        albedo = uColor;
+        roughness = 0.55;
+      } else if (uPartId == 11) {
+        // WOVEN COLLAR
+        float weave = 0.88 + 0.12 * sin(vUV.x * 75.0) * sin(vUV.y * 18.0);
+        albedo = uColor * weave;
+        roughness = 0.78;
+      } else if (uPartId == 12) {
+        // TINY BRASS COLLAR BELL
+        albedo = vec3(0.93, 0.74, 0.32);
+        metallic = 0.82;
+        roughness = 0.22;
+      }
+    } else if (uMatId == 4) {
+      // YARN BALL & UNRAVELING TRAIL
+      vec3 bump;
+      bool isTrail = (uPartId == 1);
+      evalYarn(vLocal, vUV, uColor, isTrail, albedo, bump, roughness);
+      if (!isTrail) {
+        vec3 dPosX = dFdx(vWorldPos);
+        vec3 dPosY = dFdy(vWorldPos);
+        vec3 grad = normalize(dPosX) * bump.x + normalize(dPosY) * bump.y;
+        N = normalize(N - grad * 2.4);
+      }
+      fuzz = 0.90;
+    } else if (uMatId == 5) {
+      // COZY ROOM WALLS & PROPS
+      if (uPartId == 1) {
+        // Warm plaster sunlit wall
+        float plaster = fbm2(vWorldPos.xy * 2.8 + vWorldPos.zy * 2.8);
+        albedo = uColor * (0.95 + 0.08 * plaster);
+        // Subtle warm light gradient from upper window
+        albedo *= mix(0.86, 1.07, smoothstep(0.0, 2.8, vWorldPos.y));
+        roughness = 0.92;
+      } else if (uPartId == 2) {
+        // Cushion / woven fabric
+        float weave = 0.90 + 0.10 * sin(vWorldPos.x * 65.0) * sin(vWorldPos.z * 65.0);
+        albedo = uColor * weave;
+        roughness = 0.90;
+        fuzz = 0.55;
+      } else if (uPartId == 3) {
+        // Wood stool / baseboard
+        float g = fbm2(vWorldPos.xz * 7.5 + vWorldPos.xy * 3.0);
+        albedo = uColor * (0.90 + 0.16 * g);
+        roughness = 0.52;
+      } else if (uPartId == 4) {
+        // Terracotta pot / ceramic
+        float clay = fbm3(vLocal * 12.0);
+        albedo = uColor * (0.92 + 0.12 * clay);
+        roughness = 0.68;
+      } else {
+        // Plant leaves
+        float vein = smoothstep(0.12, 0.02, abs(vLocal.x)) * 0.12;
+        albedo = uColor + vec3(0.04, 0.08, 0.02) * vein;
+        roughness = 0.48;
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // Lighting & Grounded Contact Shadows
+    // -----------------------------------------------------------------
+    float NdotL = max(dot(N, L), 0.0);
+    float shadow = computeShadow(vLightPos, N, L);
+
+    // Analytic soft contact shadow on floor & rug directly beneath cat & yarn ball
+    float contactAO = 1.0;
+    if (uMatId == 0 || uMatId == 1) {
+      float dYarn = length(vWorldPos.xz - uYarnPos.xz);
+      float hYarn = max(uYarnPos.y - 0.18, 0.0);
+      float yarnAO = 1.0 - 0.48 * exp(-dYarn * dYarn / (0.045 + hYarn * 0.15)) * exp(-hYarn * 2.2);
+
+      float dCat = length(vWorldPos.xz - uCatPos.xz);
+      float hCat = max(uCatPos.y, 0.0);
+      float catAO = 1.0 - 0.34 * exp(-dCat * dCat / (0.28 + hCat * 0.4)) * exp(-hCat * 1.5);
+      contactAO = min(yarnAO, catAO);
+    }
+
+    // Convert sRGB procedural material albedo into linear light space!
+    vec3 linAlbedo = pow(max(albedo, vec3(0.0)), vec3(2.2));
+
+    // Soft wrapped diffuse for organic fur & wool warmth
+    float wrap = (fuzz > 0.3) ? 0.30 : 0.08;
+    float diff = clamp((dot(N, L) + wrap) / (1.0 + wrap), 0.0, 1.0);
+
+    // Sun & sky bounce colors (linear)
+    vec3 sunCol = vec3(1.12, 0.94, 0.72) * 1.95;
+    vec3 skyCol = vec3(0.56, 0.66, 0.80);
+    vec3 groundBounce = vec3(0.54, 0.34, 0.18);
+
+    float hemi = N.y * 0.5 + 0.5;
+    vec3 ambient = mix(groundBounce, skyCol, hemi) * 0.56 * contactAO;
+
+    // Blinn-Phong / GGX-inspired specular highlight
+    vec3 H = normalize(L + V);
+    float NdotH = max(dot(N, H), 0.0);
+    float shininess = mix(180.0, 10.0, roughness * roughness);
+    float specStr = mix(0.04, 0.85, metallic) * (1.0 - roughness * 0.72);
+    vec3 specTint = mix(vec3(1.0), linAlbedo, metallic);
+    vec3 spec = specTint * pow(NdotH, shininess) * specStr * (0.25 + 0.75 * shadow) * sunCol;
+
+    // Warm sunlit velvet/fur Fresnel rim light
+    float fres = pow(1.0 - max(dot(N, V), 0.0), 2.8);
+    vec3 rim = vec3(1.0, 0.82, 0.54) * fres * fuzz * (0.18 + 0.34 * shadow) * (0.45 + 0.55 * max(dot(N, L) * 0.5 + 0.5, 0.0));
+
+    // Gentle back-fill light from warm room bounce
+    vec3 fillDir = normalize(vec3(-0.65, 0.35, -0.60));
+    float fillDiff = max(dot(N, fillDir), 0.0) * 0.24;
+
+    vec3 color = linAlbedo * (ambient + sunCol * diff * (0.26 + 0.74 * shadow) + vec3(0.95, 0.78, 0.58) * fillDiff)
+               + spec + rim + linAlbedo * emissive * 1.6;
+
+    // Soft atmospheric warm room fog in the far distance
+    float camDist = length(uCamPos - vWorldPos);
+    float fog = smoothstep(8.5, 17.5, camDist);
+    vec3 fogCol = pow(vec3(0.93, 0.88, 0.79), vec3(2.2));
+    color = mix(color, fogCol, fog);
+
+    // Filmic tone map & sRGB gamma
+    color = acesToneMap(color);
+    color = pow(color, vec3(1.0 / 2.2));
+    fragColor = vec4(color, 1.0);
+  }`;
+
+  // --- Sunlit Floating Dust Motes / Soft Puff Particles ---
+  const PARTICLE_VS = `#version 300 es
+  precision highp float;
+  layout(location = 0) in vec3 aPos;
+  layout(location = 1) in float aSize;
+  layout(location = 2) in float aAlpha;
+  uniform mat4 uVP;
+  uniform float uPixelRatio;
+  out float vAlpha;
+  void main() {
+    vec4 clip = uVP * vec4(aPos, 1.0);
+    gl_Position = clip;
+    gl_PointSize = clamp((aSize * 280.0 * uPixelRatio) / max(clip.w, 0.5), 1.5, 42.0);
+    vAlpha = aAlpha;
+  }`;
+
+  const PARTICLE_FS = `#version 300 es
+  precision highp float;
+  in float vAlpha;
+  out vec4 fragColor;
+  void main() {
+    float d = length(gl_PointCoord - vec2(0.5));
+    float mask = smoothstep(0.5, 0.08, d);
+    fragColor = vec4(1.0, 0.94, 0.80, mask * vAlpha);
+  }`;
+
+  const shadowProg = createProgram(SHADOW_VS, SHADOW_FS);
+  const mainProg = createProgram(MAIN_VS, MAIN_FS);
+  const particleProg = createProgram(PARTICLE_VS, PARTICLE_FS);
+
+  // Uniform locations
+  const sLoc = {
+    uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'),
+    uModel: gl.getUniformLocation(shadowProg, 'uModel')
+  };
+  const mLoc = {
+    uVP: gl.getUniformLocation(mainProg, 'uVP'),
+    uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
+    uModel: gl.getUniformLocation(mainProg, 'uModel'),
+    uNormalMat: gl.getUniformLocation(mainProg, 'uNormalMat'),
+    uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
+    uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
+    uSunDir: gl.getUniformLocation(mainProg, 'uSunDir'),
+    uMatId: gl.getUniformLocation(mainProg, 'uMatId'),
+    uPartId: gl.getUniformLocation(mainProg, 'uPartId'),
+    uColor: gl.getUniformLocation(mainProg, 'uColor'),
+    uParams: gl.getUniformLocation(mainProg, 'uParams'),
+    uCatPos: gl.getUniformLocation(mainProg, 'uCatPos'),
+    uYarnPos: gl.getUniformLocation(mainProg, 'uYarnPos'),
+    uRipple: gl.getUniformLocation(mainProg, 'uRipple'),
+    uTime: gl.getUniformLocation(mainProg, 'uTime')
+  };
+  const pLoc = {
+    uVP: gl.getUniformLocation(particleProg, 'uVP'),
+    uPixelRatio: gl.getUniformLocation(particleProg, 'uPixelRatio')
+  };
+
+  // --- Shadow Map Framebuffer (2048x2048 DEPTH_COMPONENT24) ---
+  const SHADOW_RES = 2048;
+  const shadowTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW_RES, SHADOW_RES, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const shadowFBO = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0);
+  gl.drawBuffers([gl.NONE]);
+  gl.readBuffer(gl.NONE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+  // =========================================================================
+  // 4. Procedural 3D Geometry Builders
+  // =========================================================================
+  function createMesh(positions, normals, uvs, locals, indices, dynamic = false) {
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const usage = dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW;
+
+    function bindBuf(loc, data, size) {
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, usage);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      return b;
+    }
+    const posBuf = bindBuf(0, positions, 3);
+    const normBuf = bindBuf(1, normals, 3);
+    const uvBuf = bindBuf(2, uvs, 2);
+    const localBuf = bindBuf(3, locals, 3);
+
+    const idxBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, indices, gl.STATIC_DRAW);
+
+    gl.bindVertexArray(null);
+    return {
+      vao, posBuf, normBuf, uvBuf, localBuf, idxBuf,
+      count: indices.length,
+      idxType: indices instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
+    };
+  }
+
+  function recomputeSmoothNormals(pos, idx) {
+    const norms = new Float32Array(pos.length);
+    for (let i = 0; i < idx.length; i += 3) {
+      const i0 = idx[i] * 3, i1 = idx[i + 1] * 3, i2 = idx[i + 2] * 3;
+      const ax = pos[i1] - pos[i0], ay = pos[i1 + 1] - pos[i0 + 1], az = pos[i1 + 2] - pos[i0 + 2];
+      const bx = pos[i2] - pos[i0], by = pos[i2 + 1] - pos[i0 + 1], bz = pos[i2 + 2] - pos[i0 + 2];
+      const nx = ay * bz - az * by;
+      const ny = az * bx - ax * bz;
+      const nz = ax * by - ay * bx;
+      norms[i0] += nx; norms[i0 + 1] += ny; norms[i0 + 2] += nz;
+      norms[i1] += nx; norms[i1 + 1] += ny; norms[i1 + 2] += nz;
+      norms[i2] += nx; norms[i2 + 1] += ny; norms[i2 + 2] += nz;
+    }
+    for (let i = 0; i < norms.length; i += 3) {
+      const l = Math.hypot(norms[i], norms[i + 1], norms[i + 2]) || 1;
+      norms[i] /= l; norms[i + 1] /= l; norms[i + 2] /= l;
+    }
+    return norms;
+  }
+
+  // Unit sphere with optional vertex sculpting callback (dx,dy,dz,u,v)
+  function buildSphere(segU = 28, segV = 20, deform = null) {
+    const verts = (segU + 1) * (segV + 1);
+    const pos = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+    let k = 0, uk = 0;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV;
+      const phi = v * Math.PI;
+      const sp = Math.sin(phi), cp = Math.cos(phi);
+      for (let i = 0; i <= segU; i++) {
+        const u = i / segU;
+        const th = u * Math.PI * 2;
+        const sx = sp * Math.sin(th);
+        const sy = cp;
+        const sz = sp * Math.cos(th);
+        let p = [sx, sy, sz];
+        if (deform) p = deform(sx, sy, sz, u, v);
+        pos[k] = p[0]; pos[k + 1] = p[1]; pos[k + 2] = p[2];
+        loc[k] = sx; loc[k + 1] = sy; loc[k + 2] = sz;
+        uv[uk] = u; uv[uk + 1] = v;
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < segV; j++) {
+      for (let i = 0; i < segU; i++) {
+        const a = j * (segU + 1) + i;
+        const b = a + (segU + 1);
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const norm = recomputeSmoothNormals(pos, indices);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // Sculpted cute feline head (chubby orange tabby cheeks, muzzle, whisker pads, brow)
+  function buildCatHeadMesh() {
+    const gauss = (x, y, z, cx, cy, cz, sx, sy, sz) => {
+      const dx = (x - cx) / sx, dy = (y - cy) / sy, dz = (z - cz) / sz;
+      return Math.exp(-(dx * dx + dy * dy + dz * dz));
+    };
+    return buildSphere(38, 28, (x, y, z) => {
+      // Base slightly wide plump feline cranium
+      let px = x * 0.168;
+      let py = y * 0.146;
+      let pz = z * 0.156;
+
+      // Chubby lower cheek ruffs on left & right
+      const cheekL = gauss(x, y, z, 0.72, -0.22, 0.15, 0.45, 0.44, 0.56);
+      const cheekR = gauss(x, y, z, -0.72, -0.22, 0.15, 0.45, 0.44, 0.56);
+      px += (cheekL - cheekR) * 0.028;
+      py -= (cheekL + cheekR) * 0.008;
+
+      // Forward soft muzzle bridge
+      const muzzle = gauss(x, y, z, 0.0, -0.18, 0.94, 0.46, 0.36, 0.34);
+      pz += muzzle * 0.044;
+      py -= muzzle * 0.006;
+
+      // Dual cute plush whisker pads
+      const padL = gauss(x, y, z, 0.24, -0.24, 0.90, 0.24, 0.22, 0.24);
+      const padR = gauss(x, y, z, -0.24, -0.24, 0.90, 0.24, 0.22, 0.24);
+      pz += (padL + padR) * 0.022;
+      px += (padL - padR) * 0.009;
+
+      // Cute subtle chin tuck
+      const chin = gauss(x, y, z, 0.0, -0.56, 0.72, 0.34, 0.26, 0.34);
+      py -= chin * 0.011;
+      pz += chin * 0.016;
+
+      // Gentle brow/eye socket recess so glossy eyes nest snugly
+      const eyeL = gauss(x, y, z, 0.42, 0.12, 0.84, 0.24, 0.22, 0.22);
+      const eyeR = gauss(x, y, z, -0.42, 0.12, 0.84, 0.24, 0.22, 0.22);
+      pz -= (eyeL + eyeR) * 0.012;
+
+      // Slightly flatter cute forehead top
+      const topFlat = gauss(x, y, z, 0.0, 0.95, 0.10, 0.55, 0.30, 0.55);
+      py -= topFlat * 0.008;
+
+      return [px, py, pz];
+    });
+  }
+
+  // Sculpted curved triangular cat ear (rounded tip, scooped inner front, plush back)
+  function buildCatEarMesh() {
+    const segU = 22, segV = 16;
+    const verts = (segU + 1) * (segV + 1);
+    const pos = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+    let k = 0, uk = 0;
+
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV; // 0 = base, 1 = rounded tip
+      const h = v * 0.125;
+      // Plush feline ear width & thickness tapering smoothly to rounded tip
+      const width = 0.064 * Math.pow(1.0 - v * 0.94, 0.64) * Math.sin(Math.min(1, v * 5.0) * Math.PI * 0.5 + (1 - Math.min(1, v * 5.0)) * 0.50);
+      const thick = 0.030 * Math.pow(1.0 - v * 0.90, 0.68);
+      const backCurve = -0.010 * v * v;
+
+      for (let i = 0; i <= segU; i++) {
+        const u = i / segU;
+        const th = u * Math.PI * 2;
+        const cx = Math.cos(th);
+        const cz = Math.sin(th); // +1 front concave, -1 back convex
+        let x = cx * width;
+        let z = cz * thick + backCurve;
+        // Soft concave scoop on inner front face (+cz)
+        if (cz > 0) {
+          const centerMask = Math.max(0, 1.0 - cx * cx) * Math.sin(v * Math.PI);
+          z -= centerMask * 0.015 * cz;
+        }
+        const tipCap = Math.sin((1.0 - v) * Math.PI * 0.5);
+        if (j === segV) { x = 0; z = backCurve; }
+        pos[k] = x; pos[k + 1] = h; pos[k + 2] = z;
+        loc[k] = cx * tipCap;
+        loc[k + 1] = v;
+        loc[k + 2] = cz;
+        uv[uk] = u; uv[uk + 1] = v;
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < segV; j++) {
+      for (let i = 0; i < segU; i++) {
+        const a = j * (segU + 1) + i;
+        const b = a + (segU + 1);
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const norm = recomputeSmoothNormals(pos, indices);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // Sculpted plush feline paw with 3 soft toe lobes
+  function buildCatPawMesh() {
+    const gauss = (x, y, z, cx, cy, cz, sx, sy, sz) => {
+      const dx = (x - cx) / sx, dy = (y - cy) / sy, dz = (z - cz) / sz;
+      return Math.exp(-(dx * dx + dy * dy + dz * dz));
+    };
+    return buildSphere(22, 16, (x, y, z) => {
+      let px = x * 0.052;
+      let py = y * 0.036;
+      let pz = z * 0.064;
+      // Flatten bottom slightly so paw rests cleanly on floor
+      if (y < -0.3) py = -0.011 + (py + 0.011) * 0.45;
+      // 3 subtle cute rounded front toes
+      const t1 = gauss(x, y, z, -0.45, -0.1, 0.85, 0.30, 0.45, 0.35);
+      const t2 = gauss(x, y, z,  0.00, -0.1, 0.94, 0.30, 0.45, 0.35);
+      const t3 = gauss(x, y, z,  0.45, -0.1, 0.85, 0.30, 0.45, 0.35);
+      pz += (t1 + t2 + t3) * 0.011;
+      return [px, py, pz];
+    });
+  }
+
+  // Tapered organic limb capsule (y in [-1, 1], wider top, sleeker bottom)
+  function buildLimbMesh(topR = 1.0, botR = 0.72) {
+    return buildSphere(18, 16, (x, y, z) => {
+      const t = y * 0.5 + 0.5; // 0 bottom -> 1 top
+      const r = lerp(botR, topR, smoothstep(0.0, 1.0, t));
+      // Rounded capsule profile
+      const cap = Math.sqrt(Math.max(0.0, 1.0 - y * y));
+      const barrel = Math.pow(cap, 0.52);
+      const cx = cap > 1e-4 ? x / cap : 0;
+      const cz = cap > 1e-4 ? z / cap : 0;
+      return [cx * barrel * r, y, cz * barrel * r];
+    });
+  }
+
+  // Half-sphere eyelid shell (fits over expressive eyes cleanly)
+  function buildEyelidMesh() {
+    const segU = 20, segV = 10;
+    const verts = (segU + 1) * (segV + 1);
+    const pos = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+    let k = 0, uk = 0;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV;
+      const phi = v * Math.PI * 0.48; // clean upper eyelid cap
+      const sp = Math.sin(phi), cp = Math.cos(phi);
+      for (let i = 0; i <= segU; i++) {
+        const u = i / segU;
+        const th = u * Math.PI * 2;
+        const sx = sp * Math.sin(th);
+        const sy = cp;
+        const sz = sp * Math.cos(th);
+        pos[k] = sx * 0.044; pos[k + 1] = sy * 0.043; pos[k + 2] = sz * 0.036;
+        loc[k] = sx * 0.2; loc[k + 1] = 0.25; loc[k + 2] = 0.65;
+        uv[uk] = u; uv[uk + 1] = v;
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < segV; j++) {
+      for (let i = 0; i < segU; i++) {
+        const a = j * (segU + 1) + i;
+        const b = a + (segU + 1);
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const norm = recomputeSmoothNormals(pos, indices);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // Sculpted Yarn Ball with real 3D bumpy overlapping strand silhouette!
+  function buildYarnBallMesh() {
+    const axes = [
+      v3Norm([ 0.85,  0.32,  0.42]),
+      v3Norm([-0.78,  0.50,  0.38]),
+      v3Norm([ 0.24,  0.90, -0.36]),
+      v3Norm([-0.34,  0.42, -0.84]),
+      v3Norm([ 0.60, -0.68, -0.42]),
+      v3Norm([-0.88, -0.25, -0.40]),
+      v3Norm([ 0.15, -0.52,  0.84])
+    ];
+    return buildSphere(48, 36, (x, y, z) => {
+      let bump = 0;
+      for (let i = 0; i < axes.length; i++) {
+        const ax = axes[i];
+        const lat = x * ax[0] + y * ax[1] + z * ax[2];
+        const swath = smoothstep(0.62, 0.20, Math.abs(lat));
+        const strand = 0.5 + 0.5 * Math.cos(lat * 44.0 + i * 1.3);
+        bump = Math.max(bump, swath * (0.45 + 0.55 * strand));
+      }
+      const r = 1.0 + bump * 0.048;
+      return [x * r, y * r, z * r];
+    });
+  }
+
+  // Torus ring (for collar & subtle yarn wrap accents)
+  function buildTorus(majorR, minorR, segU = 28, segV = 12) {
+    const verts = (segU + 1) * (segV + 1);
+    const pos = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+    let k = 0, uk = 0;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV;
+      const phi = v * Math.PI * 2;
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      for (let i = 0; i <= segU; i++) {
+        const u = i / segU;
+        const th = u * Math.PI * 2;
+        const ct = Math.cos(th), st = Math.sin(th);
+        const rr = majorR + minorR * cp;
+        const x = rr * ct, y = minorR * sp, z = rr * st;
+        pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
+        loc[k] = x; loc[k + 1] = y; loc[k + 2] = z;
+        uv[uk] = u; uv[uk + 1] = v;
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < segV; j++) {
+      for (let i = 0; i < segU; i++) {
+        const a = j * (segU + 1) + i;
+        const b = a + (segU + 1);
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const norm = recomputeSmoothNormals(pos, indices);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // Cylinder / Disc (for rug, stool, planter pot, baseboard)
+  function buildCylinder(topR, botR, height, segU = 36, bevel = 0.0) {
+    // Profile rings from bottom center -> bottom outer -> top outer -> top center
+    const prof = [
+      [0, 0],
+      [botR, 0],
+      [botR, Math.max(0, height - bevel)],
+      [topR - bevel * 0.5, height],
+      [0, height]
+    ];
+    const rings = prof.length;
+    const verts = rings * (segU + 1);
+    const pos = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+    let k = 0, uk = 0;
+    for (let j = 0; j < rings; j++) {
+      const r = prof[j][0], y = prof[j][1];
+      for (let i = 0; i <= segU; i++) {
+        const u = i / segU;
+        const th = u * Math.PI * 2;
+        const x = Math.cos(th) * r, z = Math.sin(th) * r;
+        pos[k] = x; pos[k + 1] = y; pos[k + 2] = z;
+        loc[k] = x; loc[k + 1] = y; loc[k + 2] = z;
+        uv[uk] = u; uv[uk + 1] = j / (rings - 1);
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < rings - 1; j++) {
+      for (let i = 0; i < segU; i++) {
+        const a = j * (segU + 1) + i;
+        const b = a + (segU + 1);
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const norm = recomputeSmoothNormals(pos, indices);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // Single-sided inward-facing plane / quad (for floor & dollhouse walls)
+  function buildQuad(w, h, nx = 0, ny = 1, nz = 0) {
+    let tx, ty, tz, bx, by, bz;
+    if (Math.abs(ny) > 0.9) {
+      tx = 1; ty = 0; tz = 0;
+      bx = 0; by = 0; bz = -1;
+    } else if (nz > 0.9) {
+      tx = 1; ty = 0; tz = 0;
+      bx = 0; by = 1; bz = 0;
+    } else if (nz < -0.9) {
+      tx = -1; ty = 0; tz = 0;
+      bx = 0; by = 1; bz = 0;
+    } else if (nx > 0.9) {
+      tx = 0; ty = 0; tz = -1;
+      bx = 0; by = 1; bz = 0;
+    } else {
+      tx = 0; ty = 0; tz = 1;
+      bx = 0; by = 1; bz = 0;
+    }
+    const hw = w * 0.5, hh = h * 0.5;
+    const pts = [
+      [-hw * tx - hh * bx, -hw * ty - hh * by, -hw * tz - hh * bz],
+      [ hw * tx - hh * bx,  hw * ty - hh * by,  hw * tz - hh * bz],
+      [ hw * tx + hh * bx,  hw * ty + hh * by,  hw * tz + hh * bz],
+      [-hw * tx + hh * bx, -hw * ty + hh * by, -hw * tz + hh * bz]
+    ];
+    const pos = new Float32Array([
+      ...pts[0], ...pts[1], ...pts[2], ...pts[3]
+    ]);
+    const norm = new Float32Array([
+      nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz
+    ]);
+    const uv = new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]);
+    const loc = new Float32Array(pos);
+    const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // Sculpted graceful plant leaf
+  function buildLeafMesh() {
+    const segU = 10, segV = 12;
+    const verts = (segU + 1) * (segV + 1);
+    const pos = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+    let k = 0, uk = 0;
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV; // 0 stem -> 1 tip
+      const len = v * 0.52;
+      const archY = Math.sin(v * Math.PI * 0.78) * 0.24 - v * v * 0.08;
+      const halfW = 0.11 * Math.sin(Math.pow(v, 0.72) * Math.PI);
+      for (let i = 0; i <= segU; i++) {
+        const u = i / segU;
+        const s = u * 2 - 1; // -1..1
+        const x = s * halfW;
+        const cup = (1 - s * s) * -0.015 * Math.sin(v * Math.PI);
+        pos[k] = x; pos[k + 1] = archY + cup; pos[k + 2] = len;
+        loc[k] = s; loc[k + 1] = v; loc[k + 2] = 0;
+        uv[uk] = u; uv[uk + 1] = v;
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < segV; j++) {
+      for (let i = 0; i < segU; i++) {
+        const a = j * (segU + 1) + i;
+        const b = a + (segU + 1);
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const norm = recomputeSmoothNormals(pos, indices);
+    return createMesh(pos, norm, uv, loc, indices);
+  }
+
+  // --- Dynamic Spine-Deformed 1-Piece Cat Torso Mesh ---
+  const TORSO_RINGS = 26;
+  const TORSO_SEGS = 24;
+  function createDynamicTorso() {
+    const verts = (TORSO_RINGS + 1) * (TORSO_SEGS + 1);
+    const pos = new Float32Array(verts * 3);
+    const norm = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+
+    let k = 0, uk = 0;
+    for (let j = 0; j <= TORSO_RINGS; j++) {
+      // Cosine spacing near caps for buttery-round rump & chest
+      const tLin = j / TORSO_RINGS;
+      const u = 0.5 - 0.5 * Math.cos(tLin * Math.PI);
+      for (let i = 0; i <= TORSO_SEGS; i++) {
+        const s = i / TORSO_SEGS;
+        const th = s * Math.PI * 2;
+        const c = Math.cos(th), sn = Math.sin(th);
+        loc[k] = c;
+        loc[k + 1] = sn;
+        loc[k + 2] = u * 2.0 - 1.0; // -1 tail -> +1 chest
+        uv[uk] = s; uv[uk + 1] = u;
+        k += 3; uk += 2;
+      }
+    }
+    for (let j = 0; j < TORSO_RINGS; j++) {
+      for (let i = 0; i < TORSO_SEGS; i++) {
+        const a = j * (TORSO_SEGS + 1) + i;
+        const b = a + (TORSO_SEGS + 1);
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const mesh = createMesh(pos, norm, uv, loc, indices, true);
+
+    function update(p0, p1, p2, breathe = 0) {
+      let ptr = 0;
+      const stride = TORSO_SEGS + 1;
+      for (let j = 0; j <= TORSO_RINGS; j++) {
+        const tLin = j / TORSO_RINGS;
+        const u = 0.5 - 0.5 * Math.cos(tLin * Math.PI);
+        const omt = 1 - u;
+        const cx = omt * omt * p0[0] + 2 * omt * u * p1[0] + u * u * p2[0];
+        const cy = omt * omt * p0[1] + 2 * omt * u * p1[1] + u * u * p2[1];
+        const cz = omt * omt * p0[2] + 2 * omt * u * p1[2] + u * u * p2[2];
+
+        const tx = 2 * omt * (p1[0] - p0[0]) + 2 * u * (p2[0] - p1[0]);
+        const ty = 2 * omt * (p1[1] - p0[1]) + 2 * u * (p2[1] - p1[1]);
+        const tz = 2 * omt * (p1[2] - p0[2]) + 2 * u * (p2[2] - p1[2]);
+        const T = v3Norm([tx, ty, tz]);
+        const R = v3Norm(v3Cross([0, 1, 0], T));
+        const U = v3Cross(T, R);
+
+        // Plush rounded feline stadium/pill silhouette (no pointy lemon ends!)
+        const capU = u < 0.18 ? Math.sin((u / 0.18) * Math.PI * 0.5)
+                   : u > 0.82 ? Math.sin(((1.0 - u) / 0.18) * Math.PI * 0.5)
+                   : 1.0;
+        const cap = Math.pow(Math.max(0.0, capU), 0.72);
+        const haunchChest = 1.0 + 0.08 * Math.exp(-Math.pow((u - 0.24) / 0.18, 2))
+                          + 0.07 * Math.exp(-Math.pow((u - 0.78) / 0.18, 2))
+                          - 0.04 * Math.exp(-Math.pow((u - 0.50) / 0.18, 2));
+        const rx = (0.166 + breathe * 0.004 * Math.sin(u * Math.PI)) * haunchChest * cap;
+        const ry = (0.162 + breathe * 0.004 * Math.sin(u * Math.PI)) * (1.0 + 0.04 * Math.sin(u * Math.PI)) * cap;
+        const bellyDrop = 0.026 * Math.pow(Math.sin(u * Math.PI), 1.15);
+
+        for (let i = 0; i <= TORSO_SEGS; i++) {
+          const th = (i / TORSO_SEGS) * Math.PI * 2;
+          const c = Math.cos(th), sn = Math.sin(th);
+          const lx = c * rx;
+          const ly = sn * ry - Math.max(0, -sn) * bellyDrop;
+          pos[ptr]     = cx + R[0] * lx + U[0] * ly;
+          pos[ptr + 1] = cy + R[1] * lx + U[1] * ly;
+          pos[ptr + 2] = cz + R[2] * lx + U[2] * ly;
+          ptr += 3;
+        }
+      }
+      // Compute smooth outward normals
+      const nrm = recomputeSmoothNormals(pos, indices);
+      // Seam weld i=0 and i=TORSO_SEGS
+      for (let j = 0; j <= TORSO_RINGS; j++) {
+        const a = (j * stride) * 3;
+        const b = (j * stride + TORSO_SEGS) * 3;
+        const nx = nrm[a] + nrm[b], ny = nrm[a + 1] + nrm[b + 1], nz = nrm[a + 2] + nrm[b + 2];
+        const l = Math.hypot(nx, ny, nz) || 1;
+        nrm[a] = nrm[b] = nx / l;
+        nrm[a + 1] = nrm[b + 1] = ny / l;
+        nrm[a + 2] = nrm[b + 2] = nz / l;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, nrm);
+    }
+    return { mesh, update };
+  }
+
+  // --- Dynamic Parallel-Transport Tube Builder (with smooth hemispherical end dome) ---
+  function createDynamicTube(ringCount, radialSegs) {
+    const capSteps = 3;
+    const totalRings = ringCount + capSteps;
+    const verts = (totalRings + 1) * (radialSegs + 1);
+    const pos = new Float32Array(verts * 3);
+    const norm = new Float32Array(verts * 3);
+    const uv = new Float32Array(verts * 2);
+    const loc = new Float32Array(verts * 3);
+    const idx = [];
+
+    for (let j = 0; j <= totalRings; j++) {
+      const v = Math.min(1.0, j / ringCount);
+      for (let i = 0; i <= radialSegs; i++) {
+        const u = i / radialSegs;
+        const k = (j * (radialSegs + 1) + i);
+        uv[k * 2] = u;
+        uv[k * 2 + 1] = v;
+      }
+    }
+    for (let j = 0; j < totalRings; j++) {
+      for (let i = 0; i < radialSegs; i++) {
+        const a = j * (radialSegs + 1) + i;
+        const b = a + (radialSegs + 1);
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    }
+    const indices = new Uint16Array(idx);
+    const mesh = createMesh(pos, norm, uv, loc, indices, true);
+
+    function update(points, radiusFn, refAxis = null) {
+      const n = points.length;
+      let prevT = v3Norm(v3Sub(points[1], points[0]));
+      let ref = refAxis || (Math.abs(prevT[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+      let N = v3Norm(v3Cross(ref, prevT));
+      let B = v3Cross(prevT, N);
+
+      let ptr = 0;
+      for (let j = 0; j < n; j++) {
+        const t = j / (n - 1);
+        let T;
+        if (j === 0) T = v3Norm(v3Sub(points[1], points[0]));
+        else if (j === n - 1) T = v3Norm(v3Sub(points[n - 1], points[n - 2]));
+        else T = v3Norm(v3Sub(points[j + 1], points[j - 1]));
+
+        const dot = clamp(v3Dot(prevT, T), -1, 1);
+        if (dot < 0.9999) {
+          const ax = v3Cross(prevT, T);
+          const axL = v3Len(ax);
+          if (axL > 1e-5) {
+            const q = qFromAxisAngle(v3Scale(ax, 1 / axL), Math.acos(dot));
+            N = v3Norm(qRotateVec(q, N));
+            B = v3Norm(v3Cross(T, N));
+          }
+        }
+        prevT = T;
+
+        const r = radiusFn(t);
+        const p = points[j];
+        for (let i = 0; i <= radialSegs; i++) {
+          const th = (i / radialSegs) * Math.PI * 2;
+          const c = Math.cos(th), s = Math.sin(th);
+          const nx = N[0] * c + B[0] * s;
+          const ny = N[1] * c + B[1] * s;
+          const nz = N[2] * c + B[2] * s;
+          pos[ptr]     = p[0] + nx * r;
+          pos[ptr + 1] = p[1] + ny * r;
+          pos[ptr + 2] = p[2] + nz * r;
+          norm[ptr]     = nx;
+          norm[ptr + 1] = ny;
+          norm[ptr + 2] = nz;
+          loc[ptr]     = c;
+          loc[ptr + 1] = s;
+          loc[ptr + 2] = t;
+          ptr += 3;
+        }
+      }
+
+      // Smooth 3-ring hemispherical dome cap at the tip
+      const tip = points[n - 1];
+      const tipR = radiusFn(1.0);
+      for (let cs = 1; cs <= capSteps; cs++) {
+        const ang = (cs / capSteps) * Math.PI * 0.5;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const cr = tipR * ca;
+        const cx = tip[0] + prevT[0] * tipR * sa;
+        const cy = tip[1] + prevT[1] * tipR * sa;
+        const cz = tip[2] + prevT[2] * tipR * sa;
+        for (let i = 0; i <= radialSegs; i++) {
+          const th = (i / radialSegs) * Math.PI * 2;
+          const c = Math.cos(th), s = Math.sin(th);
+          const rx = N[0] * c + B[0] * s;
+          const ry = N[1] * c + B[1] * s;
+          const rz = N[2] * c + B[2] * s;
+          pos[ptr]     = cx + rx * cr;
+          pos[ptr + 1] = cy + ry * cr;
+          pos[ptr + 2] = cz + rz * cr;
+          norm[ptr]     = rx * ca + prevT[0] * sa;
+          norm[ptr + 1] = ry * ca + prevT[1] * sa;
+          norm[ptr + 2] = rz * ca + prevT[2] * sa;
+          loc[ptr]     = c * ca;
+          loc[ptr + 1] = s * ca;
+          loc[ptr + 2] = 1.0;
+          ptr += 3;
+        }
+      }
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, pos);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, norm);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.localBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, loc);
+    }
+
+    return { mesh, update };
+  }
+
+  // Instantiate meshes
+  const meshes = {
+    floor: buildQuad(7.4, 7.4, 0, 1, 0),
+    wallBack: buildQuad(7.4, 4.4, 0, 0, 1),
+    wallFront: buildQuad(7.4, 4.4, 0, 0, -1),
+    wallLeft: buildQuad(7.4, 4.4, 1, 0, 0),
+    wallRight: buildQuad(7.4, 4.4, -1, 0, 0),
+    rug: buildCylinder(1.86, 1.88, 0.020, 64, 0.011),
+    sphere: buildSphere(24, 18),
+    head: buildCatHeadMesh(),
+    ear: buildCatEarMesh(),
+    paw: buildCatPawMesh(),
+    eyelid: buildEyelidMesh(),
+    collar: buildTorus(0.106, 0.017, 28, 12),
+    yarnBall: buildYarnBallMesh(),
+    yarnWrap: buildTorus(0.183, 0.012, 36, 10),
+    cushion: buildSphere(32, 20, (x, y, z) => {
+      const r = 1.0 + 0.04 * Math.cos(Math.atan2(z, x) * 6.0);
+      const topIndent = y > 0.1 ? -0.14 * Math.exp(-(x * x + z * z) * 2.6) : 0;
+      return [x * 0.56 * r, (y * 0.16 + topIndent * 0.32), z * 0.52 * r];
+    }),
+    pot: buildCylinder(0.24, 0.17, 0.38, 28, 0.02),
+    stoolTop: buildCylinder(0.42, 0.42, 0.045, 32, 0.014),
+    stoolLeg: buildCylinder(0.028, 0.022, 0.44, 14, 0.0),
+    leaf: buildLeafMesh(),
+    baseboardBack: buildQuad(7.4, 0.22, 0, 0, 1),
+    baseboardFront: buildQuad(7.4, 0.22, 0, 0, -1),
+    baseboardLeft: buildQuad(7.4, 0.22, 1, 0, 0),
+    baseboardRight: buildQuad(7.4, 0.22, -1, 0, 0)
+  };
+  const dynamicTorso = createDynamicTorso();
+  const dynamicNeck = createDynamicTube(6, 14);
+  const LEG_POINTS = 11;
+  const dynamicLegs = [
+    createDynamicTube(LEG_POINTS - 1, 12),
+    createDynamicTube(LEG_POINTS - 1, 12),
+    createDynamicTube(LEG_POINTS - 1, 12),
+    createDynamicTube(LEG_POINTS - 1, 12)
+  ];
+  const TAIL_POINTS = 14;
+  const dynamicTail = createDynamicTube(TAIL_POINTS - 1, 12);
+  const TRAIL_NODES = 30;
+  const dynamicTrail = createDynamicTube(TRAIL_NODES - 1, 8);
+
+  // =========================================================================
+  // 5. Dust Motes & Playful Pounce Puff Particles
+  // =========================================================================
+  const MAX_PARTICLES = 72;
+  const pPosData = new Float32Array(MAX_PARTICLES * 3);
+  const pSizeData = new Float32Array(MAX_PARTICLES);
+  const pAlphaData = new Float32Array(MAX_PARTICLES);
+
+  const pVAO = gl.createVertexArray();
+  gl.bindVertexArray(pVAO);
+  const pPosBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, pPosBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, pPosData, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+
+  const pSizeBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, pSizeBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, pSizeData, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0);
+
+  const pAlphaBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, pAlphaBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, pAlphaData, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(null);
+
+  const dustMotes = [];
+  for (let i = 0; i < 40; i++) {
+    dustMotes.push({
+      x: (Math.random() - 0.5) * 4.2,
+      y: 0.35 + Math.random() * 2.2,
+      z: (Math.random() - 0.5) * 4.2,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.25 + Math.random() * 0.35,
+      size: 0.015 + Math.random() * 0.018
+    });
+  }
+  const puffs = [];
+  function spawnPuff(x, y, z, count = 12, spread = 0.7) {
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + Math.random() * 0.5;
+      const spd = (0.35 + Math.random() * 0.65) * spread;
+      puffs.push({
+        x: x + Math.cos(ang) * 0.06,
+        y: Math.max(0.05, y + 0.04),
+        z: z + Math.sin(ang) * 0.06,
+        vx: Math.cos(ang) * spd,
+        vy: 0.28 + Math.random() * 0.45,
+        vz: Math.sin(ang) * spd,
+        life: 0,
+        maxLife: 0.45 + Math.random() * 0.35,
+        size: 0.045 + Math.random() * 0.035
+      });
+    }
+    if (puffs.length > 32) puffs.splice(0, puffs.length - 32);
+  }
+
+  // =========================================================================
+  // 6. Yarn Ball + Verlet Trailing Thread Physics
+  // =========================================================================
+  const YARN_COLORS = [
+    { name: '绯红毛线', hex: '#c8342e', rgb: [0.82, 0.20, 0.16] },
+    { name: '松青毛线', hex: '#237e7c', rgb: [0.15, 0.52, 0.50] },
+    { name: '姜黄毛线', hex: '#d4901e', rgb: [0.86, 0.58, 0.13] },
+    { name: '雾蓝毛线', hex: '#33629c', rgb: [0.22, 0.42, 0.66] },
+    { name: '鼠尾草绿', hex: '#4a7d4e', rgb: [0.31, 0.53, 0.33] }
+  ];
+  let yarnColorIdx = 0;
+
+  const ARENA_RADIUS = 2.68;
+  const YARN_RADIUS = 0.175;
+
+  const yarn = {
+    pos: [0.68, YARN_RADIUS + 0.022, 0.42],
+    vel: [-0.25, 0.0, 0.38],
+    angVel: [0, 0, 0],
+    quat: [0, 0, 0, 1],
+    grabbed: false,
+    grabTarget: [0.68, 0.5, 0.42]
+  };
+
+  function floorHeightAt(x, z) {
+    const r = Math.hypot(x, z);
+    return r < 1.87 ? 0.022 : 0.0;
+  }
+
+  // Verlet trailing yarn string attached to ball
+  const trailSegLen = 0.046;
+  const trailNodes = [];
+  for (let i = 0; i < TRAIL_NODES; i++) {
+    const t = i / (TRAIL_NODES - 1);
+    const px = yarn.pos[0] + 0.14 + t * 0.82;
+    const pz = yarn.pos[2] - 0.05 + Math.sin(t * 4.5) * 0.14;
+    trailNodes.push({
+      x: px, y: 0.028, z: pz,
+      ox: px, oy: 0.028, oz: pz
+    });
+  }
+
+  function updateYarnAndTrail(dt) {
+    const substeps = 2;
+    const sdt = dt / substeps;
+
+    for (let s = 0; s < substeps; s++) {
+      if (yarn.grabbed) {
+        // Spring-follow user drag target smoothly
+        const diff = v3Sub(yarn.grabTarget, yarn.pos);
+        yarn.vel = v3Lerp(yarn.vel, v3Scale(diff, 14.0), clamp(sdt * 18, 0, 1));
+        yarn.pos = v3Add(yarn.pos, v3Scale(yarn.vel, sdt));
+        // Gentle dangle spin
+        yarn.angVel = [yarn.vel[2] * 2.5, 0.4, -yarn.vel[0] * 2.5];
+      } else {
+        // Gravity
+        yarn.vel[1] -= 9.8 * sdt;
+        yarn.pos[0] += yarn.vel[0] * sdt;
+        yarn.pos[1] += yarn.vel[1] * sdt;
+        yarn.pos[2] += yarn.vel[2] * sdt;
+
+        const fh = floorHeightAt(yarn.pos[0], yarn.pos[2]);
+        const minY = fh + YARN_RADIUS;
+        if (yarn.pos[1] <= minY) {
+          if (yarn.vel[1] < -0.55) {
+            Sound.playThump(clamp(-yarn.vel[1] * 0.28, 0.12, 0.85));
+            spawnPuff(yarn.pos[0], fh, yarn.pos[2], 6, 0.45);
+          }
+          yarn.pos[1] = minY;
+          if (yarn.vel[1] < -0.25) {
+            yarn.vel[1] = -yarn.vel[1] * 0.42;
+          } else {
+            yarn.vel[1] = 0;
+          }
+          // Floor rolling friction (softer drag on woven rug, smoother on oak)
+          const onRug = fh > 0.005;
+          const drag = Math.exp(-(onRug ? 1.55 : 0.95) * sdt);
+          yarn.vel[0] *= drag;
+          yarn.vel[2] *= drag;
+
+          // Roll without slipping: omega = up x v / R
+          const wx = yarn.vel[2] / YARN_RADIUS;
+          const wz = -yarn.vel[0] / YARN_RADIUS;
+          yarn.angVel[0] = lerp(yarn.angVel[0], wx, clamp(sdt * 22, 0, 1));
+          yarn.angVel[1] *= Math.exp(-3.0 * sdt);
+          yarn.angVel[2] = lerp(yarn.angVel[2], wz, clamp(sdt * 22, 0, 1));
+        } else {
+          yarn.vel[0] *= Math.exp(-0.22 * sdt);
+          yarn.vel[2] *= Math.exp(-0.22 * sdt);
+        }
+
+        // Soft circular play-arena wall bounce + keep clear of back-left cushion & stool
+        const dist = Math.hypot(yarn.pos[0], yarn.pos[2]);
+        if (dist > ARENA_RADIUS) {
+          const nx = yarn.pos[0] / dist, nz = yarn.pos[2] / dist;
+          yarn.pos[0] = nx * ARENA_RADIUS;
+          yarn.pos[2] = nz * ARENA_RADIUS;
+          const vn = yarn.vel[0] * nx + yarn.vel[2] * nz;
+          if (vn > 0) {
+            yarn.vel[0] -= 1.65 * vn * nx;
+            yarn.vel[2] -= 1.65 * vn * nz;
+            if (vn > 0.5) Sound.playThump(clamp(vn * 0.22, 0.1, 0.5));
+          }
+        }
+      }
+
+      // Integrate quaternion rotation
+      const wLen = v3Len(yarn.angVel);
+      if (wLen > 1e-4) {
+        const dq = qFromAxisAngle(v3Scale(yarn.angVel, 1 / wLen), wLen * sdt);
+        yarn.quat = qNorm(qMul(dq, yarn.quat));
+      }
+
+      // Verlet trail physics
+      // Anchor point sits smoothly on trailing side of yarn ball
+      const vHoriz = Math.hypot(yarn.vel[0], yarn.vel[2]);
+      let anchorOff;
+      if (vHoriz > 0.12) {
+        anchorOff = [-yarn.vel[0] / vHoriz * (YARN_RADIUS * 0.85), -0.05, -yarn.vel[2] / vHoriz * (YARN_RADIUS * 0.85)];
+      } else {
+        const toNext = v3Norm([trailNodes[2].x - yarn.pos[0], -0.2, trailNodes[2].z - yarn.pos[2]]);
+        anchorOff = v3Scale(toNext, YARN_RADIUS * 0.88);
+      }
+      trailNodes[0].x = yarn.pos[0] + anchorOff[0];
+      trailNodes[0].y = Math.max(floorHeightAt(yarn.pos[0], yarn.pos[2]) + 0.02, yarn.pos[1] + anchorOff[1]);
+      trailNodes[0].z = yarn.pos[2] + anchorOff[2];
+      trailNodes[0].ox = trailNodes[0].x;
+      trailNodes[0].oy = trailNodes[0].y;
+      trailNodes[0].oz = trailNodes[0].z;
+
+      for (let i = 1; i < TRAIL_NODES; i++) {
+        const nd = trailNodes[i];
+        const vx = (nd.x - nd.ox) * 0.88;
+        const vy = (nd.y - nd.oy) * 0.88;
+        const vz = (nd.z - nd.oz) * 0.88;
+        nd.ox = nd.x; nd.oy = nd.y; nd.oz = nd.z;
+        nd.x += clamp(vx, -0.08, 0.08);
+        nd.y += clamp(vy, -0.08, 0.08) - 9.8 * sdt * sdt;
+        nd.z += clamp(vz, -0.08, 0.08);
+
+        // Floor & rug collision
+        const minTY = floorHeightAt(nd.x, nd.z) + 0.013;
+        if (nd.y < minTY) {
+          nd.y = minTY;
+          // Extra floor friction so trailing yarn curls nicely on the wood/rug
+          nd.ox = lerp(nd.ox, nd.x, 0.45);
+          nd.oz = lerp(nd.oz, nd.z, 0.45);
+        }
+        // Keep outside yarn ball sphere
+        const dx = nd.x - yarn.pos[0], dy = nd.y - yarn.pos[1], dz = nd.z - yarn.pos[2];
+        const dd = Math.hypot(dx, dy, dz);
+        const minR = YARN_RADIUS + 0.012;
+        if (dd < minR && dd > 1e-4) {
+          nd.x = yarn.pos[0] + (dx / dd) * minR;
+          nd.y = Math.max(minTY, yarn.pos[1] + (dy / dd) * minR);
+          nd.z = yarn.pos[2] + (dz / dd) * minR;
+        }
+      }
+
+      // Distance constraints (6 iterations)
+      for (let iter = 0; iter < 6; iter++) {
+        for (let i = 0; i < TRAIL_NODES - 1; i++) {
+          const a = trailNodes[i], b = trailNodes[i + 1];
+          const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+          const d = Math.hypot(dx, dy, dz) || 1e-5;
+          const diff = (d - trailSegLen) / d;
+          if (i === 0) {
+            b.x -= dx * diff;
+            b.y -= dy * diff;
+            b.z -= dz * diff;
+          } else {
+            a.x += dx * diff * 0.45;
+            a.y += dy * diff * 0.45;
+            a.z += dz * diff * 0.45;
+            b.x -= dx * diff * 0.55;
+            b.y -= dy * diff * 0.55;
+            b.z -= dz * diff * 0.55;
+          }
+          const minBY = floorHeightAt(b.x, b.z) + 0.013;
+          if (b.y < minBY) b.y = minBY;
+        }
+      }
+    }
+
+    // Update dynamic 3D tube mesh for yarn trail
+    const pts = trailNodes.map((n) => [n.x, n.y, n.z]);
+    dynamicTrail.update(pts, (t) => lerp(0.0135, 0.0095, t));
+  }
+
+  // =========================================================================
+  // 7. Orange Tabby Cat AI, Procedural Animation & Articulated Rig
+  // =========================================================================
+  const STATE_LABELS = {
+    CHASE: '追逐毛线球',
+    STALK: '压低伏击中',
+    POUNCE: '起跳扑球',
+    BAT: '挥爪拨球',
+    DANGLE: '抬头逗玩',
+    SIT: '端坐观望'
+  };
+  const stateLabelEl = document.getElementById('catStateLabel');
+
+  const cat = {
+    x: -0.62,
+    y: 0.016,
+    z: -0.25,
+    vx: 0,
+    vz: 0,
+    yaw: Math.atan2(0.68 - (-0.62), 0.42 - (-0.25)),
+    roll: 0,
+    pitch: 0,
+    state: 'CHASE',
+    stateTime: 0,
+    gaitPhase: 0,
+    speed: 0,
+    // Smooth blended pose channels
+    crouch: 0,      // 0 standing -> 1 low stalk crouch
+    sitAmt: 0,      // 0 standing -> 1 sitting upright
+    wiggleAmt: 0,   // 0..1 butt-wiggle intensity
+    wigglePhase: 0,
+    pounceProgress: 0,
+    pounceStart: [0, 0, 0],
+    pounceEnd: [0, 0, 0],
+    forcedPounce: false,
+    // Swatting / batting state
+    batSide: 1,     // +1 left paw, -1 right paw
+    batHitDone: false,
+    batCooldown: 0,
+    playStreak: 0,
+    // Head & facial animation
+    headYaw: 0,
+    headPitch: 0,
+    headRoll: 0,
+    earLeftPitch: 0,
+    earRightPitch: 0,
+    blinkTimer: 2.4,
+    blinkAmt: 0,
+    pupilDilation: 0.35,
+    // Tail spring physics state
+    tailAngX: 0,
+    tailAngZ: 0,
+    tailVelX: 0,
+    tailVelZ: 0,
+    tailPhase: 0,
+    // Subtle breathing
+    breathePhase: 0
+  };
+
+  function setCatState(next) {
+    if (cat.state !== next) {
+      cat.state = next;
+      cat.stateTime = 0;
+      stateLabelEl.textContent = STATE_LABELS[next] || next;
+    }
+  }
+
+  function triggerImmediatePounce() {
+    const dx = yarn.pos[0] - cat.x;
+    const dz = yarn.pos[2] - cat.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.78) {
+      // Gently roll the yarn outward into sweet-spot pounce distance (~1.3m)
+      const ang = Math.atan2(dz, dx) + (Math.random() - 0.5) * 0.65;
+      yarn.vel[0] = Math.cos(ang) * 1.35;
+      yarn.vel[1] = 0.75;
+      yarn.vel[2] = Math.sin(ang) * 1.35;
+      Sound.playThump(0.28);
+    }
+    cat.forcedPounce = true;
+    cat.state = ''; // force fresh STALK timer
+    setCatState('STALK');
+    Sound.playChirp();
+  }
+
+  function updateCatAI(dt) {
+    cat.stateTime += dt;
+    cat.breathePhase += dt * 2.2;
+    cat.batCooldown = Math.max(0, cat.batCooldown - dt);
+
+    const dx = yarn.pos[0] - cat.x;
+    const dz = yarn.pos[2] - cat.z;
+    const dist = Math.hypot(dx, dz);
+    const angleToYarn = Math.atan2(dx, dz);
+    const yarnSpeed = Math.hypot(yarn.vel[0], yarn.vel[2]);
+    const yarnElevated = yarn.grabbed || yarn.pos[1] > YARN_RADIUS + 0.22;
+
+    // If user is dangling the yarn ball in the air, enter eager DANGLE mode!
+    if (yarn.grabbed && cat.state !== 'POUNCE') {
+      setCatState('DANGLE');
+    }
+
+    let targetSpeed = 0;
+    let desiredYaw = angleToYarn;
+    let targetCrouch = 0;
+    let targetSit = 0;
+    let targetWiggle = 0;
+    let targetPupil = 0.35;
+    let jumpY = 0;
+    let jumpPitch = 0;
+
+    if (cat.state === 'DANGLE') {
+      targetPupil = 0.82;
+      if (!yarn.grabbed) {
+        setCatState(dist > 0.75 ? 'CHASE' : 'BAT');
+      } else {
+        if (dist > 0.65) {
+          targetSpeed = clamp((dist - 0.45) * 2.1, 0.4, 2.0);
+        } else {
+          targetSpeed = 0;
+          // Playful upward reach if dangled within paw reach
+          if (yarn.pos[1] < 0.92 && cat.batCooldown <= 0 && cat.stateTime > 0.45) {
+            cat.batSide = Math.random() < 0.5 ? 1 : -1;
+            cat.batHitDone = false;
+            setCatState('BAT');
+          }
+        }
+      }
+    } else if (cat.state === 'CHASE') {
+      targetPupil = 0.62;
+      if (dist < 0.66 && !yarnElevated) {
+        cat.batSide = wrapAngle(angleToYarn - cat.yaw) >= 0 ? 1 : -1;
+        cat.batHitDone = false;
+        setCatState('BAT');
+      } else if (dist > 1.05 && dist < 2.25 && yarnSpeed < 0.55 && cat.stateTime > 0.55 && Math.random() < dt * 0.95) {
+        setCatState('STALK');
+      } else {
+        // Trot or bounding gallop depending on distance
+        const fast = dist > 1.35 || yarnSpeed > 0.9;
+        targetSpeed = fast ? clamp(dist * 1.45, 1.45, 2.55) : clamp(dist * 1.3, 0.55, 1.35);
+      }
+    } else if (cat.state === 'STALK') {
+      targetCrouch = 1.0;
+      targetPupil = 0.92;
+      targetSpeed = dist > 2.35 ? 0.42 : 0.0;
+      // Classic pre-pounce butt wiggle in second half of stalk
+      if (cat.stateTime > 0.28) {
+        targetWiggle = smoothstep(0.28, 0.48, cat.stateTime);
+        cat.wigglePhase += dt * 21.0;
+      }
+      if (!cat.forcedPounce && yarnSpeed > 1.65 && dist > 1.6) {
+        setCatState('CHASE');
+      } else if (cat.stateTime > (cat.forcedPounce ? 0.92 : 1.15)) {
+        cat.forcedPounce = false;
+        // Launch pounce!
+        cat.pounceStart = [cat.x, floorHeightAt(cat.x, cat.z), cat.z];
+        const landDist = Math.max(0.25, Math.min(dist - 0.36, 1.55));
+        const dirX = dist > 1e-4 ? dx / dist : Math.sin(cat.yaw);
+        const dirZ = dist > 1e-4 ? dz / dist : Math.cos(cat.yaw);
+        let lx = cat.x + dirX * landDist;
+        let lz = cat.z + dirZ * landDist;
+        const lr = Math.hypot(lx, lz);
+        if (lr > ARENA_RADIUS - 0.25) {
+          lx *= (ARENA_RADIUS - 0.25) / lr;
+          lz *= (ARENA_RADIUS - 0.25) / lr;
+        }
+        cat.pounceEnd = [lx, floorHeightAt(lx, lz), lz];
+        cat.pounceProgress = 0;
+        cat.batHitDone = false;
+        Sound.playChirp();
+        Sound.playBell(0.75);
+        setCatState('POUNCE');
+      }
+    } else if (cat.state === 'POUNCE') {
+      targetPupil = 0.95;
+      const dur = 0.46;
+      cat.pounceProgress = clamp(cat.stateTime / dur, 0, 1);
+      const t = cat.pounceProgress;
+      cat.x = lerp(cat.pounceStart[0], cat.pounceEnd[0], t);
+      cat.z = lerp(cat.pounceStart[2], cat.pounceEnd[2], t);
+      const baseH = lerp(cat.pounceStart[1], cat.pounceEnd[1], t);
+      jumpY = Math.sin(t * Math.PI) * 0.44;
+      cat.y = baseH + jumpY;
+      jumpPitch = (0.5 - t) * -0.58; // nose pitches up on takeoff, down on landing
+      targetCrouch = t > 0.78 ? 0.55 : 0.15;
+
+      // On landing near yarn ball, bat it playfully!
+      if (t >= 0.85 && !cat.batHitDone) {
+        cat.batHitDone = true;
+        spawnPuff(cat.x, floorHeightAt(cat.x, cat.z), cat.z, 10, 0.75);
+        Sound.playThump(0.5);
+        Sound.playBell(0.8);
+        const curDist = Math.hypot(yarn.pos[0] - cat.x, yarn.pos[2] - cat.z);
+        if (curDist < 0.88 && !yarn.grabbed) {
+          const kickAng = cat.yaw + (Math.random() - 0.5) * 1.1;
+          const force = 2.0 + Math.random() * 1.1;
+          yarn.vel[0] = Math.sin(kickAng) * force;
+          yarn.vel[1] = 0.95 + Math.random() * 0.5;
+          yarn.vel[2] = Math.cos(kickAng) * force;
+          cat.playStreak++;
+        }
+      }
+      if (t >= 1.0) {
+        cat.batCooldown = 0.35;
+        setCatState('CHASE');
+      }
+    } else if (cat.state === 'BAT') {
+      targetPupil = 0.75;
+      targetCrouch = 0.25;
+      // Swat strike occurs around stateTime = 0.28
+      if (cat.stateTime >= 0.27 && !cat.batHitDone) {
+        cat.batHitDone = true;
+        if (!yarn.grabbed && dist < 0.95) {
+          // Swat the yarn ball across with lively side-sweep + spin!
+          const sweep = cat.yaw - cat.batSide * (0.45 + Math.random() * 0.55);
+          const power = 1.65 + Math.random() * 1.45;
+          yarn.vel[0] += Math.sin(sweep) * power;
+          yarn.vel[1] = Math.max(yarn.vel[1], 0.42 + Math.random() * 0.55);
+          yarn.vel[2] += Math.cos(sweep) * power;
+          yarn.angVel[1] += cat.batSide * 6.5;
+          Sound.playSwat();
+          spawnPuff(yarn.pos[0], floorHeightAt(yarn.pos[0], yarn.pos[2]), yarn.pos[2], 7, 0.5);
+          cat.playStreak++;
+        } else if (yarn.grabbed) {
+          Sound.playBell(0.6);
+        }
+      }
+      if (cat.stateTime > 0.62) {
+        cat.batCooldown = 0.25;
+        if (yarn.grabbed) {
+          setCatState('DANGLE');
+        } else if (cat.playStreak >= 5 && yarnSpeed < 0.45) {
+          cat.playStreak = 0;
+          setCatState('SIT');
+        } else {
+          setCatState('CHASE');
+        }
+      }
+    } else if (cat.state === 'SIT') {
+      targetSit = 1.0;
+      targetPupil = 0.26;
+      // Stay sitting calmly for a few seconds unless ball moves fast or user interacts
+      if (yarnSpeed > 0.55 || dist > 1.75) {
+        setCatState('CHASE');
+      } else if (cat.stateTime > 4.2) {
+        setCatState(dist < 0.78 ? 'BAT' : 'STALK');
+      }
+    }
+
+    // Steering & locomotion (when not airborne in POUNCE)
+    if (cat.state !== 'POUNCE') {
+      const yawDiff = wrapAngle(desiredYaw - cat.yaw);
+      const turnRate = cat.state === 'STALK' ? 6.5 : cat.state === 'SIT' ? 2.8 : 7.8;
+      const yawStep = clamp(yawDiff, -turnRate * dt, turnRate * dt);
+      cat.yaw = wrapAngle(cat.yaw + yawStep);
+
+      // Lean body gently into turns while running
+      const targetRoll = clamp(-yawDiff * clamp(cat.speed * 0.35, 0, 0.65), -0.22, 0.22);
+      cat.roll = lerp(cat.roll, targetRoll, clamp(dt * 8, 0, 1));
+
+      // Move forward along yaw when aligned
+      const align = clamp(Math.cos(yawDiff), 0.15, 1.0);
+      const desiredVx = Math.sin(cat.yaw) * targetSpeed * align;
+      const desiredVz = Math.cos(cat.yaw) * targetSpeed * align;
+      cat.vx = lerp(cat.vx, desiredVx, clamp(dt * 8.5, 0, 1));
+      cat.vz = lerp(cat.vz, desiredVz, clamp(dt * 8.5, 0, 1));
+      cat.x += cat.vx * dt;
+      cat.z += cat.vz * dt;
+
+      // Keep cat smoothly inside arena
+      const cr = Math.hypot(cat.x, cat.z);
+      if (cr > ARENA_RADIUS - 0.15) {
+        cat.x *= (ARENA_RADIUS - 0.15) / cr;
+        cat.z *= (ARENA_RADIUS - 0.15) / cr;
+      }
+
+      // Soft body-vs-yarn separation so cat never walks straight through the yarn ball
+      if (!yarn.grabbed) {
+        const ndx = yarn.pos[0] - cat.x, ndz = yarn.pos[2] - cat.z;
+        const nd = Math.hypot(ndx, ndz);
+        const minSep = 0.44;
+        if (nd < minSep && nd > 1e-4 && yarn.pos[1] < 0.45) {
+          const push = (minSep - nd);
+          yarn.pos[0] += (ndx / nd) * push * 0.85;
+          yarn.pos[2] += (ndz / nd) * push * 0.85;
+          yarn.vel[0] += (ndx / nd) * push * 4.5;
+          yarn.vel[2] += (ndz / nd) * push * 4.5;
+        }
+      }
+
+      cat.y = lerp(cat.y, floorHeightAt(cat.x, cat.z), clamp(dt * 18, 0, 1));
+      cat.speed = Math.hypot(cat.vx, cat.vz);
+      cat.pitch = lerp(cat.pitch, 0, clamp(dt * 10, 0, 1));
+    } else {
+      cat.speed = 2.0;
+      cat.roll = lerp(cat.roll, 0, clamp(dt * 10, 0, 1));
+      cat.pitch = lerp(cat.pitch, jumpPitch, clamp(dt * 14, 0, 1));
+    }
+
+    // Advance gait phase smoothly with speed
+    if (cat.speed > 0.05 && cat.state !== 'POUNCE') {
+      const freq = cat.speed > 1.35 ? 11.5 : 8.2;
+      cat.gaitPhase += dt * freq * clamp(cat.speed * 0.72, 0.45, 1.35);
+    }
+
+    // Smoothly blend posture channels
+    cat.crouch = lerp(cat.crouch, targetCrouch, clamp(dt * 7.5, 0, 1));
+    cat.sitAmt = lerp(cat.sitAmt, targetSit, clamp(dt * 5.2, 0, 1));
+    cat.wiggleAmt = lerp(cat.wiggleAmt, targetWiggle, clamp(dt * 9.0, 0, 1));
+    cat.pupilDilation = lerp(cat.pupilDilation, targetPupil, clamp(dt * 6.5, 0, 1));
+
+    // Head tracking toward yarn ball (with cute curious tilt!)
+    const relYaw = clamp(wrapAngle(angleToYarn - cat.yaw), -1.05, 1.05);
+    const headBaseY = cat.y + lerp(0.56, 0.34, cat.crouch) + cat.sitAmt * 0.08;
+    const relPitch = clamp(Math.atan2(yarn.pos[1] - headBaseY, Math.max(dist, 0.35)), -0.68, 0.78);
+    const curiousTilt = (cat.state === 'BAT' ? cat.batSide * 0.22 : cat.state === 'SIT' ? Math.sin(cat.stateTime * 1.1) * 0.14 : relYaw * -0.18);
+    cat.headYaw = lerp(cat.headYaw, relYaw, clamp(dt * 9.5, 0, 1));
+    cat.headPitch = lerp(cat.headPitch, relPitch, clamp(dt * 9.5, 0, 1));
+    cat.headRoll = lerp(cat.headRoll, curiousTilt, clamp(dt * 6.0, 0, 1));
+
+    // Expressive ear swivels (perked forward normally, slight playful airplane ears on pounce)
+    const earTarget = cat.state === 'POUNCE' ? -0.30 : cat.state === 'STALK' ? 0.16 : 0.05;
+    cat.earLeftPitch = lerp(cat.earLeftPitch, earTarget + Math.sin(cat.breathePhase * 1.9) * 0.04, clamp(dt * 8, 0, 1));
+    cat.earRightPitch = lerp(cat.earRightPitch, earTarget + Math.cos(cat.breathePhase * 1.6) * 0.04, clamp(dt * 8, 0, 1));
+
+    // Natural blinking + cozy half-squint when sitting
+    cat.blinkTimer -= dt;
+    if (cat.blinkTimer <= 0) {
+      cat.blinkTimer = 2.6 + Math.random() * 3.2;
+    }
+    const inBlink = cat.blinkTimer < 0.16 ? Math.sin((cat.blinkTimer / 0.16) * Math.PI) : 0;
+    const sitSquint = cat.sitAmt * 0.22;
+    cat.blinkAmt = clamp(Math.max(inBlink, sitSquint), 0, 1);
+
+    // Expressive tail wave phase
+    const tailFreq = cat.state === 'STALK' ? 5.2 : cat.state === 'POUNCE' ? 11.0 : cat.state === 'BAT' ? 7.0 : 2.6;
+    cat.tailPhase += dt * tailFreq;
+  }
+
+  // =========================================================================
+  // 8. Build Cat Pose & Render Helpers
+  // =========================================================================
+  const drawQueue = [];
+  function pushDraw(mesh, model, matId, partId, color, params = [0, 0, 0, 0], castShadow = true) {
+    drawQueue.push({ mesh, model, matId, partId, color, params, castShadow });
+  }
+
+  function buildCatDrawList(time) {
+    const breathe = Math.sin(cat.breathePhase);
+    const isGallop = cat.speed > 1.35;
+    const moveBlend = smoothstep(0.06, 0.35, cat.speed) * (1.0 - cat.sitAmt);
+    const gallopBlend = smoothstep(1.15, 1.65, cat.speed) * (1.0 - cat.sitAmt);
+
+    // Spine anchor points in CAT-LOCAL space (+Z forward, +Y up, +X left)
+    const bounce = Math.sin(cat.gaitPhase * (isGallop ? 1.0 : 2.0)) * 0.022 * moveBlend;
+    const gallopFlex = Math.sin(cat.gaitPhase) * 0.045 * gallopBlend;
+
+    const crouchDropChest = cat.crouch * 0.18;
+    const crouchDropRump = cat.crouch * 0.09;
+    const wiggleX = Math.sin(cat.wigglePhase) * 0.048 * cat.wiggleAmt;
+
+    // Standing neutral: rump (0, 0.42, -0.31), mid (0, 0.42, 0), chest (0, 0.44, +0.30)
+    const pRump = [
+      wiggleX,
+      lerp(0.42 - crouchDropRump + bounce - gallopFlex, 0.19, cat.sitAmt),
+      lerp(-0.31, -0.22, cat.sitAmt)
+    ];
+    const pMid = [
+      wiggleX * 0.45,
+      lerp(0.41 - (crouchDropChest + crouchDropRump) * 0.55 + bounce * 0.7 + gallopFlex * 0.5, 0.34, cat.sitAmt),
+      lerp(0.0, -0.02, cat.sitAmt)
+    ];
+    const pChest = [
+      0,
+      lerp(0.44 - crouchDropChest + bounce + gallopFlex, 0.50, cat.sitAmt),
+      lerp(0.30, 0.14, cat.sitAmt)
+    ];
+
+    // Update live spine-skinned 1-piece torso mesh
+    dynamicTorso.update(pRump, pMid, pChest, breathe);
+
+    // Cat root transform in world space
+    const rootM = m4Mul(
+      m4Mul(m4Translate(cat.x, cat.y, cat.z), m4RotY(cat.yaw)),
+      m4Mul(m4RotX(cat.pitch), m4RotZ(cat.roll))
+    );
+
+    // 1) Torso
+    pushDraw(dynamicTorso.mesh, rootM, 2, 1, [1, 1, 1]);
+
+    // 2) Seamless Plush Furry Neck, Snug Collar & Tiny Brass Bell
+    const headPos = [
+      0,
+      pChest[1] + lerp(0.145, 0.168, cat.sitAmt) - cat.crouch * 0.045,
+      pChest[2] + lerp(0.068, 0.052, cat.sitAmt) + cat.crouch * 0.032
+    ];
+    const neckStart = [0, pChest[1] - 0.015, pChest[2] - 0.095];
+    const neckMid = [0, lerp(pChest[1] + 0.06, headPos[1] - 0.04, 0.48), lerp(pChest[2] - 0.01, headPos[2] - 0.03, 0.52)];
+    const neckEnd = [headPos[0], headPos[1] - 0.015, headPos[2] - 0.035];
+    const neckPts = [];
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6, omt = 1 - t;
+      neckPts.push([
+        omt * omt * neckStart[0] + 2 * omt * t * neckMid[0] + t * t * neckEnd[0],
+        omt * omt * neckStart[1] + 2 * omt * t * neckMid[1] + t * t * neckEnd[1],
+        omt * omt * neckStart[2] + 2 * omt * t * neckMid[2] + t * t * neckEnd[2]
+      ]);
+    }
+    dynamicNeck.update(neckPts, (t) => lerp(0.132, 0.098, t), [0, 0, -1]);
+    pushDraw(dynamicNeck.mesh, rootM, 2, 1, [1, 1, 1]);
+
+    // Snugly fitted woven collar around the solid furry neck
+    const collarPos = neckPts[3];
+    const neckDir = v3Norm(v3Sub(neckPts[4], neckPts[2]));
+    const collarTilt = Math.atan2(neckDir[2], neckDir[1]);
+    const collarM = m4Mul(
+      rootM,
+      m4Mul(m4Translate(collarPos[0], collarPos[1], collarPos[2]), m4RotX(collarTilt))
+    );
+    pushDraw(meshes.collar, collarM, 3, 11, [0.18, 0.52, 0.44]);
+
+    // Little swinging brass bell resting cleanly under the front of the collar
+    const bellSwing = Math.sin(time * 9.5) * 0.014 * moveBlend + Math.sin(cat.wigglePhase) * 0.009 * cat.wiggleAmt;
+    const bellLocal = m4TransformPoint(m4RotX(collarTilt), [bellSwing, -0.022, 0.116]);
+    const bellPos = v3Add(collarPos, bellLocal);
+    const bellM = m4Mul(rootM, m4Mul(m4Translate(bellPos[0], bellPos[1], bellPos[2]), m4Scale(0.024, 0.024, 0.024)));
+    pushDraw(meshes.sphere, bellM, 3, 12, [0.95, 0.78, 0.32]);
+
+    // 3) Head Hierarchy (Cranium, Ears, Eyes, Eyelids, Nose, Mouth, Whiskers)
+    const headM = m4Mul(
+      rootM,
+      m4Mul(
+        m4Translate(headPos[0], headPos[1], headPos[2]),
+        m4Mul(m4RotY(cat.headYaw), m4Mul(m4RotX(-cat.headPitch), m4RotZ(cat.headRoll)))
+      )
+    );
+    pushDraw(meshes.head, headM, 2, 2, [1, 1, 1]);
+
+    // Ears (Left +X, Right -X)
+    for (const side of [1, -1]) {
+      const earPitch = side > 0 ? cat.earLeftPitch : cat.earRightPitch;
+      const earM = m4Mul(
+        headM,
+        m4Mul(
+          m4Translate(side * 0.082, 0.094, -0.008),
+          m4Mul(
+            m4RotY(side * 0.24),
+            m4Mul(m4RotZ(side * (-0.32 + earPitch * 0.42)), m4RotX(0.14 + earPitch))
+          )
+        )
+      );
+      pushDraw(meshes.ear, earM, 2, 3, [1, 1, 1]);
+    }
+
+    // Glossy Wide-Awake Amber Eyes snugly seated in eye sockets + Natural Blinking Eyelids
+    for (const side of [1, -1]) {
+      const eyeBase = m4Mul(
+        headM,
+        m4Mul(
+          m4Translate(side * 0.064, 0.020, 0.121),
+          m4Mul(m4RotY(side * 0.25), m4RotX(-0.04))
+        )
+      );
+      const eyeM = m4Mul(eyeBase, m4Scale(0.038, 0.037, 0.025));
+      pushDraw(meshes.sphere, eyeM, 3, 8, [1, 1, 1], [cat.pupilDilation, cat.blinkAmt, 0, 0], false);
+
+      // Eyelid hugs the top brow rim cleanly and closes during natural blinks / cozy sit squint
+      const lidAngle = lerp(-0.56, 1.05, cat.blinkAmt);
+      const lidM = m4Mul(eyeBase, m4Mul(m4Scale(0.95, 0.95, 0.80), m4RotX(lidAngle)));
+      pushDraw(meshes.eyelid, lidM, 2, 2, [1, 1, 1], [0, 0, 0, 0], false);
+    }
+
+    // Cute Pink Nose
+    const noseM = m4Mul(headM, m4Mul(m4Translate(0, -0.024, 0.194), m4Scale(0.020, 0.014, 0.015)));
+    pushDraw(meshes.sphere, noseM, 3, 9, [0.9, 0.5, 0.48], [0, 0, 0, 0], false);
+
+    // Subtle dark cat mouth 'w' strokes below nose
+    for (const side of [1, -1]) {
+      const mouthM = m4Mul(
+        headM,
+        m4Mul(
+          m4Translate(side * 0.014, -0.044, 0.184),
+          m4Mul(m4RotZ(side * 0.48), m4Scale(0.016, 0.0045, 0.005))
+        )
+      );
+      pushDraw(meshes.sphere, mouthM, 3, 10, [0.30, 0.17, 0.12], [0, 0, 0, 0], false);
+    }
+
+    // Fine Pale Whiskers (3 per cheek)
+    for (const side of [1, -1]) {
+      for (let w = 0; w < 3; w++) {
+        const wy = -0.024 - w * 0.011;
+        const wz = 0.168 - w * 0.006;
+        const splayZ = (w - 1) * -0.14;
+        const splayY = -0.08 - w * 0.05;
+        const pA = [side * 0.056, wy, wz];
+        const pB = [side * 0.185, wy + splayY * 0.13, wz + splayZ * 0.18 - 0.025];
+        const wM = m4Mul(headM, m4SegmentMatrix(pA, pB, 0.0024, 0.0024, [0, 1, 0]));
+        pushDraw(meshes.sphere, wM, 3, 10, [0.96, 0.93, 0.87], [0, 0, 0, 0], false);
+      }
+    }
+
+    // 4) 4 Seamless 1-Piece Continuous Organic Skinned Legs with Smooth Cubic-Bezier IK
+    const L1_F = 0.215, L2_F = 0.205;
+    const L1_B = 0.225, L2_B = 0.215;
+
+    function addLeg(legIdx, rootPt, footPt, l1, l2, pole, isFront, pawPitch = 0) {
+      const { joint, end } = solve2BoneIK(rootPt, footPt, l1, l2, pole);
+      // Anchor deeply & smoothly inside the torso so shoulder/hip NEVER spikes outside silhouette
+      const c0 = [rootPt[0] * 0.45, rootPt[1] - 0.005, rootPt[2]];
+      const ankle = [end[0], Math.max(0.024, end[1] - 0.006), end[2] + 0.010];
+      const c1 = v3Lerp(rootPt, joint, 0.56);
+      const c2 = v3Lerp(joint, ankle, 0.30);
+
+      // Single C2-smooth cubic Bezier from buried torso core -> shoulder/hip -> elbow/knee -> ankle
+      const pts = [];
+      const n = LEG_POINTS;
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1);
+        const om = 1 - t;
+        const b0 = om * om * om;
+        const b1 = 3 * om * om * t;
+        const b2 = 3 * om * t * t;
+        const b3 = t * t * t;
+        pts.push([
+          b0 * c0[0] + b1 * c1[0] + b2 * c2[0] + b3 * ankle[0],
+          b0 * c0[1] + b1 * c1[1] + b2 * c2[1] + b3 * ankle[1],
+          b0 * c0[2] + b1 * c1[2] + b2 * c2[2] + b3 * ankle[2]
+        ]);
+      }
+
+      dynamicLegs[legIdx].update(pts, (t) => {
+        if (isFront) {
+          return lerp(0.068, 0.036, Math.pow(t, 0.68));
+        } else {
+          const haunch = 0.018 * Math.exp(-Math.pow((t - 0.24) / 0.20, 2));
+          return lerp(0.074, 0.036, Math.pow(t, 0.72)) + haunch;
+        }
+      });
+      pushDraw(dynamicLegs[legIdx].mesh, rootM, 2, 5, [1, 1, 1]);
+
+      // Cute plush rounded white paw overlapping ankle cleanly
+      const pawCenter = [ankle[0], Math.max(0.022, ankle[1] - 0.005), ankle[2] + 0.024];
+      const pawM = m4Mul(rootM, m4Mul(m4Translate(pawCenter[0], pawCenter[1], pawCenter[2]), m4RotX(pawPitch)));
+      pushDraw(meshes.paw, pawM, 2, 6, [1, 1, 1]);
+    }
+
+    // Compute dynamic foot targets in cat-local space
+    const strideF = lerp(0.14, 0.24, gallopBlend) * moveBlend;
+    const strideB = lerp(0.15, 0.26, gallopBlend) * moveBlend;
+    const liftH = lerp(0.075, 0.13, gallopBlend) * moveBlend;
+
+    // Phase offsets: trot = diagonal (FL/BR=0, FR/BL=PI), gallop = paired (FL=0, FR=0.45, BL=PI, BR=PI+0.45)
+    const phFL = cat.gaitPhase;
+    const phFR = cat.gaitPhase + lerp(Math.PI, 0.45, gallopBlend);
+    const phBL = cat.gaitPhase + lerp(Math.PI, Math.PI, gallopBlend);
+    const phBR = cat.gaitPhase + lerp(0.0, Math.PI + 0.45, gallopBlend);
+
+    function gaitFoot(baseX, baseZ, ph, stride) {
+      const zOff = Math.cos(ph) * stride;
+      const yLift = Math.max(0, Math.sin(ph)) * liftH;
+      return [baseX, 0.036 + yLift, baseZ + zOff];
+    }
+
+    // Front Legs (Left +X, Right -X) — tucked squarely inside broad chest
+    const shFL = [ 0.098, pChest[1] - 0.035, pChest[2] - 0.11];
+    const shFR = [-0.098, pChest[1] - 0.035, pChest[2] - 0.11];
+
+    let footFL = gaitFoot( 0.095, lerp(0.24, 0.17, cat.sitAmt) + cat.crouch * 0.06, phFL, strideF);
+    let footFR = gaitFoot(-0.095, lerp(0.24, 0.17, cat.sitAmt) + cat.crouch * 0.06, phFR, strideF);
+    let pawPitchFL = 0, pawPitchFR = 0;
+
+    // During POUNCE, front paws stretch eagerly forward in mid-air!
+    if (cat.state === 'POUNCE') {
+      const air = Math.sin(cat.pounceProgress * Math.PI);
+      footFL = [ 0.105, lerp(0.04, 0.22, air), lerp(0.32, 0.56, air)];
+      footFR = [-0.105, lerp(0.04, 0.22, air), lerp(0.32, 0.56, air)];
+      pawPitchFL = pawPitchFR = -0.65 * air;
+    }
+
+    // During BAT, lift and swat the active front paw right toward the yarn ball!
+    if (cat.state === 'BAT') {
+      const bt = clamp(cat.stateTime / 0.62, 0, 1);
+      // Convert yarn ball position into cat-local coords for accurate swat targeting
+      const invRoot = m4Invert(rootM);
+      const localYarn = m4TransformPoint(invRoot, yarn.pos);
+      const targetX = clamp(localYarn[0], -0.26, 0.26);
+      const targetY = clamp(localYarn[1], 0.10, 0.58);
+      const targetZ = clamp(localYarn[2], 0.28, 0.54);
+
+      let swatPos;
+      let swatPitch = 0;
+      if (bt < 0.30) {
+        // Cock paw up & back
+        const k = smoothstep(0, 0.30, bt);
+        swatPos = v3Lerp([cat.batSide * 0.095, 0.04, 0.24], [cat.batSide * 0.16, 0.32, 0.30], k);
+        swatPitch = -0.55 * k;
+      } else if (bt < 0.54) {
+        // Crisp forward/inward swat strike!
+        const k = smoothstep(0.30, 0.54, bt);
+        swatPos = v3Lerp(
+          [cat.batSide * 0.16, 0.32, 0.30],
+          [targetX - cat.batSide * 0.08, targetY, targetZ],
+          k
+        );
+        swatPitch = lerp(-0.55, 0.45, k);
+      } else {
+        // Smooth landing back onto floor
+        const k = smoothstep(0.54, 1.0, bt);
+        swatPos = v3Lerp(
+          [targetX - cat.batSide * 0.08, targetY, targetZ],
+          [cat.batSide * 0.095, 0.04, 0.24],
+          k
+        );
+        swatPitch = lerp(0.45, 0.0, k);
+      }
+      if (cat.batSide > 0) { footFL = swatPos; pawPitchFL = swatPitch; }
+      else { footFR = swatPos; pawPitchFR = swatPitch; }
+    }
+
+    addLeg(0, shFL, footFL, L1_F, L2_F, [ 0.15 * cat.crouch, 0.05, -1.0], true, pawPitchFL);
+    addLeg(1, shFR, footFR, L1_F, L2_F, [-0.15 * cat.crouch, 0.05, -1.0], true, pawPitchFR);
+
+    // Back Legs (Left +X, Right -X) — tucked squarely inside plump haunches
+    const hipBL = [ 0.102 + wiggleX * 0.7, pRump[1] - 0.035, pRump[2] + 0.14];
+    const hipBR = [-0.102 + wiggleX * 0.7, pRump[1] - 0.035, pRump[2] + 0.14];
+    let footBL = gaitFoot( 0.105, lerp(-0.27, -0.11, cat.sitAmt) - cat.crouch * 0.04, phBL, strideB);
+    let footBR = gaitFoot(-0.105, lerp(-0.27, -0.11, cat.sitAmt) - cat.crouch * 0.04, phBR, strideB);
+    let pawPitchBL = 0, pawPitchBR = 0;
+
+    // Butt-wiggle subtle alternating hind-foot pad steps!
+    if (cat.wiggleAmt > 0.1) {
+      footBL[1] += Math.max(0, Math.sin(cat.wigglePhase)) * 0.026 * cat.wiggleAmt;
+      footBR[1] += Math.max(0, -Math.sin(cat.wigglePhase)) * 0.026 * cat.wiggleAmt;
+    }
+    // During POUNCE, hind legs trail sleekly backward mid-leap
+    if (cat.state === 'POUNCE') {
+      const air = Math.sin(cat.pounceProgress * Math.PI);
+      footBL = [ 0.105, lerp(0.04, 0.12, air), lerp(-0.28, -0.58, air)];
+      footBR = [-0.105, lerp(0.04, 0.12, air), lerp(-0.28, -0.58, air)];
+      pawPitchBL = pawPitchBR = 0.75 * air;
+    }
+
+    addLeg(2, hipBL, footBL, L1_B, L2_B, [ 0.22 * cat.crouch, 0.05, 1.0], false, pawPitchBL);
+    addLeg(3, hipBR, footBR, L1_B, L2_B, [-0.22 * cat.crouch, 0.05, 1.0], false, pawPitchBR);
+
+    // 5) Articulated Skinned 14-Segment Fluffy Tabby Tail (embedded deep inside plump rump!)
+    const tailPts = [];
+    const tailBase = [pRump[0], pRump[1] + 0.052, pRump[2] + 0.085];
+    for (let i = 0; i < TAIL_POINTS; i++) {
+      const t = i / (TAIL_POINTS - 1);
+      let x, y, z;
+      if (cat.sitAmt > 0.3) {
+        const curl = cat.sitAmt;
+        const standX = Math.sin(cat.tailPhase - t * 2.4) * 0.10 * t * t;
+        const standY = tailBase[1] + t * 0.42 + Math.sin(t * Math.PI) * 0.06;
+        const standZ = tailBase[2] - t * 0.50 + t * t * 0.20;
+
+        const ang = t * 2.35;
+        const sitX = -0.05 * t - Math.sin(ang) * 0.28 * (0.35 + 0.65 * t) + Math.sin(cat.tailPhase * 0.7) * 0.025 * t * t;
+        const sitY = lerp(tailBase[1], 0.055, Math.pow(t, 0.55));
+        const sitZ = tailBase[2] - 0.18 * Math.sin(t * Math.PI * 0.6) + (1.0 - Math.cos(ang)) * 0.19;
+
+        x = lerp(standX, sitX, curl);
+        y = lerp(standY, sitY, curl);
+        z = lerp(standZ, sitZ, curl);
+      } else {
+        const stalk = cat.crouch;
+        const swayAmp = lerp(0.11, 0.18, stalk) * (t * t);
+        const sway = Math.sin(cat.tailPhase - t * 2.9) * swayAmp;
+        const archY = lerp(
+          tailBase[1] + Math.sin(t * 2.05) * 0.43 + t * 0.09,
+          tailBase[1] - 0.09 * t + Math.sin(t * Math.PI) * 0.07,
+          stalk
+        );
+        const backZ = lerp(
+          tailBase[2] - t * 0.52 + Math.pow(t, 2.3) * 0.22,
+          tailBase[2] - t * 0.70,
+          stalk
+        );
+        x = tailBase[0] + sway;
+        y = Math.max(0.05, archY);
+        z = backZ;
+      }
+      tailPts.push([x, y, z]);
+    }
+    dynamicTail.update(tailPts, (t) => {
+      // Seamless plush tail root -> full fluffy mid -> soft rounded tip
+      return lerp(0.048, 0.032, Math.pow(t, 0.85)) * (1.0 + 0.12 * Math.sin(t * Math.PI));
+    });
+    pushDraw(dynamicTail.mesh, rootM, 2, 7, [1, 1, 1]);
+  }
+
+  // =========================================================================
+  // 9. Camera, Raycasting & Pointer Interactions
+  // =========================================================================
+  const cam = {
+    yaw: 0.62,
+    pitch: 0.44,
+    dist: 3.75,
+    targetYaw: 0.62,
+    targetPitch: 0.44,
+    targetDist: 3.75,
+    focus: [0.0, 0.34, 0.05],
+    followCat: false
+  };
+
+  let curVP = m4Identity();
+  let curInvVP = m4Identity();
+  let curEye = [2, 2, 2];
+
+  const ripple = { x: 0, z: 0, age: -1 };
+
+  function screenToRay(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+
+    function unproj(ndcZ) {
+      const m = curInvVP;
+      const x = m[0] * nx + m[4] * ny + m[8] * ndcZ + m[12];
+      const y = m[1] * nx + m[5] * ny + m[9] * ndcZ + m[13];
+      const z = m[2] * nx + m[6] * ny + m[10] * ndcZ + m[14];
+      const w = m[3] * nx + m[7] * ny + m[11] * ndcZ + m[15];
+      return [x / w, y / w, z / w];
+    }
+    const pNear = unproj(-1);
+    const pFar = unproj(1);
+    return { origin: pNear, dir: v3Norm(v3Sub(pFar, pNear)) };
+  }
+
+  function rayHitSphere(ray, center, radius) {
+    const oc = v3Sub(ray.origin, center);
+    const b = v3Dot(oc, ray.dir);
+    const c = v3Dot(oc, oc) - radius * radius;
+    const disc = b * b - c;
+    if (disc < 0) return -1;
+    const t = -b - Math.sqrt(disc);
+    return t > 0 ? t : -1;
+  }
+
+  function rayHitPlaneY(ray, planeY) {
+    if (Math.abs(ray.dir[1]) < 1e-4) return null;
+    const t = (planeY - ray.origin[1]) / ray.dir[1];
+    if (t <= 0 || t > 35) return null;
+    return v3Add(ray.origin, v3Scale(ray.dir, t));
+  }
+
+  function tossYarnTo(tx, tz) {
+    // Clamp inside play arena
+    const r = Math.hypot(tx, tz);
+    if (r > ARENA_RADIUS - 0.18) {
+      tx *= (ARENA_RADIUS - 0.18) / r;
+      tz *= (ARENA_RADIUS - 0.18) / r;
+    }
+    const dx = tx - yarn.pos[0];
+    const dz = tz - yarn.pos[2];
+    const dist = Math.hypot(dx, dz);
+    const flightT = clamp(0.38 + dist * 0.17, 0.36, 0.78);
+    yarn.vel[0] = dx / flightT;
+    yarn.vel[2] = dz / flightT;
+    yarn.vel[1] = 0.5 * 9.8 * flightT + 0.18;
+    yarn.angVel = [yarn.vel[2] * 3.0, (Math.random() - 0.5) * 4.0, -yarn.vel[0] * 3.0];
+    yarn.grabbed = false;
+
+    ripple.x = tx; ripple.z = tz; ripple.age = 0.0;
+    Sound.playThump(0.32);
+
+    // Wake cat immediately into excited pursuit!
+    if (cat.state === 'SIT' || cat.state === 'BAT') {
+      setCatState('CHASE');
+    }
+  }
+
+  // Pointer State Machine
+  let pointerDown = false;
+  let dragMode = null; // 'cam' | 'yarn'
+  let downX = 0, downY = 0, lastX = 0, lastY = 0;
+  let movedDist = 0;
+  let yarnDragPlaneY = 0.45;
+  let prevDragPos = [0, 0, 0];
+  let dragVelEst = [0, 0, 0];
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointerDown = true;
+    downX = lastX = e.clientX;
+    downY = lastY = e.clientY;
+    movedDist = 0;
+
+    const ray = screenToRay(e.clientX, e.clientY);
+    const hitYarn = e.button === 0 && rayHitSphere(ray, yarn.pos, YARN_RADIUS * 1.65) > 0;
+    if (hitYarn) {
+      dragMode = 'yarn';
+      yarn.grabbed = true;
+      yarnDragPlaneY = Math.max(0.46, yarn.pos[1] + 0.18);
+      yarn.grabTarget = [yarn.pos[0], yarnDragPlaneY, yarn.pos[2]];
+      prevDragPos = [...yarn.grabTarget];
+      dragVelEst = [0, 0, 0];
+      canvas.classList.add('dragging-yarn');
+      Sound.playThump(0.2);
+    } else {
+      dragMode = 'cam';
+      canvas.classList.add('dragging-cam');
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX;
+    lastY = e.clientY;
+
+    if (!pointerDown) {
+      const ray = screenToRay(e.clientX, e.clientY);
+      const overYarn = rayHitSphere(ray, yarn.pos, YARN_RADIUS * 1.55) > 0;
+      canvas.classList.toggle('hover-yarn', overYarn);
+      return;
+    }
+
+    movedDist += Math.hypot(dx, dy);
+
+    if (dragMode === 'cam') {
+      cam.targetYaw -= dx * 0.0068;
+      cam.targetPitch = clamp(cam.targetPitch + dy * 0.0055, 0.14, 1.24);
+    } else if (dragMode === 'yarn') {
+      const ray = screenToRay(e.clientX, e.clientY);
+      const hit = rayHitPlaneY(ray, yarnDragPlaneY);
+      if (hit) {
+        let tx = hit[0], tz = hit[2];
+        const r = Math.hypot(tx, tz);
+        if (r > ARENA_RADIUS - 0.1) {
+          tx *= (ARENA_RADIUS - 0.1) / r;
+          tz *= (ARENA_RADIUS - 0.1) / r;
+        }
+        // Subtle lift modulation with vertical pointer movement
+        const lift = clamp(0.44 + (downY - e.clientY) * 0.0032, 0.24, 1.15);
+        yarn.grabTarget = [tx, lift, tz];
+        dragVelEst = v3Lerp(dragVelEst, v3Scale(v3Sub(yarn.grabTarget, prevDragPos), 24.0), 0.35);
+        prevDragPos = [...yarn.grabTarget];
+      }
+    }
+  });
+
+  function endPointer(e) {
+    if (!pointerDown) return;
+    pointerDown = false;
+    canvas.classList.remove('dragging-cam', 'dragging-yarn');
+
+    if (dragMode === 'yarn') {
+      yarn.grabbed = false;
+      yarn.vel[0] = clamp(dragVelEst[0], -5.2, 5.2);
+      yarn.vel[1] = clamp(dragVelEst[1] + 0.6, -1.0, 4.0);
+      yarn.vel[2] = clamp(dragVelEst[2], -5.2, 5.2);
+      Sound.playThump(0.28);
+    } else if (dragMode === 'cam' && movedDist < 7 && e.button === 0) {
+      // Clean click on floor -> toss yarn ball to clicked point!
+      const ray = screenToRay(e.clientX, e.clientY);
+      const hit = rayHitPlaneY(ray, 0.016);
+      if (hit) tossYarnTo(hit[0], hit[2]);
+    }
+    dragMode = null;
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cam.targetDist = clamp(cam.targetDist * (1 + e.deltaY * 0.001), 1.9, 6.8);
+  }, { passive: false });
+
+  // =========================================================================
+  // 10. Minimal UI Controls
+  // =========================================================================
+  const btnToss = document.getElementById('btnToss');
+  const btnPounce = document.getElementById('btnPounce');
+  const btnColor = document.getElementById('btnColor');
+  const colorDot = document.getElementById('colorDot');
+  const colorName = document.getElementById('colorName');
+  const btnCam = document.getElementById('btnCam');
+  const btnSound = document.getElementById('btnSound');
+
+  btnToss.addEventListener('click', () => {
+    // Toss to a lively spot opposite the cat on the rug/floor
+    const baseAng = Math.atan2(-cat.z, -cat.x) + (Math.random() - 0.5) * 2.1;
+    const rad = 0.85 + Math.random() * 1.25;
+    tossYarnTo(Math.cos(baseAng) * rad, Math.sin(baseAng) * rad);
+  });
+
+  btnPounce.addEventListener('click', () => {
+    triggerImmediatePounce();
+  });
+
+  btnColor.addEventListener('click', () => {
+    yarnColorIdx = (yarnColorIdx + 1) % YARN_COLORS.length;
+    const c = YARN_COLORS[yarnColorIdx];
+    colorDot.style.background = c.hex;
+    colorName.textContent = c.name;
+  });
+
+  btnCam.addEventListener('click', () => {
+    cam.followCat = !cam.followCat;
+    btnCam.textContent = cam.followCat ? '跟随橘猫' : '自由视角';
+    btnCam.classList.toggle('active', cam.followCat);
+  });
+
+  btnSound.addEventListener('click', () => {
+    const next = !Sound.isEnabled();
+    Sound.setEnabled(next);
+    btnSound.textContent = next ? '音效：开' : '音效：关';
+    btnSound.classList.toggle('active', next);
+    if (next) Sound.playBell(0.7);
+  });
+
+  // =========================================================================
+  // 11. Room Static Props Builder
+  // =========================================================================
+  const roomProps = [];
+  function initRoomProps() {
+    // Floor & woven circular rug (raised slightly above floor to guarantee zero Z-fighting)
+    roomProps.push({ mesh: meshes.floor, model: m4Identity(), matId: 0, partId: 0, color: [1, 1, 1], castShadow: false });
+    roomProps.push({ mesh: meshes.rug, model: m4Translate(0, 0.002, 0), matId: 1, partId: 0, color: [1, 1, 1], castShadow: false });
+
+    // Single-sided 4-wall dollhouse room + baseboards (auto-cull walls behind camera for seamless 360° orbit!)
+    roomProps.push({ mesh: meshes.wallBack, model: m4Translate(0, 2.2, -3.65), matId: 5, partId: 1, color: [0.94, 0.90, 0.83], castShadow: false });
+    roomProps.push({ mesh: meshes.wallFront, model: m4Translate(0, 2.2, 3.65), matId: 5, partId: 1, color: [0.94, 0.90, 0.83], castShadow: false });
+    roomProps.push({ mesh: meshes.wallLeft, model: m4Translate(-3.65, 2.2, 0), matId: 5, partId: 1, color: [0.92, 0.88, 0.80], castShadow: false });
+    roomProps.push({ mesh: meshes.wallRight, model: m4Translate(3.65, 2.2, 0), matId: 5, partId: 1, color: [0.93, 0.89, 0.82], castShadow: false });
+
+    roomProps.push({ mesh: meshes.baseboardBack, model: m4Translate(0, 0.11, -3.63), matId: 5, partId: 3, color: [0.70, 0.50, 0.32], castShadow: false });
+    roomProps.push({ mesh: meshes.baseboardFront, model: m4Translate(0, 0.11, 3.63), matId: 5, partId: 3, color: [0.70, 0.50, 0.32], castShadow: false });
+    roomProps.push({ mesh: meshes.baseboardLeft, model: m4Translate(-3.63, 0.11, 0), matId: 5, partId: 3, color: [0.70, 0.50, 0.32], castShadow: false });
+    roomProps.push({ mesh: meshes.baseboardRight, model: m4Translate(3.63, 0.11, 0), matId: 5, partId: 3, color: [0.70, 0.50, 0.32], castShadow: false });
+
+    // Cozy plush cat cushion in back-left corner
+    roomProps.push({
+      mesh: meshes.cushion,
+      model: m4Mul(m4Translate(-2.25, 0.12, -2.15), m4RotY(0.45)),
+      matId: 5, partId: 2, color: [0.85, 0.72, 0.58], castShadow: true
+    });
+
+    // Low round wooden side stool in back-right corner
+    const sx = 2.45, sz = -2.35;
+    roomProps.push({
+      mesh: meshes.stoolTop,
+      model: m4Translate(sx, 0.43, sz),
+      matId: 5, partId: 3, color: [0.74, 0.53, 0.34], castShadow: true
+    });
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.4;
+      const lx = sx + Math.cos(a) * 0.24, lz = sz + Math.sin(a) * 0.24;
+      const legM = m4Mul(
+        m4Translate(lx, 0, lz),
+        m4Mul(m4RotY(-a), m4RotZ(-0.14))
+      );
+      roomProps.push({ mesh: meshes.stoolLeg, model: legM, matId: 5, partId: 3, color: [0.68, 0.48, 0.30], castShadow: true });
+    }
+    // Small cozy ceramic mug resting on the stool
+    roomProps.push({
+      mesh: meshes.pot,
+      model: m4Mul(m4Translate(sx - 0.08, 0.475, sz + 0.06), m4Scale(0.28, 0.30, 0.28)),
+      matId: 5, partId: 4, color: [0.93, 0.90, 0.84], castShadow: true
+    });
+
+    // Terracotta plant pot + leafy house plant on left side
+    const px = -2.75, pz = 1.45;
+    roomProps.push({
+      mesh: meshes.pot,
+      model: m4Translate(px, 0, pz),
+      matId: 5, partId: 4, color: [0.76, 0.41, 0.28], castShadow: true
+    });
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.25;
+      const tilt = 0.20 + (i % 2) * 0.22;
+      const sc = 0.9 + (i % 3) * 0.16;
+      const leafM = m4Mul(
+        m4Translate(px, 0.34, pz),
+        m4Mul(m4RotY(a), m4Mul(m4RotX(-tilt), m4Scale(sc, sc, sc)))
+      );
+      roomProps.push({ mesh: meshes.leaf, model: leafM, matId: 5, partId: 5, color: [0.27, 0.49, 0.30], castShadow: true });
+    }
+  }
+  initRoomProps();
+
+  // =========================================================================
+  // 12. Resize & Main Render Loop
+  // =========================================================================
+  let pixelRatio = 1;
+  function resize() {
+    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * pixelRatio);
+    const h = Math.floor(window.innerHeight * pixelRatio);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const sunDir = v3Norm([0.56, 0.72, 0.40]);
+  const lightVP = m4Mul(
+    m4Ortho(-4.1, 4.1, -4.1, 4.1, 0.5, 16.5),
+    m4LookAt(v3Scale(sunDir, 7.6), [0, 0.25, 0], [0, 1, 0])
+  );
+
+  // Give the scene an inviting initial playful momentum right on load!
+  yarn.vel = [-0.55, 0.6, 0.52];
+
+  let lastTime = performance.now();
+  let elapsed = 0;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min((now - lastTime) * 0.001, 0.045);
+    lastTime = now;
+    elapsed += dt;
+
+    // 1. Update simulation
+    updateYarnAndTrail(dt);
+    updateCatAI(dt);
+
+    if (ripple.age >= 0) {
+      ripple.age += dt * 1.65;
+      if (ripple.age >= 1.0) ripple.age = -1;
+    }
+
+    // Update particles (sunlit dust motes + pounce puffs)
+    let pCount = 0;
+    for (let i = 0; i < dustMotes.length; i++) {
+      const d = dustMotes[i];
+      const mx = d.x + Math.sin(elapsed * d.speed + d.phase) * 0.22;
+      const my = d.y + Math.cos(elapsed * d.speed * 0.7 + d.phase) * 0.14;
+      const mz = d.z + Math.cos(elapsed * d.speed * 0.8 + d.phase * 1.3) * 0.22;
+      pPosData[pCount * 3] = mx;
+      pPosData[pCount * 3 + 1] = my;
+      pPosData[pCount * 3 + 2] = mz;
+      pSizeData[pCount] = d.size;
+      pAlphaData[pCount] = 0.24 + 0.16 * Math.sin(elapsed * 1.3 + d.phase);
+      pCount++;
+    }
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life += dt;
+      if (p.life >= p.maxLife) {
+        puffs.splice(i, 1);
+        continue;
+      }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.vx *= Math.exp(-3.5 * dt);
+      p.vz *= Math.exp(-3.5 * dt);
+      p.vy -= 0.75 * dt;
+      const t = p.life / p.maxLife;
+      pPosData[pCount * 3] = p.x;
+      pPosData[pCount * 3 + 1] = p.y;
+      pPosData[pCount * 3 + 2] = p.z;
+      pSizeData[pCount] = p.size * (0.7 + t * 1.1);
+      pAlphaData[pCount] = (1.0 - t) * 0.45;
+      pCount++;
+    }
+
+    // 2. Smooth Camera Update
+    cam.yaw = lerp(cam.yaw, cam.targetYaw, clamp(dt * 9, 0, 1));
+    cam.pitch = lerp(cam.pitch, cam.targetPitch, clamp(dt * 9, 0, 1));
+    cam.dist = lerp(cam.dist, cam.targetDist, clamp(dt * 9, 0, 1));
+
+    const desiredFocus = cam.followCat
+      ? [lerp(cat.x, yarn.pos[0], 0.26), 0.36 + cat.y * 0.3, lerp(cat.z, yarn.pos[2], 0.26)]
+      : [lerp(cat.x, yarn.pos[0], 0.45) * 0.32, 0.33, lerp(cat.z, yarn.pos[2], 0.45) * 0.32];
+    cam.focus = v3Lerp(cam.focus, desiredFocus, clamp(dt * 4.5, 0, 1));
+
+    curEye = [
+      cam.focus[0] + cam.dist * Math.cos(cam.pitch) * Math.sin(cam.yaw),
+      cam.focus[1] + cam.dist * Math.sin(cam.pitch),
+      cam.focus[2] + cam.dist * Math.cos(cam.pitch) * Math.cos(cam.yaw)
+    ];
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = m4Perspective(0.68, aspect, 0.08, 45.0);
+    const view = m4LookAt(curEye, cam.focus, [0, 1, 0]);
+    curVP = m4Mul(proj, view);
+    curInvVP = m4Invert(curVP);
+
+    // 3. Build Render Queue
+    drawQueue.length = 0;
+    for (let i = 0; i < roomProps.length; i++) {
+      const rp = roomProps[i];
+      pushDraw(rp.mesh, rp.model, rp.matId, rp.partId, rp.color, [0, 0, 0, 0], rp.castShadow);
+    }
+
+    // Yarn Ball + 3D wound wool highlight bands + Verlet yarn trail
+    const yarnCol = YARN_COLORS[yarnColorIdx].rgb;
+    const yarnRot = m4FromQuat(yarn.quat);
+    const yarnBase = m4Mul(m4Translate(yarn.pos[0], yarn.pos[1], yarn.pos[2]), yarnRot);
+    const yarnBallM = m4Mul(yarnBase, m4Scale(YARN_RADIUS, YARN_RADIUS, YARN_RADIUS));
+    pushDraw(meshes.yarnBall, yarnBallM, 4, 0, yarnCol);
+
+    // 3 subtle proud 3D wool bands hugging the ball for rich organic silhouette
+    const bandAngles = [
+      [0.42, 0.15, 0.25],
+      [-0.65, 0.85, 0.40],
+      [1.15, -0.55, 0.92]
+    ];
+    for (let b = 0; b < bandAngles.length; b++) {
+      const [rx, ry, rz] = bandAngles[b];
+      const bm = m4Mul(yarnBase, m4Mul(m4RotX(rx), m4Mul(m4RotY(ry), m4RotZ(rz))));
+      pushDraw(meshes.yarnWrap, bm, 4, 0, [yarnCol[0] * 0.95, yarnCol[1] * 0.95, yarnCol[2] * 0.95], [0, 0, 0, 0], false);
+    }
+    pushDraw(dynamicTrail.mesh, m4Identity(), 4, 1, yarnCol);
+
+    // Orange Tabby Cat
+    buildCatDrawList(elapsed);
+
+    // 4. Shadow Map Pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO);
+    gl.viewport(0, 0, SHADOW_RES, SHADOW_RES);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.enable(gl.CULL_FACE);
+    gl.cullFace(gl.BACK);
+
+    gl.useProgram(shadowProg);
+    gl.uniformMatrix4fv(sLoc.uLightVP, false, lightVP);
+
+    for (let i = 0; i < drawQueue.length; i++) {
+      const item = drawQueue[i];
+      if (!item.castShadow) continue;
+      gl.uniformMatrix4fv(sLoc.uModel, false, item.model);
+      gl.bindVertexArray(item.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, item.mesh.count, item.mesh.idxType, 0);
+    }
+
+    // 5. Main Render Pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.93, 0.88, 0.79, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    gl.useProgram(mainProg);
+    gl.uniformMatrix4fv(mLoc.uVP, false, curVP);
+    gl.uniformMatrix4fv(mLoc.uLightVP, false, lightVP);
+    gl.uniform3fv(mLoc.uCamPos, curEye);
+    gl.uniform3fv(mLoc.uSunDir, sunDir);
+    gl.uniform3f(mLoc.uCatPos, cat.x, cat.y, cat.z);
+    gl.uniform3f(mLoc.uYarnPos, yarn.pos[0], yarn.pos[1], yarn.pos[2]);
+    gl.uniform4f(mLoc.uRipple, ripple.x, 0, ripple.z, ripple.age);
+    gl.uniform1f(mLoc.uTime, elapsed);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.uniform1i(mLoc.uShadowMap, 0);
+
+    for (let i = 0; i < drawQueue.length; i++) {
+      const item = drawQueue[i];
+      // Disable culling only for double-sided plant leaves
+      if (item.matId === 5 && item.partId === 5) gl.disable(gl.CULL_FACE);
+      else gl.enable(gl.CULL_FACE);
+
+      gl.uniformMatrix4fv(mLoc.uModel, false, item.model);
+      gl.uniformMatrix3fv(mLoc.uNormalMat, false, m3NormalFromM4(item.model));
+      gl.uniform1i(mLoc.uMatId, item.matId);
+      gl.uniform1i(mLoc.uPartId, item.partId);
+      gl.uniform3fv(mLoc.uColor, item.color);
+      gl.uniform4fv(mLoc.uParams, item.params);
+
+      gl.bindVertexArray(item.mesh.vao);
+      gl.drawElements(gl.TRIANGLES, item.mesh.count, item.mesh.idxType, 0);
+    }
+
+    // 6. Sunlit Dust Motes & Pounce Puff Particles Pass
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, pPosBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pPosData.subarray(0, pCount * 3));
+    gl.bindBuffer(gl.ARRAY_BUFFER, pSizeBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pSizeData.subarray(0, pCount));
+    gl.bindBuffer(gl.ARRAY_BUFFER, pAlphaBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, pAlphaData.subarray(0, pCount));
+
+    gl.useProgram(particleProg);
+    gl.uniformMatrix4fv(pLoc.uVP, false, curVP);
+    gl.uniform1f(pLoc.uPixelRatio, pixelRatio);
+    gl.bindVertexArray(pVAO);
+    gl.drawArrays(gl.POINTS, 0, pCount);
+
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

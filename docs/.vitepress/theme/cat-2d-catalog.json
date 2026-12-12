@@ -7,6 +7,10 @@
     {
       "id": "batch-001",
       "label": "首批"
+    },
+    {
+      "id": "batch-002",
+      "label": "第二批 · 2026-12-12"
     }
   ],
   "results": [
@@ -25,6 +29,66 @@
       "thumbnailPath": "/playground/cat-2d/assets/batch-001/batch-001-deepseek-flash-max-1c27445931.webp",
       "sha256": "1c274459314babdfa9e08b9af3e8f48443797e55860ebbcca108b3bd2b391604",
       "importedAt": "2026-12-12T12:53:19.134Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "导航后约 3 秒截图；动画相位不固定",
+        "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-002-gemini4-neon-xhigh-e94a8d285f",
+      "modelId": "gemini4-neon",
+      "modelLabel": "gemini4-neon",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-2d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-002",
+      "runId": "e94a8d285f",
+      "sourceFilename": "cat-yarn-2d-gemini4-neon-xhigh.html",
+      "artifactPath": "/playground/cat-2d/assets/batch-002/batch-002-gemini4-neon-xhigh-e94a8d285f.html.txt",
+      "thumbnailPath": "/playground/cat-2d/assets/batch-002/batch-002-gemini4-neon-xhigh-e94a8d285f.webp",
+      "sha256": "e94a8d285f313537c965cbb0d700065a1c29267c8407a2af57362d247969a7bc",
+      "importedAt": "2026-12-12T14:24:54.505Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "导航后约 3 秒截图；动画相位不固定",
+        "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-002-gpt6.3-astra-xhigh-cc8a53f0b8",
+      "modelId": "gpt6.3-astra",
+      "modelLabel": "gpt6.3-astra",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-2d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-002",
+      "runId": "cc8a53f0b8",
+      "sourceFilename": "cat-yarn-2d-gpt6.3-astra-xhigh.html",
+      "artifactPath": "/playground/cat-2d/assets/batch-002/batch-002-gpt6.3-astra-xhigh-cc8a53f0b8.html.txt",
+      "thumbnailPath": "/playground/cat-2d/assets/batch-002/batch-002-gpt6.3-astra-xhigh-cc8a53f0b8.webp",
+      "sha256": "cc8a53f0b8155ecb75922fdd1ae0e9e68c117b2e019b29cd39aa2c6c5c659d11",
+      "importedAt": "2026-12-12T14:24:54.505Z",
       "testedAt": null,
       "previewViewport": {
         "width": 1280,

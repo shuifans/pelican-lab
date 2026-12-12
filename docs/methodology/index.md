@@ -73,6 +73,8 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 同日，2D 与 3D Render 两条赛道在同一环境下补跑，各收录 1 部 `DeepSeek-Flash / max`，封面同样为 1280 × 800 真实运行截图。3D Render 作品按参考图复刻了金色时刻的橘猫与毛线球光影；2D 作品为可点击逗猫的 Canvas 动画，卡片直接运行，点击后在详情中放大。
 
+第二批于 2026-12-12 收录，共 14 部：7 条赛道各 2 部，模型为 `gemini4-neon` 与 `gpt6.3-astra`（reasoning effort = xhigh），封面均为 1280 × 800 真实运行截图。其中 cat-render 的 `gpt6.3-astra` 作品内联了渲染引擎代码，单文件约 535 KB，经人工复核确认未内嵌参考图、位图或外部资源。
+
 <BenchmarkLog />
 
 ## 相关

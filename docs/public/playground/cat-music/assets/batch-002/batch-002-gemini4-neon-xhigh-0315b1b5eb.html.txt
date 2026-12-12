@@ -1,0 +1,3748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>橘猫与毛线球</title>
+<style>
+  :root {
+    --ink: #3A2B20;
+    --ink-soft: rgba(58, 43, 32, 0.68);
+    --panel-bg: rgba(252, 248, 241, 0.84);
+    --panel-border: rgba(74, 53, 37, 0.13);
+    --panel-shadow: 0 8px 28px rgba(68, 45, 24, 0.09);
+    --accent: #D96B27;
+    --accent-bg: rgba(217, 107, 39, 0.13);
+    --hover-bg: rgba(58, 43, 32, 0.06);
+    --divider: rgba(58, 43, 32, 0.12);
+    --page-bg: #F3E9D8;
+  }
+
+  body.theme-night {
+    --ink: #F2E6D8;
+    --ink-soft: rgba(242, 230, 216, 0.78);
+    --panel-bg: rgba(46, 37, 31, 0.86);
+    --panel-border: rgba(242, 224, 200, 0.16);
+    --panel-shadow: 0 10px 30px rgba(0, 0, 0, 0.34);
+    --accent: #EE8B43;
+    --accent-bg: rgba(238, 139, 67, 0.22);
+    --hover-bg: rgba(255, 240, 224, 0.08);
+    --divider: rgba(255, 240, 224, 0.15);
+    --page-bg: #261F1A;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--page-bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    transition: background-color 0.55s ease, color 0.35s ease;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+  }
+
+  #stage.grabbing {
+    cursor: grabbing;
+  }
+
+  #stage.petting {
+    cursor: pointer;
+  }
+
+  /* Top-left quiet title & fade-away interaction guide */
+  .header {
+    position: fixed;
+    top: 20px;
+    left: 24px;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    transition: opacity 0.4s ease;
+  }
+
+  .header h1 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+  }
+
+  .header .guide {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    transition: opacity 0.8s ease;
+  }
+
+  .header .guide.dimmed {
+    opacity: 0.76;
+  }
+
+  /* First-interaction sound wake cue */
+  .wake-hint {
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%);
+    z-index: 12;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-size: 13px;
+    color: var(--ink);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+
+  .wake-hint.hidden {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+
+  .wake-hint svg {
+    width: 15px;
+    height: 15px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* Bottom floating minimalist control dock */
+  .dock-wrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 18px;
+    z-index: 15;
+    display: flex;
+    justify-content: center;
+    padding: 0 14px;
+    pointer-events: none;
+  }
+
+  .dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border-radius: 18px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    max-width: min(860px, 100%);
+    transition: background-color 0.45s ease, border-color 0.45s ease;
+  }
+
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .sep {
+    width: 1px;
+    height: 20px;
+    background: var(--divider);
+    margin: 0 5px;
+    flex-shrink: 0;
+  }
+
+  button.ctrl {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.1s ease;
+    white-space: nowrap;
+  }
+
+  button.ctrl:hover {
+    background: var(--hover-bg);
+  }
+
+  button.ctrl:active {
+    transform: scale(0.96);
+  }
+
+  button.ctrl.active {
+    background: var(--accent-bg);
+    color: var(--accent);
+    border-color: rgba(217, 107, 39, 0.24);
+  }
+
+  body.theme-night button.ctrl.active {
+    border-color: rgba(238, 139, 67, 0.34);
+  }
+
+  button.ctrl.icon-only {
+    width: 34px;
+    padding: 0;
+  }
+
+  button.ctrl svg {
+    width: 15px;
+    height: 15px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+  }
+
+  .bpm-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .bpm-val {
+    min-width: 54px;
+    text-align: center;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    padding: 0 2px;
+  }
+
+  button.ctrl.step-btn {
+    width: 26px;
+    height: 28px;
+    padding: 0;
+    border-radius: 8px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  button.ctrl.step-btn:hover {
+    color: var(--ink);
+  }
+
+  @media (max-width: 680px) {
+    .header {
+      top: 14px;
+      left: 16px;
+    }
+    .header h1 {
+      font-size: 16px;
+    }
+    .header .guide {
+      font-size: 12px;
+    }
+    .dock {
+      border-radius: 16px;
+      padding: 6px;
+      gap: 3px;
+    }
+    .sep {
+      display: none;
+    }
+    button.ctrl {
+      height: 32px;
+      padding: 0 9px;
+      font-size: 12.5px;
+    }
+    .wake-hint {
+      bottom: 118px;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="stage" aria-label="橘猫与毛线球音乐互动画面"></canvas>
+
+  <header class="header">
+    <h1>橘猫与毛线球</h1>
+    <p class="guide" id="guideText">投掷毛线球演奏 · 划过毛线拨弦 · 轻抚橘猫听呼噜</p>
+  </header>
+
+  <div class="wake-hint" id="wakeHint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+      <path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"></path>
+    </svg>
+    <span>点按橘猫或拨动毛线开始演奏</span>
+  </div>
+
+  <div class="dock-wrap">
+    <nav class="dock" aria-label="演奏控制">
+      <div class="group">
+        <button class="ctrl" id="btnGroove" type="button" aria-pressed="false" title="开关伴奏律动 (空格)">
+          <svg id="iconGroove" viewBox="0 0 24 24">
+            <polygon points="6 4 20 12 6 20 6 4"></polygon>
+          </svg>
+          <span>律动</span>
+        </button>
+        <button class="ctrl" id="btnAuto" type="button" aria-pressed="false" title="让橘猫自己拨球嬉戏 (Shift+J)">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 12a8 8 0 0 1 13.7-5.6"></path>
+            <polyline points="18 3 18 7 14 7"></polyline>
+            <path d="M20 12a8 8 0 0 1-13.7 5.6"></path>
+            <polyline points="6 21 6 17 10 17"></polyline>
+          </svg>
+          <span>自动嬉戏</span>
+        </button>
+      </div>
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <div class="group" id="scaleGroup" role="radiogroup" aria-label="音阶与光色">
+        <button class="ctrl active" data-scale="afternoon" role="radio" aria-checked="true" type="button">午后</button>
+        <button class="ctrl" data-scale="sunset" role="radio" aria-checked="false" type="button">落日</button>
+        <button class="ctrl" data-scale="night" role="radio" aria-checked="false" type="button">夜灯</button>
+        <button class="ctrl" data-scale="morning" role="radio" aria-checked="false" type="button">清晨</button>
+      </div>
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <div class="group bpm-box" aria-label="节拍速度">
+        <button class="ctrl step-btn" id="btnBpmDown" type="button" aria-label="减慢速度">−</button>
+        <span class="bpm-val" id="bpmVal">96 BPM</span>
+        <button class="ctrl step-btn" id="btnBpmUp" type="button" aria-label="加快速度">+</button>
+      </div>
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <div class="group">
+        <button class="ctrl" id="btnAddBall" type="button" title="再丢一颗毛线球">
+          <svg viewBox="0 0 24 24">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>毛线球</span>
+        </button>
+        <button class="ctrl icon-only" id="btnReset" type="button" title="整理毛线球">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <polyline points="3 3 3 8 8 8"></polyline>
+          </svg>
+        </button>
+        <button class="ctrl icon-only" id="btnMute" type="button" aria-pressed="false" title="静音切换">
+          <svg id="iconSound" viewBox="0 0 24 24">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.5 8.5a5 5 0 0 1 0 7"></path>
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. MUSICAL SCALES, HARMONY & ROOM PALETTES
+   * ========================================================================= */
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const midiToName = (m) => NOTE_NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+
+  const SCALES = {
+    afternoon: {
+      name: '午后',
+      dark: false,
+      notes: [60, 62, 64, 67, 69, 72, 74, 76, 79, 81], // C Major Pentatonic
+      bassRoots: [48, 45, 41, 43], // C - Am - F - G
+      chords: [
+        [60, 64, 67, 71],
+        [57, 60, 64, 67],
+        [53, 57, 60, 64],
+        [55, 59, 62, 67]
+      ],
+      palette: {
+        floorA: '#F5ECDD',
+        floorB: '#E7D8C0',
+        plankLine: 'rgba(130, 96, 62, 0.085)',
+        grainLine: 'rgba(138, 102, 68, 0.045)',
+        rugBase: '#FCF7EE',
+        rugMid: '#F4EBD9',
+        rugBorder: '#DEC8A6',
+        rugStitch: 'rgba(176, 134, 88, 0.42)',
+        rugStitchLit: '#DF7A32',
+        sunRGB: '255, 240, 198',
+        sunAlpha: 0.34,
+        dustColor: 'rgba(255, 246, 218, 0.72)',
+        shadowColor: 'rgba(84, 54, 28, 0.14)',
+        buttonFill: '#B68556',
+        buttonRim: '#8C623B'
+      }
+    },
+    sunset: {
+      name: '落日',
+      dark: false,
+      notes: [65, 67, 69, 72, 74, 76, 77, 79, 81, 84], // F Major 9
+      bassRoots: [41, 43, 40, 45], // F - G - Em - Am
+      chords: [
+        [53, 57, 60, 64],
+        [55, 59, 62, 65],
+        [52, 55, 59, 62],
+        [57, 60, 64, 67]
+      ],
+      palette: {
+        floorA: '#EED9C4',
+        floorB: '#DFBF9F',
+        plankLine: 'rgba(128, 72, 42, 0.095)',
+        grainLine: 'rgba(136, 78, 46, 0.05)',
+        rugBase: '#F9ECE0',
+        rugMid: '#F1DEC9',
+        rugBorder: '#D5A982',
+        rugStitch: 'rgba(174, 112, 72, 0.42)',
+        rugStitchLit: '#D95D39',
+        sunRGB: '255, 192, 128',
+        sunAlpha: 0.36,
+        dustColor: 'rgba(255, 224, 182, 0.76)',
+        shadowColor: 'rgba(92, 44, 24, 0.16)',
+        buttonFill: '#A87049',
+        buttonRim: '#7D4F30'
+      }
+    },
+    night: {
+      name: '夜灯',
+      dark: true,
+      notes: [62, 64, 65, 67, 69, 71, 72, 74, 76, 77], // D Dorian
+      bassRoots: [50, 43, 48, 45], // Dm - G - C - Am
+      chords: [
+        [62, 65, 69, 72],
+        [55, 59, 62, 65],
+        [60, 64, 67, 71],
+        [57, 60, 64, 67]
+      ],
+      palette: {
+        floorA: '#302721',
+        floorB: '#211B16',
+        plankLine: 'rgba(255, 224, 186, 0.045)',
+        grainLine: 'rgba(0, 0, 0, 0.14)',
+        rugBase: '#453930',
+        rugMid: '#3C3129',
+        rugBorder: '#695443',
+        rugStitch: 'rgba(222, 184, 142, 0.25)',
+        rugStitchLit: '#F09850',
+        sunRGB: '255, 206, 134',
+        sunAlpha: 0.20,
+        dustColor: 'rgba(255, 222, 168, 0.52)',
+        shadowColor: 'rgba(8, 5, 3, 0.34)',
+        buttonFill: '#8C6848',
+        buttonRim: '#5E442E'
+      }
+    },
+    morning: {
+      name: '清晨',
+      dark: false,
+      notes: [67, 69, 71, 73, 74, 76, 78, 79, 81, 83], // G Lydian
+      bassRoots: [43, 45, 40, 45], // G - A - Em - A
+      chords: [
+        [55, 59, 62, 66],
+        [57, 61, 64, 67],
+        [52, 55, 59, 62],
+        [57, 61, 64, 69]
+      ],
+      palette: {
+        floorA: '#EFF2EB',
+        floorB: '#DFE5D7',
+        plankLine: 'rgba(82, 98, 76, 0.08)',
+        grainLine: 'rgba(92, 108, 84, 0.045)',
+        rugBase: '#FAFBF7',
+        rugMid: '#EFF3E8',
+        rugBorder: '#C4CEB8',
+        rugStitch: 'rgba(116, 138, 106, 0.42)',
+        rugStitchLit: '#D96B27',
+        sunRGB: '255, 251, 220',
+        sunAlpha: 0.38,
+        dustColor: 'rgba(255, 253, 232, 0.78)',
+        shadowColor: 'rgba(56, 68, 50, 0.13)',
+        buttonFill: '#9B8A68',
+        buttonRim: '#756649'
+      }
+    }
+  };
+
+  const YARN_TEMPLATES = [
+    { name: '赤陶', color: '#D95E3B', light: '#F39070', dark: '#9B3A1E', voice: 'marimba', oct: 0, radius: 28 },
+    { name: '鼠尾草', color: '#5D8C6B', light: '#8BB998', dark: '#395F45', voice: 'kalimba', oct: 0, radius: 26 },
+    { name: '姜黄', color: '#D89B34', light: '#F4C56A', dark: '#996A18', voice: 'rhodes', oct: 0, radius: 27 },
+    { name: '靛蓝', color: '#4B678E', light: '#7A99C2', dark: '#2E4362', voice: 'bass', oct: -12, radius: 30 },
+    { name: '莓果', color: '#BC5D75', light: '#E28DA3', dark: '#823449', voice: 'celesta', oct: 12, radius: 24 },
+    { name: '青瓷', color: '#44828A', light: '#74B2BA', dark: '#28575E', voice: 'marimba', oct: 12, radius: 25 }
+  ];
+
+  /* =========================================================================
+   * 2. PROCEDURAL WEB AUDIO SYNTHESIS ENGINE
+   * ========================================================================= */
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.dryBus = null;
+      this.reverbSend = null;
+      this.delaySend = null;
+      this.delayNode = null;
+      this.analyser = null;
+      this.freqData = null;
+      this.noiseBuf = null;
+      this.muted = false;
+      this.ready = false;
+
+      // Continuous purr nodes
+      this.purrGain = null;
+      this.purrActive = false;
+
+      // Scheduler state
+      this.grooveOn = false;
+      this.bpm = 96;
+      this.stepIndex = 0;
+      this.barIndex = 0;
+      this.nextNoteTime = 0;
+      this.timerId = null;
+      this.visualQueue = [];
+      this.onStepSchedule = null;
+
+      this.energy = 0;
+      this.bassEnergy = 0;
+    }
+
+    init() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return true;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      const ctx = new AC();
+      this.ctx = ctx;
+
+      // Compressor + warm tone shaping -> master -> analyser -> destination
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.005;
+      comp.release.value = 0.16;
+
+      const warmLP = ctx.createBiquadFilter();
+      warmLP.type = 'lowpass';
+      warmLP.frequency.value = 7800;
+      warmLP.Q.value = 0.5;
+
+      this.master = ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.85;
+
+      this.analyser = ctx.createAnalyser();
+      this.analyser.fftSize = 256;
+      this.analyser.smoothingTimeConstant = 0.82;
+      this.freqData = new Uint8Array(this.analyser.frequencyBinCount);
+
+      this.dryBus = ctx.createGain();
+      this.dryBus.gain.value = 0.92;
+
+      // Algorithmic warm wooden-room impulse response
+      const reverb = ctx.createConvolver();
+      reverb.buffer = this._createRoomImpulse(ctx, 1.55, 2.8);
+      this.reverbSend = ctx.createGain();
+      this.reverbSend.gain.value = 0.28;
+      const reverbHP = ctx.createBiquadFilter();
+      reverbHP.type = 'highpass';
+      reverbHP.frequency.value = 240;
+
+      // Gentle dotted-eighth delay
+      this.delaySend = ctx.createGain();
+      this.delaySend.gain.value = 0.14;
+      this.delayNode = ctx.createDelay(1.5);
+      this.delayNode.delayTime.value = (60 / this.bpm) * 0.75;
+      const delayFB = ctx.createGain();
+      delayFB.gain.value = 0.24;
+      const delayLP = ctx.createBiquadFilter();
+      delayLP.type = 'lowpass';
+      delayLP.frequency.value = 2300;
+
+      this.dryBus.connect(warmLP);
+      this.reverbSend.connect(reverb);
+      reverb.connect(reverbHP);
+      reverbHP.connect(warmLP);
+
+      this.delaySend.connect(this.delayNode);
+      this.delayNode.connect(delayLP);
+      delayLP.connect(delayFB);
+      delayFB.connect(this.delayNode);
+      delayLP.connect(warmLP);
+
+      warmLP.connect(comp);
+      comp.connect(this.master);
+      this.master.connect(this.analyser);
+      this.analyser.connect(ctx.destination);
+
+      // Shared white noise buffer (1.5s)
+      const nLen = Math.floor(ctx.sampleRate * 1.5);
+      this.noiseBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+      const nData = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nData[i] = Math.random() * 2 - 1;
+
+      this._setupPurr(ctx);
+
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      this.ready = true;
+      return true;
+    }
+
+    _createRoomImpulse(ctx, duration, decay) {
+      const len = Math.floor(ctx.sampleRate * duration);
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, decay);
+          const n = Math.random() * 2 - 1;
+          lp = lp * 0.72 + n * 0.28;
+          d[i] = lp * env * 0.55;
+        }
+      }
+      return buf;
+    }
+
+    _setupPurr(ctx) {
+      // Warm breathing low-frequency purr synth
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sawtooth';
+      osc1.frequency.value = 26.2;
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'triangle';
+      osc2.frequency.value = 52.4;
+
+      const subGain = ctx.createGain();
+      subGain.gain.value = 0.55;
+
+      const purrLP = ctx.createBiquadFilter();
+      purrLP.type = 'lowpass';
+      purrLP.frequency.value = 175;
+      purrLP.Q.value = 2.6;
+
+      // Soft breathing modulation LFO (~0.42 Hz)
+      const breathLFO = ctx.createOscillator();
+      breathLFO.type = 'sine';
+      breathLFO.frequency.value = 0.42;
+
+      const breathDepth = ctx.createGain();
+      breathDepth.gain.value = 0.34;
+
+      const modGain = ctx.createGain();
+      modGain.gain.value = 0.66;
+
+      this.purrGain = ctx.createGain();
+      this.purrGain.gain.value = 0.0001;
+
+      osc1.connect(purrLP);
+      osc2.connect(subGain);
+      subGain.connect(purrLP);
+      purrLP.connect(modGain);
+      breathLFO.connect(breathDepth);
+      breathDepth.connect(modGain.gain);
+      modGain.connect(this.purrGain);
+      this.purrGain.connect(this.dryBus);
+
+      osc1.start();
+      osc2.start();
+      breathLFO.start();
+    }
+
+    setPurr(active) {
+      if (!this.ready || !this.purrGain) return;
+      if (this.purrActive === active) return;
+      this.purrActive = active;
+      const now = this.ctx.currentTime;
+      this.purrGain.gain.cancelScheduledValues(now);
+      this.purrGain.gain.setValueAtTime(Math.max(0.0001, this.purrGain.gain.value), now);
+      if (active) {
+        this.purrGain.gain.linearRampToValueAtTime(0.24, now + 0.22);
+      } else {
+        this.purrGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      }
+    }
+
+    setMuted(m) {
+      this.muted = m;
+      if (this.master && this.ctx) {
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setTargetAtTime(m ? 0 : 0.85, now, 0.02);
+      }
+    }
+
+    setBpm(newBpm) {
+      this.bpm = clamp(Math.round(newBpm), 68, 144);
+      if (this.delayNode && this.ctx) {
+        this.delayNode.delayTime.setTargetAtTime((60 / this.bpm) * 0.75, this.ctx.currentTime, 0.06);
+      }
+    }
+
+    _connectVoice(node, pan = 0, reverbAmt = 0.6, delayAmt = 0.35) {
+      let out = node;
+      if (typeof this.ctx.createStereoPanner === 'function') {
+        const p = this.ctx.createStereoPanner();
+        p.pan.value = clamp(pan, -0.85, 0.85);
+        node.connect(p);
+        out = p;
+      }
+      out.connect(this.dryBus);
+      if (reverbAmt > 0) {
+        const r = this.ctx.createGain();
+        r.gain.value = reverbAmt;
+        out.connect(r);
+        r.connect(this.reverbSend);
+      }
+      if (delayAmt > 0) {
+        const d = this.ctx.createGain();
+        d.gain.value = delayAmt;
+        out.connect(d);
+        d.connect(this.delaySend);
+      }
+    }
+
+    playVoice(voice, freq, vel = 0.7, pan = 0, when = null) {
+      if (!this.ready) return;
+      const t = when !== null ? when : this.ctx.currentTime + 0.004;
+      const v = clamp(vel, 0.08, 1.0);
+      switch (voice) {
+        case 'marimba': this._playMarimba(t, freq, v, pan); break;
+        case 'kalimba': this._playKalimba(t, freq, v, pan); break;
+        case 'rhodes': this._playRhodes(t, freq, v, pan); break;
+        case 'bass': this._playPluckBass(t, freq, v, pan); break;
+        case 'celesta': this._playCelesta(t, freq, v, pan); break;
+        default: this._playMarimba(t, freq, v, pan);
+      }
+    }
+
+    _playMarimba(t, freq, vel, pan) {
+      const ctx = this.ctx;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.32 * vel, t + 0.004);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.52);
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+
+      // Characteristic 4th harmonic wooden overtone (brief)
+      const h4 = ctx.createOscillator();
+      h4.type = 'sine';
+      h4.frequency.setValueAtTime(freq * 4, t);
+      const h4g = ctx.createGain();
+      h4g.gain.setValueAtTime(0.18 * vel, t);
+      h4g.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+
+      // Soft mallet knock transient
+      const knock = ctx.createBufferSource();
+      knock.buffer = this.noiseBuf;
+      const kBP = ctx.createBiquadFilter();
+      kBP.type = 'bandpass';
+      kBP.frequency.value = clamp(freq * 2.2, 700, 2600);
+      kBP.Q.value = 3.2;
+      const kG = ctx.createGain();
+      kG.gain.setValueAtTime(0.15 * vel, t);
+      kG.gain.exponentialRampToValueAtTime(0.0001, t + 0.016);
+
+      osc.connect(bus);
+      h4.connect(h4g);
+      h4g.connect(bus);
+      knock.connect(kBP);
+      kBP.connect(kG);
+      kG.connect(bus);
+
+      this._connectVoice(bus, pan, 0.55, 0.38);
+
+      osc.start(t); osc.stop(t + 0.56);
+      h4.start(t); h4.stop(t + 0.07);
+      knock.start(t); knock.stop(t + 0.025);
+    }
+
+    _playKalimba(t, freq, vel, pan) {
+      const ctx = this.ctx;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.28 * vel, t + 0.005);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.85);
+
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(freq * 5.2, t);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(400, freq * 1.5), t + 0.45);
+
+      // Inharmonic metal tine click
+      const tine = ctx.createOscillator();
+      tine.type = 'sine';
+      tine.frequency.setValueAtTime(freq * 2.93, t);
+      const tg = ctx.createGain();
+      tg.gain.setValueAtTime(0.12 * vel, t);
+      tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+
+      osc.connect(lp);
+      lp.connect(bus);
+      tine.connect(tg);
+      tg.connect(bus);
+
+      this._connectVoice(bus, pan, 0.7, 0.45);
+
+      osc.start(t); osc.stop(t + 0.9);
+      tine.start(t); tine.stop(t + 0.11);
+    }
+
+    _playRhodes(t, freq, vel, pan) {
+      const ctx = this.ctx;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.24 * vel, t + 0.012);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 1.25);
+
+      const osc1 = ctx.createOscillator();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(freq, t);
+
+      const osc2 = ctx.createOscillator();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(freq * 2, t);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.14 * vel, t);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+
+      // Gentle bell attack
+      const bell = ctx.createOscillator();
+      bell.type = 'sine';
+      bell.frequency.setValueAtTime(freq * 3, t);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.07 * vel, t);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+
+      osc1.connect(bus);
+      osc2.connect(g2); g2.connect(bus);
+      bell.connect(bg); bg.connect(bus);
+
+      this._connectVoice(bus, pan, 0.85, 0.4);
+
+      osc1.start(t); osc1.stop(t + 1.3);
+      osc2.start(t); osc2.stop(t + 0.4);
+      bell.start(t); bell.stop(t + 0.1);
+    }
+
+    _playPluckBass(t, freq, vel, pan) {
+      const ctx = this.ctx;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.38 * vel, t + 0.008);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.78);
+
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * 1.018, t);
+      osc.frequency.exponentialRampToValueAtTime(freq, t + 0.025);
+
+      const sub = ctx.createOscillator();
+      sub.type = 'sine';
+      sub.frequency.setValueAtTime(freq, t);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(Math.min(1800, freq * 5.5), t);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(180, freq * 1.6), t + 0.26);
+
+      const subG = ctx.createGain();
+      subG.gain.value = 0.5;
+
+      osc.connect(lp);
+      lp.connect(bus);
+      sub.connect(subG);
+      subG.connect(bus);
+
+      this._connectVoice(bus, pan * 0.4, 0.25, 0.05);
+
+      osc.start(t); osc.stop(t + 0.82);
+      sub.start(t); sub.stop(t + 0.82);
+    }
+
+    _playCelesta(t, freq, vel, pan) {
+      const ctx = this.ctx;
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.18 * vel, t + 0.004);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
+
+      const o1 = ctx.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(freq, t);
+
+      const o2 = ctx.createOscillator();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(freq * 3, t);
+      const g2 = ctx.createGain();
+      g2.gain.setValueAtTime(0.09 * vel, t);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+
+      o1.connect(bus);
+      o2.connect(g2); g2.connect(bus);
+
+      this._connectVoice(bus, pan, 0.9, 0.55);
+
+      o1.start(t); o1.stop(t + 1.1);
+      o2.start(t); o2.stop(t + 0.25);
+    }
+
+    playStringPluck(freq, vel = 0.75, pan = 0, brightness = 0.5) {
+      if (!this.ready) return;
+      const ctx = this.ctx;
+      const t = ctx.currentTime + 0.003;
+      const v = clamp(vel, 0.12, 1.0);
+
+      const bus = ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.26 * v, t + 0.004);
+      bus.gain.exponentialRampToValueAtTime(0.0001, t + 1.45);
+
+      const o1 = ctx.createOscillator();
+      o1.type = 'triangle';
+      o1.frequency.setValueAtTime(freq, t);
+      o1.detune.value = -2.6;
+
+      const o2 = ctx.createOscillator();
+      o2.type = 'sawtooth';
+      o2.frequency.setValueAtTime(freq, t);
+      o2.detune.value = 2.6;
+      const o2g = ctx.createGain();
+      o2g.gain.value = 0.28;
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.value = 1.9;
+      const startCut = clamp(freq * (3.6 + brightness * 5.2), 900, 7200);
+      lp.frequency.setValueAtTime(startCut, t);
+      lp.frequency.exponentialRampToValueAtTime(Math.max(280, freq * 1.35), t + 0.65);
+
+      // Soft finger/wool pluck transient
+      const noise = ctx.createBufferSource();
+      noise.buffer = this.noiseBuf;
+      const nBP = ctx.createBiquadFilter();
+      nBP.type = 'bandpass';
+      nBP.frequency.value = clamp(freq * 3.0, 1000, 4200);
+      nBP.Q.value = 2.0;
+      const nG = ctx.createGain();
+      nG.gain.setValueAtTime(0.11 * v, t);
+      nG.gain.exponentialRampToValueAtTime(0.0001, t + 0.018);
+
+      o1.connect(lp);
+      o2.connect(o2g);
+      o2g.connect(lp);
+      lp.connect(bus);
+      noise.connect(nBP);
+      nBP.connect(nG);
+      nG.connect(bus);
+
+      this._connectVoice(bus, pan, 0.72, 0.42);
+
+      o1.start(t); o1.stop(t + 1.5);
+      o2.start(t); o2.stop(t + 1.5);
+      noise.start(t); noise.stop(t + 0.025);
+    }
+
+    playCatMeow(midiNote, style = 'sweet') {
+      if (!this.ready) return;
+      const ctx = this.ctx;
+      const t = ctx.currentTime + 0.005;
+      const baseFreq = midiToFreq(midiNote);
+      const dur = style === 'chirp' ? 0.19 : 0.36;
+
+      const src1 = ctx.createOscillator();
+      src1.type = 'sawtooth';
+      const src2 = ctx.createOscillator();
+      src2.type = 'triangle';
+
+      if (style === 'chirp') {
+        // Playful rising "mrrp!"
+        src1.frequency.setValueAtTime(baseFreq * 0.86, t);
+        src1.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, t + dur * 0.82);
+        src2.frequency.setValueAtTime(baseFreq * 0.86, t);
+        src2.frequency.exponentialRampToValueAtTime(baseFreq * 1.24, t + dur * 0.82);
+      } else {
+        // Musical cat "mew~"
+        src1.frequency.setValueAtTime(baseFreq * 1.07, t);
+        src1.frequency.exponentialRampToValueAtTime(baseFreq * 1.13, t + dur * 0.28);
+        src1.frequency.exponentialRampToValueAtTime(baseFreq * 0.94, t + dur);
+        src2.frequency.setValueAtTime(baseFreq * 1.07, t);
+        src2.frequency.exponentialRampToValueAtTime(baseFreq * 1.13, t + dur * 0.28);
+        src2.frequency.exponentialRampToValueAtTime(baseFreq * 0.94, t + dur);
+      }
+
+      // Gentle vibrato
+      const vib = ctx.createOscillator();
+      vib.frequency.value = 5.8;
+      const vibG = ctx.createGain();
+      vibG.gain.value = baseFreq * 0.018;
+      vib.connect(vibG);
+      vibG.connect(src1.frequency);
+      vibG.connect(src2.frequency);
+
+      const mix = ctx.createGain();
+      const s2g = ctx.createGain();
+      s2g.gain.value = 0.7;
+      src1.connect(mix);
+      src2.connect(s2g);
+      s2g.connect(mix);
+
+      // Dual vowel formant filters ("m" -> "ea" -> "ow")
+      const f1 = ctx.createBiquadFilter();
+      f1.type = 'bandpass';
+      f1.Q.value = 5.0;
+      f1.frequency.setValueAtTime(620, t);
+      f1.frequency.exponentialRampToValueAtTime(1020, t + dur * 0.42);
+      f1.frequency.exponentialRampToValueAtTime(700, t + dur);
+
+      const f2 = ctx.createBiquadFilter();
+      f2.type = 'bandpass';
+      f2.Q.value = 6.0;
+      f2.frequency.setValueAtTime(1550, t);
+      f2.frequency.exponentialRampToValueAtTime(2420, t + dur * 0.38);
+      f2.frequency.exponentialRampToValueAtTime(1650, t + dur);
+
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, t);
+      env.gain.linearRampToValueAtTime(0.32, t + 0.045);
+      env.gain.setValueAtTime(0.28, t + dur * 0.55);
+      env.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.03);
+
+      const f2g = ctx.createGain();
+      f2g.gain.value = 0.65;
+
+      mix.connect(f1);
+      mix.connect(f2);
+      f1.connect(env);
+      f2.connect(f2g);
+      f2g.connect(env);
+
+      this._connectVoice(env, 0, 0.55, 0.15);
+
+      src1.start(t); src1.stop(t + dur + 0.05);
+      src2.start(t); src2.stop(t + dur + 0.05);
+      vib.start(t); vib.stop(t + dur + 0.05);
+    }
+
+    playPawBat(vel = 0.75, pan = 0) {
+      if (!this.ready) return;
+      const ctx = this.ctx;
+      const t = ctx.currentTime + 0.002;
+      const v = clamp(vel, 0.2, 1.0);
+
+      // Soft brushed slap
+      const n = ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2100;
+      bp.Q.value = 1.4;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.22 * v, t);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+
+      // Muffled paw thud
+      const body = ctx.createOscillator();
+      body.type = 'sine';
+      body.frequency.setValueAtTime(220, t);
+      body.frequency.exponentialRampToValueAtTime(92, t + 0.065);
+      const bg = ctx.createGain();
+      bg.gain.setValueAtTime(0.24 * v, t);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+
+      n.connect(bp); bp.connect(ng);
+      body.connect(bg);
+
+      this._connectVoice(ng, pan, 0.35, 0.0);
+      this._connectVoice(bg, pan, 0.25, 0.0);
+
+      n.start(t); n.stop(t + 0.09);
+      body.start(t); body.stop(t + 0.09);
+    }
+
+    playBellyPat(vel = 0.85) {
+      if (!this.ready) return;
+      const ctx = this.ctx;
+      const t = ctx.currentTime + 0.002;
+
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(148, t);
+      osc.frequency.exponentialRampToValueAtTime(56, t + 0.095);
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.42 * vel, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+
+      osc.connect(g);
+      this._connectVoice(g, 0, 0.22, 0.0);
+      osc.start(t); osc.stop(t + 0.24);
+    }
+
+    playBellJingle() {
+      if (!this.ready) return;
+      const ctx = this.ctx;
+      const t = ctx.currentTime + 0.002;
+      const partials = [2380, 3560, 5020];
+      partials.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f + (Math.random() - 0.5) * 28, t);
+        const g = ctx.createGain();
+        const peak = [0.11, 0.07, 0.045][idx];
+        const dec = [0.36, 0.26, 0.18][idx];
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+        osc.connect(g);
+        this._connectVoice(g, 0, 0.75, 0.25);
+        osc.start(t);
+        osc.stop(t + dec + 0.03);
+      });
+    }
+
+    // ---- Groove Lookahead Sequencer ----
+    startGroove(onStepSchedule) {
+      this.init();
+      this.onStepSchedule = onStepSchedule;
+      if (this.grooveOn) return;
+      this.grooveOn = true;
+      this.stepIndex = 0;
+      this.nextNoteTime = this.ctx.currentTime + 0.04;
+      this.timerId = window.setInterval(() => this._scheduler(), 25);
+    }
+
+    stopGroove() {
+      this.grooveOn = false;
+      if (this.timerId !== null) {
+        clearInterval(this.timerId);
+        this.timerId = null;
+      }
+      this.visualQueue.length = 0;
+    }
+
+    _scheduler() {
+      if (!this.grooveOn || !this.ctx) return;
+      const lookahead = 0.11;
+      while (this.nextNoteTime < this.ctx.currentTime + lookahead) {
+        const step = this.stepIndex;
+        const bar = this.barIndex;
+        const swingOffset = (step % 2 === 1) ? (60 / this.bpm / 4) * 0.16 : 0;
+        const schedTime = this.nextNoteTime + swingOffset;
+
+        this._scheduleGrooveStep(step, bar, schedTime);
+        this.visualQueue.push({ step, bar, time: schedTime });
+        if (this.onStepSchedule) {
+          this.onStepSchedule(step, bar, schedTime);
+        }
+
+        const sixteenth = 60 / this.bpm / 4;
+        this.nextNoteTime += sixteenth;
+        this.stepIndex = (this.stepIndex + 1) % 16;
+        if (this.stepIndex === 0) {
+          this.barIndex = (this.barIndex + 1) % 4;
+        }
+      }
+    }
+
+    _scheduleGrooveStep(step, bar, t) {
+      const sc = SCALES[state.scaleKey];
+      const rootMidi = sc.bassRoots[bar % sc.bassRoots.length];
+      const chord = sc.chords[bar % sc.chords.length];
+
+      // Cozy lo-fi felt kick: steps 0, 6, 10 (and soft ghost on 14 every other bar)
+      if (step === 0 || step === 10) {
+        this._schedKick(t, step === 0 ? 0.85 : 0.65);
+      } else if (step === 6 && bar % 2 === 1) {
+        this._schedKick(t, 0.45);
+      }
+
+      // Soft wood rim / brush snare: steps 4, 12
+      if (step === 4 || step === 12) {
+        this._schedRim(t, step === 12 ? 0.58 : 0.48);
+        this._schedBrush(t, 0.42, true);
+      }
+
+      // Subtle brushed shaker on 8th / off-beats
+      if (step % 2 === 0) {
+        this._schedBrush(t, step % 4 === 2 ? 0.24 : 0.14, false);
+      } else if (step === 7 || step === 15) {
+        this._schedBrush(t, 0.12, false);
+      }
+
+      // Warm bass pulse
+      if (step === 0) {
+        this._playPluckBass(t, midiToFreq(rootMidi), 0.52, -0.06);
+      } else if (step === 10) {
+        this._playPluckBass(t, midiToFreq(rootMidi + 7), 0.36, 0.06);
+      } else if (step === 14 && bar === 3) {
+        this._playPluckBass(t, midiToFreq(rootMidi + 5), 0.34, 0);
+      }
+
+      // Warm breathy Rhodes chord pad on beat 1
+      if (step === 0) {
+        chord.forEach((m, idx) => {
+          this._playRhodes(t + idx * 0.022, midiToFreq(m), 0.22, (idx - 1.5) * 0.22);
+        });
+      }
+    }
+
+    _schedKick(t, vel) {
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(118, t);
+      osc.frequency.exponentialRampToValueAtTime(46, t + 0.09);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.36 * vel, t + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      osc.connect(g);
+      this._connectVoice(g, 0, 0.08, 0.0);
+      osc.start(t); osc.stop(t + 0.24);
+    }
+
+    _schedRim(t, vel) {
+      const ctx = this.ctx;
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(460, t);
+      osc.frequency.exponentialRampToValueAtTime(210, t + 0.03);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.18 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.048);
+      osc.connect(g);
+      this._connectVoice(g, 0.14, 0.32, 0.0);
+      osc.start(t); osc.stop(t + 0.055);
+    }
+
+    _schedBrush(t, vel, accent) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.value = accent ? 3600 : 5400;
+      hp.Q.value = accent ? 1.1 : 2.2;
+      const g = ctx.createGain();
+      const dur = accent ? 0.095 : 0.042;
+      g.gain.setValueAtTime(0.14 * vel, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(hp);
+      hp.connect(g);
+      this._connectVoice(g, accent ? -0.15 : 0.18, 0.22, 0.0);
+      src.start(t); src.stop(t + dur + 0.01);
+    }
+
+    sampleAnalyser() {
+      if (!this.analyser || !this.freqData) {
+        this.energy *= 0.92;
+        this.bassEnergy *= 0.92;
+        return;
+      }
+      this.analyser.getByteFrequencyData(this.freqData);
+      let sum = 0;
+      let bass = 0;
+      const n = this.freqData.length;
+      for (let i = 0; i < n; i++) {
+        const val = this.freqData[i] / 255;
+        sum += val;
+        if (i < 8) bass += val;
+      }
+      const targetE = clamp((sum / n) * 2.8, 0, 1);
+      const targetB = clamp((bass / 8) * 1.4, 0, 1);
+      this.energy = lerp(this.energy, targetE, 0.22);
+      this.bassEnergy = lerp(this.bassEnergy, targetB, 0.26);
+    }
+  }
+
+  /* =========================================================================
+   * 3. SCENE STATE, LAYOUT & PROCEDURAL ASSETS
+   * ========================================================================= */
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d');
+  const sound = new SoundEngine();
+
+  const state = {
+    w: window.innerWidth,
+    h: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    scaleKey: 'afternoon',
+    autoJam: false,
+    audioUnlocked: false,
+    interactions: 0,
+    time: 0,
+
+    // Rhythm visuals
+    currentStep: -1,
+    currentBar: 0,
+    beatPulse: 0,
+    quarterPulse: 0,
+    beatPhase: 0,
+
+    // Room geometry
+    rug: { cx: 0, cy: 0, rx: 280, ry: 175 },
+    playBounds: { left: 26, right: 800, top: 26, bottom: 520 },
+
+    // Pointer state
+    pointer: {
+      x: window.innerWidth * 0.5,
+      y: window.innerHeight * 0.55,
+      prevX: window.innerWidth * 0.5,
+      prevY: window.innerHeight * 0.55,
+      down: false,
+      activeId: null,
+      draggingBall: null,
+      pettingCat: false,
+      vx: 0,
+      vy: 0,
+      lastTime: 0,
+      petDistAccum: 0
+    }
+  };
+
+  // Cached offscreen canvases
+  const bgCanvas = document.createElement('canvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  const yarnSpriteCache = new Map();
+
+  // Particles, ripples, floating music glyphs, dust motes
+  const ripples = [];
+  const motes = [];
+  const floatNotes = [];
+  const dust = [];
+
+  // The Orange Cat state
+  const cat = {
+    x: 0,
+    y: 0,
+    scale: 1,
+    lookX: 0,
+    lookY: 0,
+    headTilt: 0,
+    headBob: 0,
+    squashX: 1,
+    squashY: 1,
+    squashVelX: 0,
+    squashVelY: 0,
+
+    // Expressions
+    blinkTimer: 2.8,
+    blinkProgress: 0,
+    happyAmount: 0, // 0..1 when petted
+    pupilDilation: 0.45, // 0.35..0.85
+    meowOpen: 0,
+    earTwitchL: 0,
+    earTwitchR: 0,
+    whiskerQuiver: 0,
+
+    // Tail physics
+    tailAngle: 0,
+    tailFlick: 0,
+    tailFlickVel: 0,
+    tailPoints: [],
+
+    // Collar bell physics
+    bellSwing: 0,
+    bellVel: 0,
+
+    // Paw batting state
+    paw: {
+      side: 1, // -1 left, 1 right
+      active: 0, // 0..1 animation progress
+      targetX: 0,
+      targetY: 0,
+      cooldown: 0
+    },
+
+    purrWaveTimer: 0
+  };
+
+  // Yarn balls array
+  const balls = [];
+
+  /* =========================================================================
+   * 4. PROCEDURAL YARN BALL SPRITE GENERATOR (Offscreen Canvas)
+   * ========================================================================= */
+  function getYarnSprite(tpl) {
+    if (yarnSpriteCache.has(tpl.name)) return yarnSpriteCache.get(tpl.name);
+
+    const size = 160;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d');
+    const cx = size / 2;
+    const cy = size / 2;
+    const r = size * 0.42;
+
+    // Tiny wool stray fuzz fibers around perimeter
+    g.save();
+    g.strokeStyle = tpl.light;
+    g.lineWidth = 1.2;
+    g.globalAlpha = 0.55;
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2 + (i % 3) * 0.08;
+      const len = 3 + ((i * 19) % 5);
+      const sx = cx + Math.cos(a) * (r - 1);
+      const sy = cy + Math.sin(a) * (r - 1);
+      const ex = cx + Math.cos(a + 0.08) * (r + len);
+      const ey = cy + Math.sin(a + 0.08) * (r + len);
+      g.beginPath();
+      g.moveTo(sx, sy);
+      g.lineTo(ex, ey);
+      g.stroke();
+    }
+    g.restore();
+
+    // Clip to yarn ball circle
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.clip();
+
+    // Base sphere warm shading
+    const baseGrad = g.createRadialGradient(cx - r * 0.34, cy - r * 0.34, r * 0.08, cx, cy, r * 1.15);
+    baseGrad.addColorStop(0, tpl.light);
+    baseGrad.addColorStop(0.55, tpl.color);
+    baseGrad.addColorStop(1, tpl.dark);
+    g.fillStyle = baseGrad;
+    g.fillRect(0, 0, size, size);
+
+    // Wrapped overlapping wool strand bundles (4 crossing bundle orientations)
+    const bundles = [
+      { angle: -0.55, count: 8, spread: 1.05 },
+      { angle: 0.42, count: 8, spread: 1.02 },
+      { angle: 1.28, count: 7, spread: 0.95 },
+      { angle: -1.35, count: 6, spread: 0.85 }
+    ];
+
+    bundles.forEach((b, bi) => {
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(b.angle);
+      for (let i = 0; i < b.count; i++) {
+        const t = (i / (b.count - 1)) * 2 - 1; // -1..1
+        const offset = t * r * 0.72 * b.spread;
+        const curve = offset * 0.46 + (bi % 2 === 0 ? 6 : -6);
+
+        // Crevice shadow behind yarn strand
+        g.beginPath();
+        g.moveTo(-r * 1.2, offset + 2.2);
+        g.quadraticCurveTo(0, curve + 2.2, r * 1.2, offset + 2.2);
+        g.strokeStyle = tpl.dark;
+        g.globalAlpha = 0.42;
+        g.lineWidth = 4.6;
+        g.lineCap = 'round';
+        g.stroke();
+
+        // Main wool strand
+        g.beginPath();
+        g.moveTo(-r * 1.2, offset);
+        g.quadraticCurveTo(0, curve, r * 1.2, offset);
+        g.strokeStyle = i % 2 === 0 ? tpl.color : tpl.light;
+        g.globalAlpha = 0.74;
+        g.lineWidth = 3.4;
+        g.stroke();
+
+        // Soft highlight ridge on wool twist
+        g.beginPath();
+        g.moveTo(-r * 1.0, offset - 1.0);
+        g.quadraticCurveTo(0, curve - 1.0, r * 1.0, offset - 1.0);
+        g.strokeStyle = '#FFF7EB';
+        g.globalAlpha = 0.16;
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+      g.restore();
+    });
+
+    // Global directional sunlight & soft bottom-right shadow over strands
+    const shadeGrad = g.createRadialGradient(cx - r * 0.36, cy - r * 0.36, r * 0.1, cx + r * 0.1, cy + r * 0.15, r * 1.15);
+    shadeGrad.addColorStop(0, 'rgba(255, 248, 232, 0.28)');
+    shadeGrad.addColorStop(0.55, 'rgba(255, 248, 232, 0.0)');
+    shadeGrad.addColorStop(1, 'rgba(32, 16, 8, 0.32)');
+    g.fillStyle = shadeGrad;
+    g.fillRect(0, 0, size, size);
+
+    g.restore();
+
+    // Subtle crisp edge definition
+    g.beginPath();
+    g.arc(cx, cy, r, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(48, 26, 12, 0.16)';
+    g.lineWidth = 1.5;
+    g.stroke();
+
+    yarnSpriteCache.set(tpl.name, c);
+    return c;
+  }
+
+  /* =========================================================================
+   * 5. BACKGROUND FLOOR & OVAL WOVEN RUG RENDERER (CACHED)
+   * ========================================================================= */
+  function renderBackdrop() {
+    const { w, h, dpr, rug } = state;
+    const pal = SCALES[state.scaleKey].palette;
+
+    bgCanvas.width = Math.max(1, Math.floor(w * dpr));
+    bgCanvas.height = Math.max(1, Math.floor(h * dpr));
+    bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Warm sunlit wood floor gradient
+    const floorGrad = bgCtx.createLinearGradient(0, 0, w * 0.75, h);
+    floorGrad.addColorStop(0, pal.floorA);
+    floorGrad.addColorStop(1, pal.floorB);
+    bgCtx.fillStyle = floorGrad;
+    bgCtx.fillRect(0, 0, w, h);
+
+    // Subtle horizontal wooden floorboards
+    const plankH = clamp(Math.round(h / 10), 54, 82);
+    bgCtx.lineWidth = 1;
+    for (let y = plankH; y < h; y += plankH) {
+      bgCtx.strokeStyle = pal.plankLine;
+      bgCtx.beginPath();
+      bgCtx.moveTo(0, y + 0.5);
+      bgCtx.lineTo(w, y + 0.5);
+      bgCtx.stroke();
+
+      // Staggered vertical plank seams
+      const seamX = (((y * 173) % Math.max(240, Math.floor(w * 0.72))) + 90) % w;
+      bgCtx.beginPath();
+      bgCtx.moveTo(seamX, y - plankH);
+      bgCtx.lineTo(seamX, y);
+      bgCtx.stroke();
+
+      // Gentle wood grain waves
+      bgCtx.strokeStyle = pal.grainLine;
+      for (let g = 0; g < 2; g++) {
+        const gy = y - plankH * (0.28 + g * 0.44);
+        bgCtx.beginPath();
+        bgCtx.moveTo(0, gy);
+        bgCtx.bezierCurveTo(w * 0.33, gy + (g ? 4 : -4), w * 0.66, gy - (g ? 3 : -3), w, gy + 1);
+        bgCtx.stroke();
+      }
+    }
+
+    // Subtle room vignette (stronger in warm night lamp mode)
+    const vig = bgCtx.createRadialGradient(rug.cx, rug.cy - 20, Math.min(w, h) * 0.18, rug.cx, rug.cy, Math.max(w, h) * 0.78);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, SCALES[state.scaleKey].dark ? 'rgba(8, 5, 3, 0.55)' : 'rgba(92, 62, 32, 0.11)');
+    bgCtx.fillStyle = vig;
+    bgCtx.fillRect(0, 0, w, h);
+
+    // Cozy oval braided rug shadow
+    bgCtx.save();
+    bgCtx.beginPath();
+    bgCtx.ellipse(rug.cx + 4, rug.cy + 10, rug.rx + 4, rug.ry + 4, 0, 0, Math.PI * 2);
+    bgCtx.fillStyle = pal.shadowColor;
+    bgCtx.fill();
+
+    // Rug outer border
+    bgCtx.beginPath();
+    bgCtx.ellipse(rug.cx, rug.cy, rug.rx, rug.ry, 0, 0, Math.PI * 2);
+    bgCtx.fillStyle = pal.rugBorder;
+    bgCtx.fill();
+
+    // Rug main woven face
+    bgCtx.beginPath();
+    bgCtx.ellipse(rug.cx, rug.cy, rug.rx - 10, rug.ry - 8, 0, 0, Math.PI * 2);
+    const rugGrad = bgCtx.createRadialGradient(rug.cx - rug.rx * 0.25, rug.cy - rug.ry * 0.25, 16, rug.cx, rug.cy, rug.rx);
+    rugGrad.addColorStop(0, pal.rugBase);
+    rugGrad.addColorStop(1, pal.rugMid);
+    bgCtx.fillStyle = rugGrad;
+    bgCtx.fill();
+
+    // Subtle concentric woven braid rings
+    bgCtx.strokeStyle = SCALES[state.scaleKey].dark ? 'rgba(255, 232, 200, 0.05)' : 'rgba(148, 114, 78, 0.09)';
+    bgCtx.lineWidth = 1.2;
+    for (let k = 1; k <= 5; k++) {
+      const ratio = 0.22 + k * 0.14;
+      bgCtx.beginPath();
+      bgCtx.ellipse(rug.cx, rug.cy, rug.rx * ratio, rug.ry * ratio, 0, 0, Math.PI * 2);
+      bgCtx.stroke();
+    }
+    bgCtx.restore();
+  }
+
+  /* =========================================================================
+   * 6. LAYOUT, BALL INITIALIZATION & ANCHOR POSITIONS
+   * ========================================================================= */
+  function computeLayout(repositionBalls = false) {
+    state.w = window.innerWidth;
+    state.h = window.innerHeight;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    canvas.width = Math.max(1, Math.floor(state.w * state.dpr));
+    canvas.height = Math.max(1, Math.floor(state.h * state.dpr));
+
+    const minDim = Math.min(state.w, state.h);
+    const bottomReserve = state.w <= 680 ? 116 : 90;
+    const topReserve = 66;
+    const usableH = Math.max(260, state.h - bottomReserve - topReserve);
+
+    state.playBounds = {
+      left: 22,
+      right: state.w - 22,
+      top: 22,
+      bottom: state.h - bottomReserve
+    };
+
+    const cx = state.w * 0.5;
+    const cy = topReserve + usableH * 0.52;
+    const rx = clamp(state.w * 0.37, 160, 410);
+    const ry = clamp(usableH * 0.42, 115, 255);
+    state.rug = { cx, cy, rx, ry };
+
+    cat.x = cx;
+    cat.y = cy - ry * 0.12;
+    cat.scale = clamp(minDim / 700, 0.66, 1.16);
+
+    // Update anchor buttons around the rug rim
+    updateAnchors(repositionBalls);
+
+    // Initialize floating dust motes if empty
+    if (dust.length === 0) {
+      for (let i = 0; i < 28; i++) {
+        dust.push({
+          x: Math.random() * state.w,
+          y: Math.random() * state.h,
+          r: 1.1 + Math.random() * 2.1,
+          speedX: 3 + Math.random() * 6,
+          speedY: -2 + Math.random() * 5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    renderBackdrop();
+  }
+
+  function getAnchorPos(index, total) {
+    const { cx, cy, rx, ry } = state.rug;
+    // Arrange wooden yarn-anchor buttons around the lower & side arc of the rug
+    const spreadStart = Math.PI * 0.10;
+    const spreadEnd = Math.PI * 0.90;
+    const t = total <= 1 ? 0.5 : index / (total - 1);
+    const angle = lerp(spreadStart, spreadEnd, t);
+    return {
+      x: cx + Math.cos(angle) * (rx * 0.94),
+      y: cy + Math.sin(angle) * (ry * 0.94)
+    };
+  }
+
+  function updateAnchors(repositionBalls) {
+    const total = balls.length;
+    const { cx, cy, rx, ry } = state.rug;
+    balls.forEach((b, i) => {
+      const a = getAnchorPos(i, total);
+      b.anchorX = a.x;
+      b.anchorY = a.y;
+      if (repositionBalls) {
+        // Fan yarn balls inward with graceful playable string lengths around the cat
+        const angle = lerp(Math.PI * 0.14, Math.PI * 0.86, total <= 1 ? 0.5 : i / (total - 1));
+        const radX = (i === 0 || i === total - 1) ? rx * 0.48 : rx * 0.36;
+        const radY = (i === 0 || i === total - 1) ? ry * 0.24 : ry * 0.48;
+        b.x = cx + Math.cos(angle) * radX;
+        b.y = cy + Math.sin(angle) * radY + 14;
+        b.vx = 0;
+        b.vy = 0;
+      } else {
+        b.x = clamp(b.x, state.playBounds.left + b.r, state.playBounds.right - b.r);
+        b.y = clamp(b.y, state.playBounds.top + b.r, state.playBounds.bottom - b.r);
+      }
+    });
+  }
+
+  function createBall(tplIndex, spawnGentle = false) {
+    const tpl = YARN_TEMPLATES[tplIndex % YARN_TEMPLATES.length];
+    const scaleFactor = clamp(Math.min(state.w, state.h) / 740, 0.76, 1.08);
+    const r = Math.round(tpl.radius * scaleFactor);
+    const idx = balls.length;
+    const { cx, cy, rx, ry } = state.rug;
+
+    const b = {
+      id: idx,
+      tpl,
+      r,
+      x: cx + (Math.random() - 0.5) * rx * 0.9,
+      y: cy + ry * 0.25 + (Math.random() - 0.5) * ry * 0.4,
+      vx: spawnGentle ? (Math.random() - 0.5) * 260 : 0,
+      vy: spawnGentle ? -120 - Math.random() * 140 : 0,
+      angle: Math.random() * Math.PI * 2,
+      squashX: 1,
+      squashY: 1,
+      squashAngle: 0,
+      glow: 0,
+      anchorX: cx,
+      anchorY: cy + ry * 0.9,
+
+      // String vibration physics
+      vibAmp: 0,
+      vibPhase: 0,
+      vibFreq: 34,
+      pluckT: 0.5,
+      pluckCooldown: 0,
+      batCooldown: 0,
+      lastNoteLabel: '',
+      noteLabelAlpha: 0
+    };
+
+    getYarnSprite(tpl);
+    balls.push(b);
+    updateAnchors(!spawnGentle);
+
+    if (spawnGentle) {
+      // Drop from upper side with a gentle musical bounce
+      const side = idx % 2 === 0 ? -1 : 1;
+      b.x = cx + side * rx * 0.58;
+      b.y = state.playBounds.top + r + 24;
+      b.vx = -side * (140 + Math.random() * 90);
+      b.vy = 110;
+    }
+    return b;
+  }
+
+  function resetBalls() {
+    balls.length = 0;
+    for (let i = 0; i < 4; i++) {
+      createBall(i, false);
+    }
+    updateAnchors(true);
+    // Gentle welcoming arpeggio when resetting if audio ready
+    if (state.audioUnlocked) {
+      const sc = SCALES[state.scaleKey];
+      balls.forEach((b, i) => {
+        const midi = sc.notes[i * 2 % sc.notes.length] + b.tpl.oct;
+        setTimeout(() => {
+          sound.playVoice(b.tpl.voice, midiToFreq(midi), 0.45, getPan(b.x));
+          b.glow = 0.8;
+          b.vibAmp = 10;
+          spawnRipple(b.x, b.y, b.tpl.color, 0.7);
+        }, i * 75);
+      });
+    }
+  }
+
+  /* =========================================================================
+   * 7. MUSICAL TRIGGERS & VISUAL EFFECTS HELPERS
+   * ========================================================================= */
+  function unlockAudio() {
+    if (!state.audioUnlocked) {
+      sound.init();
+      state.audioUnlocked = true;
+      document.getElementById('wakeHint').classList.add('hidden');
+    } else if (sound.ctx && sound.ctx.state === 'suspended') {
+      sound.ctx.resume().catch(() => {});
+    }
+    state.interactions++;
+    if (state.interactions >= 3) {
+      document.getElementById('guideText').classList.add('dimmed');
+    }
+  }
+
+  function getPan(x) {
+    return clamp((x / Math.max(1, state.w)) * 2 - 1, -0.82, 0.82);
+  }
+
+  function pickScaleMidiFromNorm(norm01, octaveOffset = 0) {
+    const notes = SCALES[state.scaleKey].notes;
+    const idx = clamp(Math.floor(norm01 * notes.length), 0, notes.length - 1);
+    return notes[idx] + octaveOffset;
+  }
+
+  function spawnRipple(x, y, color, intensity = 0.8) {
+    ripples.push({
+      x, y,
+      r: 12,
+      maxR: 62 + intensity * 72,
+      alpha: 0.42 * intensity,
+      color,
+      lineWidth: 1.4 + intensity * 1.4
+    });
+    if (ripples.length > 36) ripples.shift();
+  }
+
+  function spawnFloatNote(x, y, color, doubleNote = false) {
+    floatNotes.push({
+      x: x + (Math.random() - 0.5) * 14,
+      y: y - 10,
+      vx: (Math.random() - 0.5) * 18,
+      vy: -26 - Math.random() * 20,
+      alpha: 0.92,
+      scale: 0.75 + Math.random() * 0.35,
+      color,
+      doubleNote,
+      rot: (Math.random() - 0.5) * 0.25
+    });
+    if (floatNotes.length > 28) floatNotes.shift();
+  }
+
+  function spawnWoolSparks(x, y, color, count = 5) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 35 + Math.random() * 85;
+      motes.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 15,
+        r: 2 + Math.random() * 2.5,
+        alpha: 0.85,
+        color
+      });
+    }
+    if (motes.length > 80) motes.splice(0, motes.length - 80);
+  }
+
+  function triggerBallNote(ball, normPitch, velocity01, showNote = true) {
+    const sc = SCALES[state.scaleKey];
+    let midi = pickScaleMidiFromNorm(normPitch, ball.tpl.oct);
+
+    // Keep bass warm and lead bright
+    if (ball.tpl.voice === 'bass') {
+      const barRoot = sc.bassRoots[state.currentBar % sc.bassRoots.length];
+      const choices = [barRoot, barRoot + 7, barRoot + 12, pickScaleMidiFromNorm(normPitch, -12)];
+      midi = choices[Math.floor(normPitch * choices.length) % choices.length];
+    }
+
+    const freq = midiToFreq(midi);
+    const pan = getPan(ball.x);
+    sound.playVoice(ball.tpl.voice, freq, velocity01, pan);
+
+    ball.glow = Math.min(1, ball.glow + 0.75 * velocity01 + 0.25);
+    ball.lastNoteLabel = midiToName(midi);
+    ball.noteLabelAlpha = 1;
+
+    // Make cat ears react subtly to left/right sound!
+    if (pan < -0.12) cat.earTwitchL = Math.max(cat.earTwitchL, 0.55 * velocity01);
+    else if (pan > 0.12) cat.earTwitchR = Math.max(cat.earTwitchR, 0.55 * velocity01);
+    else {
+      cat.earTwitchL = Math.max(cat.earTwitchL, 0.35 * velocity01);
+      cat.earTwitchR = Math.max(cat.earTwitchR, 0.35 * velocity01);
+    }
+
+    spawnRipple(ball.x, ball.y, ball.tpl.color, velocity01);
+    if (showNote && velocity01 > 0.25) {
+      spawnFloatNote(ball.x, ball.y - ball.r * 0.7, ball.tpl.color, velocity01 > 0.68);
+    }
+  }
+
+  function pluckYarnString(ball, tPos, swipeSpeed, pluckX, pluckY) {
+    if (ball.pluckCooldown > 0) return;
+    ball.pluckCooldown = 0.085;
+
+    const length = dist(ball.anchorX, ball.anchorY, ball.x, ball.y);
+    const maxLen = Math.max(state.rug.rx * 1.45, 300);
+    // Stretching yarn taut raises pitch smoothly across scale!
+    const tensionNorm = clamp((length - 36) / maxLen, 0, 1);
+    const midi = pickScaleMidiFromNorm(tensionNorm, ball.tpl.oct === -12 ? -12 : 0);
+    const freq = midiToFreq(midi);
+    const vel = clamp(0.28 + swipeSpeed / 950, 0.28, 0.95);
+    const pan = getPan(pluckX);
+
+    sound.playStringPluck(freq, vel, pan, tensionNorm);
+
+    // Visual string standing-wave excitation
+    const dir = (state.pointer.vy >= 0 ? 1 : -1);
+    ball.vibAmp = clamp(12 + swipeSpeed * 0.028, 12, 34) * dir;
+    ball.vibPhase = 0;
+    ball.vibFreq = 26 + tensionNorm * 28;
+    ball.pluckT = clamp(tPos, 0.15, 0.85);
+    ball.glow = Math.max(ball.glow, 0.7);
+    ball.lastNoteLabel = midiToName(midi);
+    ball.noteLabelAlpha = 0.95;
+
+    // Tiny physical tug on yarn ball when you pluck its string
+    const dx = ball.anchorX - ball.x;
+    const dy = ball.anchorY - ball.y;
+    const d = Math.hypot(dx, dy) || 1;
+    ball.vx += (dx / d) * 28 * vel;
+    ball.vy += (dy / d) * 28 * vel;
+
+    // Ear & whisker reaction
+    if (pan < 0) cat.earTwitchL = Math.max(cat.earTwitchL, 0.6);
+    else cat.earTwitchR = Math.max(cat.earTwitchR, 0.6);
+
+    spawnRipple(pluckX, pluckY, ball.tpl.color, vel * 0.72);
+    spawnWoolSparks(pluckX, pluckY, ball.tpl.light, 4);
+    spawnFloatNote(pluckX, pluckY, ball.tpl.color, false);
+  }
+
+  function triggerCatMeow(style = 'sweet') {
+    const sc = SCALES[state.scaleKey];
+    const chord = sc.chords[state.currentBar % sc.chords.length];
+    const midi = chord[Math.floor(Math.random() * chord.length)] + (style === 'chirp' ? 12 : 5);
+    sound.playCatMeow(clamp(midi, 62, 79), style);
+
+    cat.meowOpen = 1;
+    cat.whiskerQuiver = 1;
+    cat.earTwitchL = 0.8;
+    cat.earTwitchR = 0.8;
+    cat.squashVelY += 2.2;
+    cat.squashVelX -= 1.6;
+    spawnFloatNote(cat.x + (Math.random() - 0.5) * 24, cat.y - 72 * cat.scale, '#DF7A32', true);
+  }
+
+  function triggerCatBat(ball) {
+    if (ball.batCooldown > 0) return;
+    ball.batCooldown = 0.45;
+    cat.paw.cooldown = 0.18;
+
+    const dx = ball.x - cat.x;
+    const dy = ball.y - (cat.y + 10 * cat.scale);
+    const d = Math.hypot(dx, dy) || 1;
+    const nx = dx / d;
+    const ny = dy / d;
+
+    // Paw swipe toward ball
+    cat.paw.side = dx >= 0 ? 1 : -1;
+    cat.paw.active = 1.0;
+    cat.paw.targetX = ball.x;
+    cat.paw.targetY = ball.y;
+    cat.bellVel += cat.paw.side * 9;
+    cat.squashVelY += 1.6;
+    cat.squashVelX -= 1.2;
+
+    // Bat impulse with playful angle spread
+    const angle = Math.atan2(ny, nx) + (Math.random() - 0.5) * 0.55;
+    const speed = 380 + Math.random() * 210;
+    ball.vx = Math.cos(angle) * speed;
+    ball.vy = Math.sin(angle) * speed;
+    ball.squashX = 1.22;
+    ball.squashY = 0.8;
+    ball.squashAngle = angle;
+
+    // Crisp paw bat sound + pitched harmony note
+    const pan = getPan(ball.x);
+    sound.playPawBat(0.78, pan);
+
+    const sc = SCALES[state.scaleKey];
+    const chord = sc.chords[state.currentBar % sc.chords.length];
+    const midi = chord[ball.id % chord.length] + (ball.tpl.oct === -12 ? -12 : 12);
+    sound.playVoice(ball.tpl.voice, midiToFreq(midi), 0.72, pan);
+    ball.glow = 1;
+    ball.lastNoteLabel = midiToName(midi);
+    ball.noteLabelAlpha = 1;
+
+    spawnRipple(ball.x, ball.y, '#E8873A', 0.9);
+    spawnWoolSparks(ball.x, ball.y, ball.tpl.light, 7);
+    spawnFloatNote(ball.x, ball.y - ball.r, ball.tpl.color, true);
+
+    // Occasional delighted chirp
+    if (Math.random() < 0.24) {
+      triggerCatMeow('chirp');
+    }
+  }
+
+  /* =========================================================================
+   * 8. GEOMETRY HIT-TESTING (CAT ZONES, BALLS, STRINGS)
+   * ========================================================================= */
+  function hitTestCat(x, y) {
+    const s = cat.scale;
+    const headX = cat.x;
+    const headY = cat.y - 44 * s;
+    const bellX = cat.x + Math.sin(cat.bellSwing) * 8 * s;
+    const bellY = cat.y - 4 * s;
+    const bellyX = cat.x;
+    const bellyY = cat.y + 22 * s;
+
+    if (dist(x, y, bellX, bellY) < 16 * s) return 'bell';
+    if (dist(x, y, headX, headY) < 48 * s) return 'head';
+
+    // Check tail points
+    for (let i = 2; i < cat.tailPoints.length; i++) {
+      const tp = cat.tailPoints[i];
+      if (dist(x, y, tp.x, tp.y) < 18 * s) return 'tail';
+    }
+
+    // Elliptical body hit test
+    const bx = (x - bellyX) / (54 * s);
+    const by = (y - bellyY) / (46 * s);
+    if (bx * bx + by * by <= 1) return 'belly';
+    return null;
+  }
+
+  function hitTestBall(x, y) {
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      if (dist(x, y, b.x, b.y) <= b.r + 9) return b;
+    }
+    return null;
+  }
+
+  function hitTestAnchor(x, y) {
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (dist(x, y, b.anchorX, b.anchorY) <= 15) return b;
+    }
+    return null;
+  }
+
+  // Segment intersection check for silky yarn-string strumming
+  function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+    const rX = bx - ax, rY = by - ay;
+    const sX = dx - cx, sY = dy - cy;
+    const denom = rX * sY - rY * sX;
+    if (Math.abs(denom) < 1e-6) return null;
+    const u = ((cx - ax) * rY - (cy - ay) * rX) / denom;
+    const t = ((cx - ax) * sY - (cy - ay) * sX) / denom;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1) {
+      return { x: cx + u * sX, y: cy + u * sY, u };
+    }
+    return null;
+  }
+
+  function getStringMidpoint(ball) {
+    const mx = (ball.anchorX + ball.x) * 0.5;
+    const my = (ball.anchorY + ball.y) * 0.5;
+    const len = dist(ball.anchorX, ball.anchorY, ball.x, ball.y);
+    const slack = clamp(1 - len / (state.rug.rx * 1.15), 0, 1);
+    const sag = slack * 36;
+    return { x: mx, y: my + sag };
+  }
+
+  function checkStringStrum(px, py, nx, ny, speed) {
+    if (!state.audioUnlocked) return;
+    if (dist(px, py, nx, ny) < 1.5) return;
+
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (b === state.pointer.draggingBall) continue;
+      const mid = getStringMidpoint(b);
+
+      // Approximate draped yarn curve with 2 segments: anchor -> mid -> ball
+      let hit = segmentsIntersect(px, py, nx, ny, b.anchorX, b.anchorY, mid.x, mid.y);
+      let tPos = 0.25;
+      if (hit) {
+        tPos = hit.u * 0.5;
+      } else {
+        hit = segmentsIntersect(px, py, nx, ny, mid.x, mid.y, b.x, b.y);
+        if (hit) tPos = 0.5 + hit.u * 0.5;
+      }
+
+      if (hit) {
+        pluckYarnString(b, tPos, speed, hit.x, hit.y);
+      }
+    }
+  }
+
+  /* =========================================================================
+   * 9. POINTER & KEYBOARD INTERACTION HANDLERS
+   * ========================================================================= */
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    canvas.setPointerCapture(e.pointerId);
+    const p = getCanvasPos(e);
+    const ptr = state.pointer;
+    ptr.down = true;
+    ptr.activeId = e.pointerId;
+    ptr.x = ptr.prevX = p.x;
+    ptr.y = ptr.prevY = p.y;
+    ptr.vx = 0;
+    ptr.vy = 0;
+    ptr.lastTime = performance.now();
+    ptr.petDistAccum = 0;
+
+    // 1. Grab a yarn ball?
+    const ball = hitTestBall(p.x, p.y);
+    if (ball) {
+      ptr.draggingBall = ball;
+      ball.vx = 0;
+      ball.vy = 0;
+      ball.squashX = 1.16;
+      ball.squashY = 0.86;
+      canvas.classList.add('grabbing');
+      const norm = clamp(ball.x / Math.max(1, state.w), 0, 1);
+      triggerBallNote(ball, norm, 0.45, false);
+      return;
+    }
+
+    // 2. Tap a wooden anchor button? Plucks its string cleanly
+    const anchorBall = hitTestAnchor(p.x, p.y);
+    if (anchorBall) {
+      const mid = getStringMidpoint(anchorBall);
+      pluckYarnString(anchorBall, 0.25, 420, mid.x, mid.y);
+      return;
+    }
+
+    // 3. Interact with the orange cat!
+    const zone = hitTestCat(p.x, p.y);
+    if (zone) {
+      if (zone === 'bell') {
+        sound.playBellJingle();
+        cat.bellVel += (Math.random() > 0.5 ? 1 : -1) * 16;
+        cat.earTwitchL = 0.7;
+        cat.earTwitchR = 0.7;
+        spawnRipple(cat.x, cat.y - 4 * cat.scale, '#E5B249', 0.75);
+        spawnFloatNote(cat.x, cat.y - 18 * cat.scale, '#E5B249', false);
+        return;
+      }
+      if (zone === 'tail') {
+        cat.tailFlickVel += (Math.random() > 0.5 ? 1 : -1) * 14;
+        triggerCatMeow('chirp');
+        // Quick playful 3-note harp flourish along the tail
+        const sc = SCALES[state.scaleKey].notes;
+        [0, 2, 4].forEach((idx, k) => {
+          setTimeout(() => {
+            sound.playStringPluck(midiToFreq(sc[idx]), 0.45, 0.25, 0.65);
+          }, k * 55);
+        });
+        spawnRipple(p.x, p.y, '#EA8C38', 0.7);
+        return;
+      }
+      if (zone === 'belly') {
+        sound.playBellyPat(0.85);
+        cat.squashVelX += 3.2;
+        cat.squashVelY -= 2.8;
+        cat.bellVel += 7;
+        spawnRipple(cat.x, cat.y + 20 * cat.scale, '#EA8C38', 0.85);
+        if (Math.random() < 0.65) triggerCatMeow('sweet');
+        // Also allow rubbing into petting
+        ptr.pettingCat = true;
+        canvas.classList.add('petting');
+        return;
+      }
+      if (zone === 'head') {
+        ptr.pettingCat = true;
+        canvas.classList.add('petting');
+        sound.setPurr(true);
+        cat.squashVelX += 1.4;
+        cat.squashVelY -= 1.2;
+        const sc = SCALES[state.scaleKey].notes;
+        sound.playVoice('celesta', midiToFreq(sc[4] + 12), 0.45, 0);
+        spawnRipple(cat.x, cat.y - 40 * cat.scale, '#F0A454', 0.55);
+        return;
+      }
+    }
+
+    // 4. Tap empty floor: gently toss the nearest ball toward the tap!
+    if (balls.length > 0) {
+      let nearest = balls[0];
+      let bestD = Infinity;
+      for (const b of balls) {
+        const d = dist(p.x, p.y, b.x, b.y);
+        if (d < bestD) { bestD = d; nearest = b; }
+      }
+      const dx = p.x - nearest.x;
+      const dy = p.y - nearest.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const impulse = clamp(d * 2.1, 220, 520);
+      nearest.vx += (dx / d) * impulse;
+      nearest.vy += (dy / d) * impulse;
+      nearest.squashX = 1.15;
+      nearest.squashY = 0.86;
+      nearest.squashAngle = Math.atan2(dy, dx);
+      spawnRipple(p.x, p.y, nearest.tpl.color, 0.45);
+      triggerBallNote(nearest, clamp(p.x / Math.max(1, state.w), 0, 1), 0.52, true);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const p = getCanvasPos(e);
+    const ptr = state.pointer;
+    const now = performance.now();
+    const dt = Math.max(0.006, (now - ptr.lastTime) / 1000);
+    const dx = p.x - ptr.x;
+    const dy = p.y - ptr.y;
+    const instVx = dx / dt;
+    const instVy = dy / dt;
+    const speed = Math.hypot(instVx, instVy);
+
+    ptr.prevX = ptr.x;
+    ptr.prevY = ptr.y;
+    ptr.x = p.x;
+    ptr.y = p.y;
+    ptr.vx = lerp(ptr.vx, instVx, 0.42);
+    ptr.vy = lerp(ptr.vy, instVy, 0.42);
+    ptr.lastTime = now;
+
+    if (ptr.draggingBall) {
+      const b = ptr.draggingBall;
+      const prevX = b.x;
+      const prevY = b.y;
+      b.x = clamp(p.x, state.playBounds.left + b.r, state.playBounds.right - b.r);
+      b.y = clamp(p.y, state.playBounds.top + b.r, state.playBounds.bottom - b.r);
+      const moveD = dist(prevX, prevY, b.x, b.y);
+      b.angle += (b.x - prevX) / Math.max(12, b.r);
+
+      // Update live pitch preview label while tuning yarn string tension
+      const len = dist(b.anchorX, b.anchorY, b.x, b.y);
+      const maxLen = Math.max(state.rug.rx * 1.45, 300);
+      const tensionNorm = clamp((len - 36) / maxLen, 0, 1);
+      const midi = pickScaleMidiFromNorm(tensionNorm, b.tpl.oct === -12 ? -12 : 0);
+      b.lastNoteLabel = midiToName(midi);
+      b.noteLabelAlpha = 0.85;
+
+      // Subtle rolling friction shimmer if dragged briskly
+      if (moveD > 26 && b.pluckCooldown <= 0) {
+        b.pluckCooldown = 0.16;
+        sound.playVoice(b.tpl.voice, midiToFreq(midi), 0.22, getPan(b.x));
+      }
+      return;
+    }
+
+    if (ptr.pettingCat && ptr.down) {
+      const zone = hitTestCat(p.x, p.y);
+      if (zone === 'head' || zone === 'belly') {
+        sound.setPurr(true);
+        ptr.petDistAccum += Math.hypot(dx, dy);
+        cat.whiskerQuiver = Math.min(1, cat.whiskerQuiver + 0.08);
+        if (ptr.petDistAccum > 48) {
+          ptr.petDistAccum = 0;
+          const sc = SCALES[state.scaleKey].notes;
+          const pick = sc[Math.floor(Math.random() * sc.length)] + 12;
+          sound.playVoice('celesta', midiToFreq(pick), 0.28, getPan(p.x) * 0.4);
+          spawnWoolSparks(p.x, p.y, '#F6C278', 3);
+        }
+      } else {
+        sound.setPurr(false);
+      }
+      return;
+    }
+
+    // Hover or drag across any yarn string -> pluck it!
+    checkStringStrum(ptr.prevX, ptr.prevY, ptr.x, ptr.y, speed);
+
+    // Subtle cursor hint
+    const overBall = hitTestBall(p.x, p.y);
+    const overCat = hitTestCat(p.x, p.y);
+    if (overBall) {
+      canvas.style.cursor = 'grab';
+    } else if (overCat) {
+      canvas.style.cursor = 'pointer';
+    } else {
+      canvas.style.cursor = 'default';
+    }
+  });
+
+  function endPointer(e) {
+    const ptr = state.pointer;
+    if (ptr.activeId !== null && e.pointerId !== undefined && e.pointerId !== ptr.activeId) return;
+    if (ptr.draggingBall) {
+      const b = ptr.draggingBall;
+      const maxThrow = 1050;
+      const spd = Math.hypot(ptr.vx, ptr.vy);
+      if (spd > 60) {
+        const clamped = Math.min(spd, maxThrow);
+        b.vx = (ptr.vx / spd) * clamped * 0.82;
+        b.vy = (ptr.vy / spd) * clamped * 0.82;
+        b.squashX = 1.18;
+        b.squashY = 0.84;
+        b.squashAngle = Math.atan2(b.vy, b.vx);
+      }
+      ptr.draggingBall = null;
+    }
+    if (ptr.pettingCat) {
+      ptr.pettingCat = false;
+      sound.setPurr(false);
+    }
+    ptr.down = false;
+    ptr.activeId = null;
+    canvas.classList.remove('grabbing', 'petting');
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  window.addEventListener('blur', () => {
+    sound.setPurr(false);
+    state.pointer.down = false;
+    state.pointer.draggingBall = null;
+    state.pointer.pettingCat = false;
+  });
+
+  // Keyboard playability
+  const KEY_SCALE_MAP = { a: 0, s: 1, d: 2, f: 3, g: 4, h: 5, j: 6, k: 7, l: 8 };
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const key = e.key.toLowerCase();
+
+    if (key === ' ') {
+      e.preventDefault();
+      toggleGroove();
+      return;
+    }
+    if (key === 'm') {
+      unlockAudio();
+      triggerCatMeow('sweet');
+      return;
+    }
+    if (key >= '1' && key <= '6') {
+      unlockAudio();
+      const idx = parseInt(key, 10) - 1;
+      if (balls[idx]) {
+        const b = balls[idx];
+        const dx = cat.x - b.x;
+        const dy = cat.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        b.vx += (dx / d) * 360 + (Math.random() - 0.5) * 140;
+        b.vy += (dy / d) * 360 + (Math.random() - 0.5) * 140;
+        triggerBallNote(b, (idx + 0.5) / balls.length, 0.72, true);
+      }
+      return;
+    }
+    if (key in KEY_SCALE_MAP) {
+      if (key === 'j' && e.shiftKey) {
+        toggleAutoJam();
+        return;
+      }
+      unlockAudio();
+      const sc = SCALES[state.scaleKey].notes;
+      const deg = KEY_SCALE_MAP[key] % sc.length;
+      const b = balls[deg % balls.length];
+      if (b) {
+        const mid = getStringMidpoint(b);
+        const freq = midiToFreq(sc[deg]);
+        sound.playStringPluck(freq, 0.7, getPan(b.x), deg / sc.length);
+        b.vibAmp = (Math.random() > 0.5 ? 1 : -1) * 20;
+        b.vibPhase = 0;
+        b.glow = 0.85;
+        b.lastNoteLabel = midiToName(sc[deg]);
+        b.noteLabelAlpha = 1;
+        spawnRipple(mid.x, mid.y, b.tpl.color, 0.65);
+        spawnFloatNote(mid.x, mid.y, b.tpl.color, false);
+      }
+    }
+  });
+
+  /* =========================================================================
+   * 10. UI CONTROLS WIRING
+   * ========================================================================= */
+  const btnGroove = document.getElementById('btnGroove');
+  const iconGroove = document.getElementById('iconGroove');
+  const btnAuto = document.getElementById('btnAuto');
+  const btnBpmDown = document.getElementById('btnBpmDown');
+  const btnBpmUp = document.getElementById('btnBpmUp');
+  const bpmVal = document.getElementById('bpmVal');
+  const btnAddBall = document.getElementById('btnAddBall');
+  const btnReset = document.getElementById('btnReset');
+  const btnMute = document.getElementById('btnMute');
+  const iconSound = document.getElementById('iconSound');
+  const scaleButtons = document.querySelectorAll('#scaleGroup button');
+
+  function toggleGroove() {
+    unlockAudio();
+    if (sound.grooveOn) {
+      sound.stopGroove();
+      btnGroove.classList.remove('active');
+      btnGroove.setAttribute('aria-pressed', 'false');
+      iconGroove.innerHTML = '<polygon points="6 4 20 12 6 20 6 4"></polygon>';
+    } else {
+      sound.startGroove(null);
+      btnGroove.classList.add('active');
+      btnGroove.setAttribute('aria-pressed', 'true');
+      iconGroove.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
+    }
+  }
+
+  function toggleAutoJam() {
+    unlockAudio();
+    state.autoJam = !state.autoJam;
+    btnAuto.classList.toggle('active', state.autoJam);
+    btnAuto.setAttribute('aria-pressed', String(state.autoJam));
+    if (state.autoJam && !sound.grooveOn) {
+      toggleGroove();
+    }
+    if (state.autoJam && balls.length > 0) {
+      // Kick off playfully right away
+      const b = balls[Math.floor(Math.random() * balls.length)];
+      triggerCatBat(b);
+    }
+  }
+
+  function setScale(key) {
+    if (!SCALES[key]) return;
+    state.scaleKey = key;
+    document.body.classList.toggle('theme-night', SCALES[key].dark);
+    scaleButtons.forEach((btn) => {
+      const active = btn.dataset.scale === key;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', String(active));
+    });
+    renderBackdrop();
+
+    if (state.audioUnlocked) {
+      const chord = SCALES[key].chords[0];
+      chord.forEach((m, i) => {
+        setTimeout(() => {
+          sound.playVoice('rhodes', midiToFreq(m), 0.36, (i - 1.5) * 0.28);
+        }, i * 55);
+      });
+    }
+  }
+
+  function updateBpm(delta) {
+    sound.setBpm(sound.bpm + delta);
+    bpmVal.textContent = `${sound.bpm} BPM`;
+  }
+
+  btnGroove.addEventListener('click', toggleGroove);
+  btnAuto.addEventListener('click', toggleAutoJam);
+  scaleButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      setScale(btn.dataset.scale);
+    });
+  });
+
+  btnBpmDown.addEventListener('click', () => { unlockAudio(); updateBpm(-6); });
+  btnBpmUp.addEventListener('click', () => { unlockAudio(); updateBpm(6); });
+
+  btnAddBall.addEventListener('click', () => {
+    unlockAudio();
+    if (balls.length >= 6) {
+      // Gently bounce all existing balls in a playful flourish
+      balls.forEach((b, i) => {
+        const a = (i / balls.length) * Math.PI * 2 + Math.random() * 0.5;
+        b.vx += Math.cos(a) * 280;
+        b.vy += Math.sin(a) * 280;
+      });
+      triggerCatMeow('chirp');
+      return;
+    }
+    const b = createBall(balls.length, true);
+    triggerBallNote(b, 0.65, 0.65, true);
+    cat.earTwitchL = 0.7;
+    cat.earTwitchR = 0.7;
+  });
+
+  btnReset.addEventListener('click', () => {
+    unlockAudio();
+    resetBalls();
+  });
+
+  btnMute.addEventListener('click', () => {
+    unlockAudio();
+    sound.setMuted(!sound.muted);
+    btnMute.classList.toggle('active', sound.muted);
+    btnMute.setAttribute('aria-pressed', String(sound.muted));
+    if (sound.muted) {
+      iconSound.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line>';
+    } else {
+      iconSound.innerHTML = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path>';
+    }
+  });
+
+  /* =========================================================================
+   * 11. SIMULATION & PHYSICS UPDATE
+   * ========================================================================= */
+  let autoJamTimer = 0;
+
+  function processVisualBeatQueue() {
+    if (!sound.ctx || sound.visualQueue.length === 0) return;
+    const now = sound.ctx.currentTime;
+    while (sound.visualQueue.length > 0 && sound.visualQueue[0].time <= now + 0.015) {
+      const ev = sound.visualQueue.shift();
+      state.currentStep = ev.step;
+      state.currentBar = ev.bar;
+
+      // Quarter-note beat pulse (steps 0, 4, 8, 12)
+      if (ev.step % 4 === 0) {
+        state.quarterPulse = 1;
+        state.beatPulse = ev.step === 0 ? 1.0 : 0.65;
+        cat.headBob = ev.step === 0 ? 1.0 : 0.72;
+        cat.squashVelY -= ev.step === 0 ? 1.35 : 0.85;
+        cat.squashVelX += ev.step === 0 ? 1.0 : 0.6;
+        cat.bellVel += (ev.step % 8 === 0 ? 1 : -1) * 3.5;
+
+        // Dust bounce on downbeat
+        if (ev.step === 0) {
+          for (const d of dust) d.y -= 2.2;
+        }
+      }
+
+      // Auto-Jam musical choreography synced to groove steps
+      if (state.autoJam && balls.length > 0) {
+        if (ev.step === 0 || ev.step === 6 || ev.step === 10 || (ev.step === 14 && ev.bar % 2 === 1)) {
+          const b = balls[(ev.step + ev.bar) % balls.length];
+          if (ev.step === 6 && Math.random() < 0.6) {
+            const mid = getStringMidpoint(b);
+            pluckYarnString(b, 0.4 + Math.random() * 0.25, 480, mid.x, mid.y);
+          } else {
+            // Pull ball slightly near cat or toss gently
+            const angle = Math.atan2(b.y - cat.y, b.x - cat.x) + (Math.random() - 0.5) * 1.1;
+            const spd = 290 + Math.random() * 200;
+            b.vx = Math.cos(angle) * spd;
+            b.vy = Math.sin(angle) * spd;
+            cat.paw.side = b.x >= cat.x ? 1 : -1;
+            cat.paw.active = 0.85;
+            cat.paw.targetX = lerp(cat.x, b.x, 0.55);
+            cat.paw.targetY = lerp(cat.y, b.y, 0.55);
+            triggerBallNote(b, clamp((ev.step % 10) / 10, 0.08, 0.92), 0.65, true);
+          }
+        }
+      }
+    }
+  }
+
+  function update(dt) {
+    state.time += dt;
+    sound.sampleAnalyser();
+    processVisualBeatQueue();
+
+    // Beat phase (locked to BPM for smooth cat tail pendulum)
+    const beatsPerSec = sound.bpm / 60;
+    state.beatPhase += dt * beatsPerSec * Math.PI;
+    state.beatPulse = Math.max(0, state.beatPulse - dt * 3.2);
+    state.quarterPulse = Math.max(0, state.quarterPulse - dt * 3.6);
+
+    // Fallback Auto-Jam if groove manually paused while autoJam still on
+    if (state.autoJam && !sound.grooveOn && balls.length > 0) {
+      autoJamTimer -= dt;
+      if (autoJamTimer <= 0) {
+        autoJamTimer = 60 / sound.bpm;
+        const b = balls[Math.floor(Math.random() * balls.length)];
+        const mid = getStringMidpoint(b);
+        pluckYarnString(b, 0.5, 420, mid.x, mid.y);
+      }
+    }
+
+    updateCat(dt);
+    updateBalls(dt);
+    updateParticles(dt);
+  }
+
+  function updateCat(dt) {
+    const s = cat.scale;
+
+    // Pick focus point: dragged ball -> fastest moving ball -> cursor
+    let targetX = state.pointer.x;
+    let targetY = state.pointer.y;
+    let maxBallSpeed = 0;
+
+    if (state.pointer.draggingBall) {
+      targetX = state.pointer.draggingBall.x;
+      targetY = state.pointer.draggingBall.y;
+      maxBallSpeed = 520;
+    } else {
+      let fastBall = null;
+      for (const b of balls) {
+        const spd = Math.hypot(b.vx, b.vy);
+        if (spd > maxBallSpeed) {
+          maxBallSpeed = spd;
+          fastBall = b;
+        }
+      }
+      if (fastBall && maxBallSpeed > 95) {
+        targetX = fastBall.x;
+        targetY = fastBall.y;
+      }
+    }
+
+    const dx = targetX - cat.x;
+    const dy = targetY - (cat.y - 44 * s);
+    const desiredLookX = clamp(dx / 240, -1, 1);
+    const desiredLookY = clamp(dy / 200, -1, 1);
+    cat.lookX = lerp(cat.lookX, desiredLookX, 1 - Math.exp(-dt * 9));
+    cat.lookY = lerp(cat.lookY, desiredLookY, 1 - Math.exp(-dt * 9));
+    const grooveSway = sound.grooveOn ? Math.sin(state.beatPhase * 0.5) * 0.055 : 0;
+    cat.headTilt = lerp(cat.headTilt, cat.lookX * 0.09 + grooveSway, 1 - Math.exp(-dt * 6));
+    cat.headBob = lerp(cat.headBob, 0, 1 - Math.exp(-dt * 8));
+
+    // Pupil dilation responds to ball speed & musical energy
+    const excited = clamp(maxBallSpeed / 480 + sound.energy * 0.35, 0, 1);
+    cat.pupilDilation = lerp(cat.pupilDilation, 0.44 + excited * 0.34, 1 - Math.exp(-dt * 6));
+
+    // Happy petting eyes & warm purr ripples
+    const isPetting = state.pointer.pettingCat && state.pointer.down && hitTestCat(state.pointer.x, state.pointer.y) !== null;
+    cat.happyAmount = lerp(cat.happyAmount, isPetting ? 1 : 0, 1 - Math.exp(-dt * 9));
+    if (isPetting) {
+      cat.purrWaveTimer -= dt;
+      if (cat.purrWaveTimer <= 0) {
+        cat.purrWaveTimer = 0.55;
+        spawnRipple(cat.x, cat.y - 6 * s, '#E99B4E', 0.45);
+      }
+    }
+
+    // Natural eye blink
+    cat.blinkTimer -= dt;
+    if (cat.blinkTimer <= 0) {
+      cat.blinkProgress += dt * 7.5;
+      if (cat.blinkProgress >= Math.PI) {
+        cat.blinkProgress = 0;
+        cat.blinkTimer = 2.4 + Math.random() * 3.4;
+      }
+    }
+
+    // Damped spring for chubby body squash-and-stretch
+    const springK = 140;
+    const damp = 12;
+    cat.squashVelX += ((1 - cat.squashX) * springK - cat.squashVelX * damp) * dt;
+    cat.squashVelY += ((1 - cat.squashY) * springK - cat.squashVelY * damp) * dt;
+    cat.squashX += cat.squashVelX * dt;
+    cat.squashY += cat.squashVelY * dt;
+
+    // Collar brass bell spring
+    cat.bellVel += (-cat.bellSwing * 95 - cat.bellVel * 5.2) * dt;
+    cat.bellSwing += cat.bellVel * dt;
+
+    // Tail metronome sway + interactive flick spring
+    cat.tailFlickVel += (-cat.tailFlick * 65 - cat.tailFlickVel * 6.5) * dt;
+    cat.tailFlick += cat.tailFlickVel * dt;
+    const grooveAmp = sound.grooveOn ? 0.52 : 0.24;
+    const baseTail = Math.sin(state.beatPhase * (sound.grooveOn ? 1 : 0.52)) * grooveAmp;
+    cat.tailAngle = baseTail + cat.tailFlick + sound.bassEnergy * 0.14;
+
+    // Decays
+    cat.meowOpen = Math.max(0, cat.meowOpen - dt * 3.2);
+    cat.earTwitchL = Math.max(0, cat.earTwitchL - dt * 4.2);
+    cat.earTwitchR = Math.max(0, cat.earTwitchR - dt * 4.2);
+    cat.whiskerQuiver = Math.max(0, cat.whiskerQuiver - dt * 3.4);
+    cat.paw.active = Math.max(0, cat.paw.active - dt * 4.0);
+    cat.paw.cooldown = Math.max(0, cat.paw.cooldown - dt);
+  }
+
+  function updateBalls(dt) {
+    const bounds = state.playBounds;
+    const { cx, cy, rx, ry } = state.rug;
+    const catReach = 88 * cat.scale;
+
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      b.pluckCooldown = Math.max(0, b.pluckCooldown - dt);
+      b.batCooldown = Math.max(0, b.batCooldown - dt);
+      b.glow = Math.max(0, b.glow - dt * 2.2);
+      b.noteLabelAlpha = Math.max(0, b.noteLabelAlpha - dt * 0.9);
+
+      // Squash recovery
+      b.squashX = lerp(b.squashX, 1, 1 - Math.exp(-dt * 14));
+      b.squashY = lerp(b.squashY, 1, 1 - Math.exp(-dt * 14));
+
+      // String vibration decay
+      if (Math.abs(b.vibAmp) > 0.08) {
+        b.vibPhase += dt * b.vibFreq;
+        b.vibAmp *= Math.exp(-dt * 4.4);
+      } else {
+        b.vibAmp = 0;
+      }
+
+      if (b === state.pointer.draggingBall) continue;
+
+      // Gentle elastic yarn pull keeps balls from stranding too far from the cozy rug
+      const adx = b.anchorX - b.x;
+      const ady = b.anchorY - b.y;
+      const adist = Math.hypot(adx, ady);
+      const restLen = Math.max(rx * 0.98, 200);
+      if (adist > restLen) {
+        const pull = (adist - restLen) * 2.1;
+        b.vx += (adx / adist) * pull * dt;
+        b.vy += (ady / adist) * pull * dt;
+      }
+
+      // Integrate velocity
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      // Rolling rotation matched to movement
+      const speed = Math.hypot(b.vx, b.vy);
+      if (speed > 1) {
+        b.angle += (b.vx * dt) / Math.max(12, b.r) * 0.85 + (b.vy * dt) / Math.max(12, b.r) * 0.25;
+      }
+
+      // Cozy rug friction vs wooden floor friction
+      const onRug = ((b.x - cx) / rx) ** 2 + ((b.y - cy) / ry) ** 2 <= 1;
+      const friction = onRug ? Math.exp(-dt * 1.05) : Math.exp(-dt * 0.72);
+      b.vx *= friction;
+      b.vy *= friction;
+      if (speed < 4) { b.vx = 0; b.vy = 0; }
+
+      // Wall bounces -> musical notes!
+      let bounced = false;
+      let bounceNorm = 0.5;
+      let bounceSpeed = 0;
+
+      if (b.x - b.r < bounds.left) {
+        b.x = bounds.left + b.r;
+        bounceSpeed = Math.abs(b.vx);
+        b.vx = Math.abs(b.vx) * 0.86;
+        bounceNorm = 1 - clamp((b.y - bounds.top) / Math.max(1, bounds.bottom - bounds.top), 0, 1);
+        b.squashX = 0.78; b.squashY = 1.22; b.squashAngle = 0;
+        bounced = true;
+      } else if (b.x + b.r > bounds.right) {
+        b.x = bounds.right - b.r;
+        bounceSpeed = Math.abs(b.vx);
+        b.vx = -Math.abs(b.vx) * 0.86;
+        bounceNorm = 1 - clamp((b.y - bounds.top) / Math.max(1, bounds.bottom - bounds.top), 0, 1);
+        b.squashX = 0.78; b.squashY = 1.22; b.squashAngle = 0;
+        bounced = true;
+      }
+
+      if (b.y - b.r < bounds.top) {
+        b.y = bounds.top + b.r;
+        bounceSpeed = Math.max(bounceSpeed, Math.abs(b.vy));
+        b.vy = Math.abs(b.vy) * 0.86;
+        bounceNorm = clamp((b.x - bounds.left) / Math.max(1, bounds.right - bounds.left), 0, 1);
+        b.squashX = 1.22; b.squashY = 0.78; b.squashAngle = 0;
+        bounced = true;
+      } else if (b.y + b.r > bounds.bottom) {
+        b.y = bounds.bottom - b.r;
+        bounceSpeed = Math.max(bounceSpeed, Math.abs(b.vy));
+        b.vy = -Math.abs(b.vy) * 0.86;
+        bounceNorm = clamp((b.x - bounds.left) / Math.max(1, bounds.right - bounds.left), 0, 1);
+        b.squashX = 1.22; b.squashY = 0.78; b.squashAngle = 0;
+        bounced = true;
+      }
+
+      if (bounced && bounceSpeed > 32 && state.audioUnlocked) {
+        const vel = clamp(bounceSpeed / 560, 0.2, 0.95);
+        triggerBallNote(b, bounceNorm, vel, true);
+        spawnWoolSparks(b.x, b.y, b.tpl.light, 4);
+      }
+
+      // Orange cat paw bat when moving yarn ball enters reach!
+      const distToCat = dist(b.x, b.y, cat.x, cat.y + 8 * cat.scale);
+      if (distToCat < catReach + b.r) {
+        if (speed > 55 && b.batCooldown <= 0 && cat.paw.cooldown <= 0 && state.audioUnlocked) {
+          triggerCatBat(b);
+        } else if (distToCat < 66 * cat.scale + b.r) {
+          // Gentle soft push out so balls never sit inside the cat's belly
+          const nx = (b.x - cat.x) / (distToCat || 1);
+          const ny = (b.y - (cat.y + 8 * cat.scale)) / (distToCat || 1);
+          const overlap = (66 * cat.scale + b.r) - distToCat;
+          b.x += nx * overlap * 0.5;
+          b.y += ny * overlap * 0.5;
+          b.vx += nx * 40 * dt * 10;
+          b.vy += ny * 40 * dt * 10;
+        }
+      }
+    }
+
+    // Ball-to-ball elastic collisions -> harmonic intervals!
+    for (let i = 0; i < balls.length; i++) {
+      for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i];
+        const b = balls[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        const minDist = a.r + b.r;
+        if (d < minDist && d > 0.001) {
+          const nx = dx / d;
+          const ny = dy / d;
+          const overlap = minDist - d;
+
+          // Separate cleanly
+          if (a !== state.pointer.draggingBall && b !== state.pointer.draggingBall) {
+            a.x -= nx * overlap * 0.5;
+            a.y -= ny * overlap * 0.5;
+            b.x += nx * overlap * 0.5;
+            b.y += ny * overlap * 0.5;
+          } else if (a === state.pointer.draggingBall) {
+            b.x += nx * overlap;
+            b.y += ny * overlap;
+          } else {
+            a.x -= nx * overlap;
+            a.y -= ny * overlap;
+          }
+
+          const rvx = b.vx - a.vx;
+          const rvy = b.vy - a.vy;
+          const relNormal = rvx * nx + rvy * ny;
+          if (relNormal < 0) {
+            const e = 0.88;
+            const imp = -(1 + e) * relNormal * 0.5;
+            if (a !== state.pointer.draggingBall) {
+              a.vx -= imp * nx;
+              a.vy -= imp * ny;
+            }
+            if (b !== state.pointer.draggingBall) {
+              b.vx += imp * nx;
+              b.vy += imp * ny;
+            }
+
+            const impact = Math.abs(relNormal);
+            if (impact > 42 && state.audioUnlocked) {
+              const vel = clamp(impact / 520, 0.25, 0.92);
+              const mx = (a.x + b.x) * 0.5;
+              const my = (a.y + b.y) * 0.5;
+              const baseNorm = clamp(mx / Math.max(1, state.w), 0.05, 0.8);
+              triggerBallNote(a, baseNorm, vel, true);
+              // Play complementary harmonic interval on second ball
+              triggerBallNote(b, clamp(baseNorm + 0.22, 0, 0.98), vel * 0.82, false);
+              spawnWoolSparks(mx, my, '#FFF6E6', 6);
+              a.squashX = 0.82; a.squashY = 1.18; a.squashAngle = Math.atan2(ny, nx);
+              b.squashX = 0.82; b.squashY = 1.18; b.squashAngle = Math.atan2(ny, nx);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function updateParticles(dt) {
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += (rp.maxR - rp.r) * dt * 4.2 + 26 * dt;
+      rp.alpha -= dt * 0.65;
+      if (rp.alpha <= 0.01 || rp.r >= rp.maxR) ripples.splice(i, 1);
+    }
+
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      m.vx *= Math.exp(-dt * 3.2);
+      m.vy *= Math.exp(-dt * 3.2);
+      m.alpha -= dt * 1.4;
+      if (m.alpha <= 0.01) motes.splice(i, 1);
+    }
+
+    for (let i = floatNotes.length - 1; i >= 0; i--) {
+      const fn = floatNotes[i];
+      fn.x += fn.vx * dt + Math.sin(state.time * 4 + i) * 7 * dt;
+      fn.y += fn.vy * dt;
+      fn.alpha -= dt * 0.72;
+      if (fn.alpha <= 0.01) floatNotes.splice(i, 1);
+    }
+
+    for (const d of dust) {
+      d.x += (d.speedX + sound.energy * 10) * dt;
+      d.y += (d.speedY + Math.sin(state.time * 1.1 + d.phase) * 3) * dt;
+      if (d.x > state.w + 10) d.x = -10;
+      if (d.y > state.h + 10) d.y = -10;
+      if (d.y < -10) d.y = state.h + 10;
+    }
+  }
+
+  /* =========================================================================
+   * 12. REAL-TIME PROCEDURAL RENDERING
+   * ========================================================================= */
+  function draw() {
+    const { w, h, dpr } = state;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Cached warm floor & oval rug
+    ctx.drawImage(bgCanvas, 0, 0, w, h);
+
+    // 2. Woven 16-step beat stitches embedded in the rug border
+    drawRugBeatStitches();
+
+    // 3. Acoustic floor ripples
+    drawRipples();
+
+    // 4. Yarn anchor wooden buttons & vibrating yarn strings
+    drawYarnStrings();
+
+    // 5. The Orange Cat (tail -> body -> collar -> head -> batting paw)
+    drawOrangeCat();
+
+    // 6. Yarn balls with wool textures & squash-and-stretch
+    drawYarnBalls();
+
+    // 7. Sunbeam / warm lamp light & floating dust motes (reactive to audio energy)
+    drawLightingAndDust();
+
+    // 8. Wool sparks & musical note glyphs
+    drawParticlesAndNotes();
+  }
+
+  function drawRugBeatStitches() {
+    const { cx, cy, rx, ry } = state.rug;
+    const pal = SCALES[state.scaleKey].palette;
+    const steps = 16;
+
+    ctx.save();
+    // Subtle breathing rug inner beat ring synced to downbeat & audio energy
+    if (sound.grooveOn && state.beatPulse > 0.02) {
+      ctx.beginPath();
+      const expand = (1 - state.beatPulse) * 14;
+      ctx.ellipse(cx, cy, rx - 14 + expand * 0.35, ry - 12 + expand * 0.25, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = pal.rugStitchLit;
+      ctx.globalAlpha = state.beatPulse * 0.22;
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = 0; i < steps; i++) {
+      const a = -Math.PI * 0.5 + (i / steps) * Math.PI * 2;
+      const sx = cx + Math.cos(a) * (rx - 15);
+      const sy = cy + Math.sin(a) * (ry - 13);
+      const isQuarter = i % 4 === 0;
+      const isCurrent = sound.grooveOn && state.currentStep === i;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(a + Math.PI * 0.5);
+
+      const len = isCurrent ? 13 : (isQuarter ? 10 : 6);
+      const thick = isCurrent ? 3.8 : (isQuarter ? 2.2 : 1.5);
+
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.5, 0);
+      ctx.lineTo(len * 0.5, 0);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = thick;
+
+      if (isCurrent) {
+        ctx.strokeStyle = pal.rugStitchLit;
+        ctx.shadowColor = pal.rugStitchLit;
+        ctx.shadowBlur = 10;
+      } else {
+        ctx.strokeStyle = pal.rugStitch;
+        ctx.globalAlpha = isQuarter ? 0.85 : 0.45;
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawRipples() {
+    ctx.save();
+    for (const rp of ripples) {
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.lineWidth = rp.lineWidth;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawYarnStrings() {
+    const pal = SCALES[state.scaleKey].palette;
+
+    for (const b of balls) {
+      const ax = b.anchorX;
+      const ay = b.anchorY;
+      const bx = b.x;
+      const by = b.y;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const slack = clamp(1 - len / (state.rug.rx * 1.15), 0, 1);
+      const sag = slack * 36;
+      const vib = Math.sin(b.vibPhase) * b.vibAmp;
+
+      // Soft floor shadow of yarn thread
+      ctx.save();
+      ctx.beginPath();
+      const segs = 22;
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const env = Math.sin(t * Math.PI);
+        const sagOff = env * sag;
+        const wave = Math.sin(t * Math.PI) * vib + Math.sin(t * Math.PI * 2) * vib * 0.18;
+        const px = lerp(ax, bx, t) + nx * wave;
+        const py = lerp(ay, by, t) + ny * wave + sagOff;
+        if (i === 0) ctx.moveTo(px + 2, py + 5);
+        else ctx.lineTo(px + 2, py + 5);
+      }
+      ctx.strokeStyle = pal.shadowColor;
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Main woolen thread
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const env = Math.sin(t * Math.PI);
+        const sagOff = env * sag;
+        const wave = Math.sin(t * Math.PI) * vib + Math.sin(t * Math.PI * 2) * vib * 0.18;
+        const px = lerp(ax, bx, t) + nx * wave;
+        const py = lerp(ay, by, t) + ny * wave + sagOff;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = b.tpl.color;
+      ctx.lineWidth = 3.2 + Math.min(1.6, Math.abs(b.vibAmp) * 0.06);
+      ctx.lineCap = 'round';
+      if (Math.abs(b.vibAmp) > 2) {
+        ctx.shadowColor = b.tpl.light;
+        ctx.shadowBlur = 10;
+      }
+      ctx.stroke();
+
+      // Subtle spun wool twist highlight along thread
+      ctx.strokeStyle = b.tpl.light;
+      ctx.globalAlpha = 0.55;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Stitched wooden anchor button on the rug rim
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.beginPath();
+      ctx.arc(0, 2, 9.5, 0, Math.PI * 2);
+      ctx.fillStyle = pal.shadowColor;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 8.8, 0, Math.PI * 2);
+      ctx.fillStyle = pal.buttonFill;
+      ctx.fill();
+      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = pal.buttonRim;
+      ctx.stroke();
+
+      // Inner recessed ring & 2 thread holes in yarn color
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 245, 230, 0.26)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = pal.buttonRim;
+      ctx.beginPath();
+      ctx.arc(-2.3, 0, 1.3, 0, Math.PI * 2);
+      ctx.arc(2.3, 0, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = b.tpl.color;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-2.3, 0);
+      ctx.lineTo(2.3, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawOrangeCat() {
+    const s = cat.scale;
+    const pal = SCALES[state.scaleKey].palette;
+    const breath = Math.sin(state.time * 2.5) * 0.018;
+    const beatBounce = state.quarterPulse * 0.025;
+    const sx = cat.squashX * (1 + breath + beatBounce * 0.5);
+    const sy = cat.squashY * (1 - breath - beatBounce * 0.6);
+
+    ctx.save();
+    ctx.translate(cat.x, cat.y);
+
+    // 1. Soft grounded shadow under the cat
+    ctx.beginPath();
+    ctx.ellipse(2 * s, 54 * s, 60 * s * sx, 20 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = pal.shadowColor;
+    ctx.fill();
+
+    // 2. Articulated Tabby Tail (behind body, swishing on BPM!)
+    drawCatTail(s);
+
+    // 3. Plump Orange Body (with beat squash-and-stretch)
+    ctx.save();
+    ctx.translate(0, 48 * s);
+    ctx.scale(sx, sy);
+    ctx.translate(0, -48 * s);
+
+    // Rounded back haunches
+    ctx.fillStyle = '#DF7E2B';
+    ctx.beginPath();
+    ctx.ellipse(-36 * s, 32 * s, 22 * s, 23 * s, 0.25, 0, Math.PI * 2);
+    ctx.ellipse(36 * s, 32 * s, 22 * s, 23 * s, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Main pear-shaped chubby torso
+    const bodyGrad = ctx.createRadialGradient(-16 * s, 2 * s, 8 * s, 0, 20 * s, 62 * s);
+    bodyGrad.addColorStop(0, '#F5A450');
+    bodyGrad.addColorStop(0.62, '#EA8934');
+    bodyGrad.addColorStop(1, '#D26B1F');
+
+    ctx.beginPath();
+    ctx.moveTo(-36 * s, -6 * s);
+    ctx.bezierCurveTo(-56 * s, 16 * s, -54 * s, 52 * s, -24 * s, 56 * s);
+    ctx.lineTo(24 * s, 56 * s);
+    ctx.bezierCurveTo(54 * s, 52 * s, 56 * s, 16 * s, 36 * s, -6 * s);
+    ctx.closePath();
+    ctx.fillStyle = bodyGrad;
+    ctx.fill();
+
+    // Soft tabby stripes on flanks
+    ctx.strokeStyle = 'rgba(176, 78, 18, 0.45)';
+    ctx.lineWidth = 4.2 * s;
+    ctx.lineCap = 'round';
+    [-1, 1].forEach((side) => {
+      ctx.beginPath();
+      ctx.moveTo(side * 42 * s, 14 * s);
+      ctx.quadraticCurveTo(side * 30 * s, 16 * s, side * 24 * s, 20 * s);
+      ctx.moveTo(side * 46 * s, 26 * s);
+      ctx.quadraticCurveTo(side * 33 * s, 28 * s, side * 27 * s, 32 * s);
+      ctx.stroke();
+    });
+
+    // Fluffy cream chest & belly patch
+    ctx.beginPath();
+    ctx.moveTo(-22 * s, -2 * s);
+    ctx.bezierCurveTo(-28 * s, 20 * s, -22 * s, 46 * s, 0, 48 * s);
+    ctx.bezierCurveTo(22 * s, 46 * s, 28 * s, 20 * s, 22 * s, -2 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#FDF1DC';
+    ctx.fill();
+
+    // Cute cream resting paws (cleanly lift active paw completely during swat!)
+    drawRestingPaw(s, -1, cat.paw.active > 0.04 && cat.paw.side === -1 ? 0 : 1);
+    drawRestingPaw(s, 1, cat.paw.active > 0.04 && cat.paw.side === 1 ? 0 : 1);
+
+    // Woven terracotta collar + swinging tiny brass bell
+    drawCollarAndBell(s);
+
+    // 4. Expressive Head
+    drawCatHead(s);
+
+    ctx.restore();
+
+    // 5. Dynamic Batting Paw Overlay (reaches out to bat yarn balls!)
+    if (cat.paw.active > 0.04) {
+      drawBattingPaw(s);
+    }
+
+    ctx.restore();
+  }
+
+  function drawCatTail(s) {
+    // 7-point procedural spline extending from lower-right flank
+    const baseX = 36 * s;
+    const baseY = 40 * s;
+    const pts = [];
+    const segLen = 15 * s;
+    let curX = baseX;
+    let curY = baseY;
+
+    pts.push({ x: cat.x + curX, y: cat.y + curY });
+    for (let i = 1; i <= 6; i++) {
+      const t = i / 6;
+      const sway = cat.tailAngle * (0.4 + t * 1.15);
+      const ang = -0.35 + sway - t * 0.42;
+      curX += Math.cos(ang) * segLen;
+      curY += Math.sin(ang) * segLen - t * 3.5 * s;
+      pts.push({ x: cat.x + curX, y: cat.y + curY });
+    }
+    cat.tailPoints = pts;
+
+    // Draw relative to cat center
+    const localPts = pts.map((p) => ({ x: p.x - cat.x, y: p.y - cat.y }));
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // Outer tail contour
+    ctx.beginPath();
+    ctx.moveTo(localPts[0].x, localPts[0].y);
+    for (let i = 1; i < localPts.length - 1; i++) {
+      const mx = (localPts[i].x + localPts[i + 1].x) * 0.5;
+      const my = (localPts[i].y + localPts[i + 1].y) * 0.5;
+      ctx.quadraticCurveTo(localPts[i].x, localPts[i].y, mx, my);
+    }
+    const last = localPts[localPts.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.strokeStyle = '#E07F2B';
+    ctx.lineWidth = 15 * s;
+    ctx.stroke();
+
+    // Tabby ring stripes along tail
+    ctx.strokeStyle = '#B85417';
+    ctx.lineWidth = 5 * s;
+    for (let i = 2; i <= 4; i++) {
+      const p0 = localPts[i - 1];
+      const p1 = localPts[i];
+      const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x) + Math.PI * 0.5;
+      const mx = (p0.x + p1.x) * 0.5;
+      const my = (p0.y + p1.y) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(mx - Math.cos(ang) * 5 * s, my - Math.sin(ang) * 5 * s);
+      ctx.lineTo(mx + Math.cos(ang) * 5 * s, my + Math.sin(ang) * 5 * s);
+      ctx.stroke();
+    }
+
+    // Cream fluffy tail tip
+    ctx.beginPath();
+    ctx.arc(last.x, last.y, 7.2 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#FDF1DC';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawRestingPaw(s, side, vis) {
+    if (vis <= 0.05) return;
+    ctx.save();
+    ctx.globalAlpha = vis;
+    const px = side * 19 * s;
+    const py = 53 * s;
+
+    // Cream paw sock
+    ctx.beginPath();
+    ctx.ellipse(px, py, 14 * s, 10 * s, side * 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFF5E4';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(164, 96, 42, 0.22)';
+    ctx.lineWidth = 1.4 * s;
+    ctx.stroke();
+
+    // Cute toe separation lines
+    ctx.strokeStyle = 'rgba(164, 96, 42, 0.34)';
+    ctx.lineWidth = 1.4 * s;
+    ctx.lineCap = 'round';
+    [-4.2, 4.2].forEach((off) => {
+      ctx.beginPath();
+      ctx.moveTo(px + off * s, py + 2 * s);
+      ctx.lineTo(px + off * s, py + 8.5 * s);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  function drawCollarAndBell(s) {
+    // Cozy woven collar curve
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-28 * s, -12 * s);
+    ctx.quadraticCurveTo(0, -2 * s, 28 * s, -12 * s);
+    ctx.strokeStyle = '#C84B31';
+    ctx.lineWidth = 7.2 * s;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Little swinging brass bell
+    const bx = Math.sin(cat.bellSwing) * 8 * s;
+    const by = -4 * s + Math.abs(Math.sin(cat.bellSwing)) * 1.5 * s;
+
+    ctx.beginPath();
+    ctx.arc(bx, by, 7.4 * s, 0, Math.PI * 2);
+    const bellGrad = ctx.createRadialGradient(bx - 2.5 * s, by - 2.5 * s, 1 * s, bx, by, 8 * s);
+    bellGrad.addColorStop(0, '#FCE59A');
+    bellGrad.addColorStop(0.6, '#E2B041');
+    bellGrad.addColorStop(1, '#A8791B');
+    ctx.fillStyle = bellGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(116, 76, 16, 0.45)';
+    ctx.lineWidth = 1.1 * s;
+    ctx.stroke();
+
+    // Bell slit
+    ctx.strokeStyle = '#7A5110';
+    ctx.lineWidth = 1.3 * s;
+    ctx.beginPath();
+    ctx.moveTo(bx - 3.6 * s, by + 2.4 * s);
+    ctx.lineTo(bx + 3.6 * s, by + 2.4 * s);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(bx, by + 2.4 * s, 1.5 * s, 0, Math.PI * 2);
+    ctx.fillStyle = '#7A5110';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawCatHead(s) {
+    ctx.save();
+    const bobY = cat.headBob * 4.5 * s;
+    ctx.translate(cat.lookX * 4 * s, -44 * s + bobY + cat.lookY * 2.5 * s);
+    ctx.rotate(cat.headTilt);
+
+    // Pointed Ears with independent stereo twitch!
+    drawCatEar(s, -1, cat.earTwitchL);
+    drawCatEar(s, 1, cat.earTwitchR);
+
+    // Round chubby cheek head silhouette
+    const headGrad = ctx.createRadialGradient(-14 * s, -16 * s, 6 * s, 0, 0, 52 * s);
+    headGrad.addColorStop(0, '#F7AC5A');
+    headGrad.addColorStop(0.65, '#EC8E39');
+    headGrad.addColorStop(1, '#D57123');
+
+    ctx.beginPath();
+    ctx.ellipse(0, 2 * s, 44 * s, 36 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = headGrad;
+    ctx.fill();
+
+    // Soft cream muzzle cushions
+    ctx.fillStyle = '#FDF2DE';
+    ctx.beginPath();
+    ctx.ellipse(-9 * s, 14 * s, 13 * s, 10 * s, -0.1, 0, Math.PI * 2);
+    ctx.ellipse(9 * s, 14 * s, 13 * s, 10 * s, 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 18 * s, 11 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Iconic Ginger Tabby Forehead "M" stripes
+    ctx.strokeStyle = 'rgba(166, 70, 16, 0.56)';
+    ctx.lineWidth = 3.2 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(0, -30 * s);
+    ctx.lineTo(0, -18 * s);
+    ctx.moveTo(-10 * s, -28 * s);
+    ctx.quadraticCurveTo(-8 * s, -21 * s, -11 * s, -16 * s);
+    ctx.moveTo(10 * s, -28 * s);
+    ctx.quadraticCurveTo(8 * s, -21 * s, 11 * s, -16 * s);
+    ctx.stroke();
+
+    // Cheek tabby stripes
+    ctx.lineWidth = 2.6 * s;
+    [-1, 1].forEach((side) => {
+      ctx.beginPath();
+      ctx.moveTo(side * 41 * s, 2 * s);
+      ctx.lineTo(side * 31 * s, 4 * s);
+      ctx.moveTo(side * 40 * s, 10 * s);
+      ctx.lineTo(side * 30 * s, 11 * s);
+      ctx.stroke();
+    });
+
+    // Warm rosy cheek blush when happy/petted
+    if (cat.happyAmount > 0.05) {
+      ctx.fillStyle = `rgba(238, 128, 112, ${0.38 * cat.happyAmount})`;
+      ctx.beginPath();
+      ctx.ellipse(-24 * s, 11 * s, 8.5 * s, 5 * s, 0, 0, Math.PI * 2);
+      ctx.ellipse(24 * s, 11 * s, 8.5 * s, 5 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Expressive Eyes
+    const blinkAmt = Math.sin(cat.blinkProgress);
+    const eyesClosed = Math.max(cat.happyAmount, blinkAmt);
+    [-1, 1].forEach((side) => {
+      const ex = side * 16.5 * s + cat.lookX * 2.5 * s;
+      const ey = -2 * s + cat.lookY * 1.8 * s;
+
+      if (eyesClosed > 0.58) {
+        // Happy crescent eyes (⌒ ⌒) when petted, flat blink curve when blinking
+        ctx.strokeStyle = '#3B2516';
+        ctx.lineWidth = 2.8 * s;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        if (cat.happyAmount >= blinkAmt) {
+          ctx.arc(ex, ey + 3 * s, 7.5 * s, Math.PI * 1.15, Math.PI * 1.85);
+        } else {
+          ctx.moveTo(ex - 7.5 * s, ey + 1 * s);
+          ctx.quadraticCurveTo(ex, ey + 4.5 * s, ex + 7.5 * s, ey + 1 * s);
+        }
+        ctx.stroke();
+      } else {
+        // Warm amber-olive eye with dynamic pupil dilation
+        const openScale = 1 - eyesClosed * 0.7;
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.scale(1, Math.max(0.15, openScale));
+
+        // Iris
+        ctx.beginPath();
+        ctx.arc(0, 0, 8.6 * s, 0, Math.PI * 2);
+        const irisGrad = ctx.createRadialGradient(-2 * s, -2 * s, 1 * s, 0, 0, 9 * s);
+        irisGrad.addColorStop(0, '#E3B448');
+        irisGrad.addColorStop(0.75, '#B67D1E');
+        irisGrad.addColorStop(1, '#6E4510');
+        ctx.fillStyle = irisGrad;
+        ctx.fill();
+
+        // Pupil tracking cursor / fast yarn ball
+        const px = cat.lookX * 2.6 * s;
+        const py = cat.lookY * 2.0 * s;
+        const pRx = (2.6 + cat.pupilDilation * 3.8) * s;
+        const pRy = (5.4 + cat.pupilDilation * 1.4) * s;
+        ctx.beginPath();
+        ctx.ellipse(px, py, pRx, pRy, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#23160E';
+        ctx.fill();
+
+        // Crisp specular catchlights
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(px - 2.4 * s, py - 2.6 * s, 2.3 * s, 0, Math.PI * 2);
+        ctx.arc(px + 2.2 * s, py + 2.1 * s, 1.05 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // Tiny pink triangle nose
+    ctx.fillStyle = '#EE8F8A';
+    ctx.beginPath();
+    ctx.moveTo(-4.4 * s, 8.5 * s);
+    ctx.lineTo(4.4 * s, 8.5 * s);
+    ctx.quadraticCurveTo(0, 14.2 * s, -4.4 * s, 8.5 * s);
+    ctx.fill();
+
+    // Mouth: cute "w" smile that opens into singing/meowing oval!
+    ctx.strokeStyle = '#53301B';
+    ctx.lineWidth = 2.0 * s;
+    ctx.lineCap = 'round';
+    if (cat.meowOpen > 0.08) {
+      const mH = (3.5 + cat.meowOpen * 7.5) * s;
+      const mW = (4.5 + cat.meowOpen * 3.5) * s;
+      ctx.fillStyle = '#B84A4A';
+      ctx.beginPath();
+      ctx.ellipse(0, 16.5 * s, mW, mH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Tiny pink tongue inside meow mouth
+      ctx.fillStyle = '#F29B9B';
+      ctx.beginPath();
+      ctx.ellipse(0, 16.5 * s + mH * 0.42, mW * 0.62, mH * 0.42, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, 12.2 * s);
+      ctx.lineTo(0, 14.8 * s);
+      ctx.moveTo(0, 14.8 * s);
+      ctx.quadraticCurveTo(-5 * s, 19.5 * s, -10.5 * s, 15.8 * s);
+      ctx.moveTo(0, 14.8 * s);
+      ctx.quadraticCurveTo(5 * s, 19.5 * s, 10.5 * s, 15.8 * s);
+      ctx.stroke();
+    }
+
+    // Delicate Whiskers (quiver when meowing or petted!)
+    const q = Math.sin(state.time * 38) * cat.whiskerQuiver * 2.4 * s;
+    ctx.strokeStyle = SCALES[state.scaleKey].dark ? 'rgba(255, 240, 220, 0.56)' : 'rgba(96, 62, 36, 0.46)';
+    ctx.lineWidth = 1.45 * s;
+    [-1, 1].forEach((side) => {
+      for (let w = -1; w <= 1; w++) {
+        ctx.beginPath();
+        ctx.moveTo(side * 24 * s, (11 + w * 4.2) * s);
+        ctx.quadraticCurveTo(
+          side * 42 * s,
+          (9.5 + w * 5.2) * s + q * (w === 0 ? 1 : -0.6),
+          side * 56 * s,
+          (11 + w * 8.2) * s + q
+        );
+        ctx.stroke();
+      }
+    });
+
+    ctx.restore();
+  }
+
+  function drawCatEar(s, side, twitch) {
+    ctx.save();
+    ctx.translate(side * 26 * s, -22 * s);
+    ctx.rotate(side * (0.28 + twitch * 0.24));
+
+    // Outer ginger ear
+    ctx.beginPath();
+    ctx.moveTo(-13 * s, 10 * s);
+    ctx.quadraticCurveTo(-4 * s, -22 * s, 2 * s * side, -24 * s);
+    ctx.quadraticCurveTo(12 * s, -14 * s, 14 * s, 12 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#E5822E';
+    ctx.fill();
+
+    // Rosy inner ear triangle
+    ctx.beginPath();
+    ctx.moveTo(-6 * s, 7 * s);
+    ctx.quadraticCurveTo(-1 * s, -12 * s, 1 * s * side, -14 * s);
+    ctx.quadraticCurveTo(7 * s, -8 * s, 7 * s, 8 * s);
+    ctx.closePath();
+    ctx.fillStyle = '#F2ABA0';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawBattingPaw(s) {
+    // Organic curved cat arm smoothly lifting from resting paw toward batted yarn ball
+    const t = Math.sin(cat.paw.active * Math.PI); // 0 -> 1 -> 0
+    const shoulderX = cat.paw.side * 25 * s;
+    const shoulderY = 16 * s;
+    const restX = cat.paw.side * 19 * s;
+    const restY = 53 * s;
+    const relTargetX = clamp(cat.paw.targetX - cat.x, -108 * s, 108 * s);
+    const relTargetY = clamp(cat.paw.targetY - cat.y, -28 * s, 94 * s);
+    const tipX = lerp(restX, relTargetX, t);
+    const tipY = lerp(restY, relTargetY, t);
+    const ctrlX = lerp(shoulderX, tipX, 0.45) + cat.paw.side * 12 * s * t;
+    const ctrlY = lerp(shoulderY, tipY, 0.42) - 8 * s * t;
+    const ang = Math.atan2(tipY - ctrlY, tipX - ctrlX);
+    const pal = SCALES[state.scaleKey].palette;
+
+    ctx.save();
+    // Soft arm cast shadow on floor/body
+    ctx.strokeStyle = pal.shadowColor;
+    ctx.lineWidth = 17 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shoulderX + 2 * s, shoulderY + 5 * s);
+    ctx.quadraticCurveTo(ctrlX + 2 * s, ctrlY + 6 * s, tipX + 2 * s, tipY + 6 * s);
+    ctx.stroke();
+
+    // Smooth curved ginger foreleg
+    ctx.strokeStyle = '#EC8B37';
+    ctx.lineWidth = 16.5 * s;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(shoulderX, shoulderY);
+    ctx.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+    ctx.stroke();
+
+    // Subtle darker tabby cuff stripe on foreleg
+    const midX = 0.25 * shoulderX + 0.5 * ctrlX + 0.25 * tipX;
+    const midY = 0.25 * shoulderY + 0.5 * ctrlY + 0.25 * tipY;
+    const perp = ang + Math.PI * 0.5;
+    ctx.strokeStyle = 'rgba(176, 78, 18, 0.42)';
+    ctx.lineWidth = 3.2 * s;
+    ctx.beginPath();
+    ctx.moveTo(midX - Math.cos(perp) * 5.5 * s, midY - Math.sin(perp) * 5.5 * s);
+    ctx.lineTo(midX + Math.cos(perp) * 5.5 * s, midY + Math.sin(perp) * 5.5 * s);
+    ctx.stroke();
+
+    // Cream paw tip with adorable pink toe beans!
+    ctx.translate(tipX, tipY);
+    ctx.rotate(ang);
+    ctx.fillStyle = '#FFF5E4';
+    ctx.beginPath();
+    ctx.ellipse(4 * s, 0, 12.2 * s, 10.6 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(164, 96, 42, 0.2)';
+    ctx.lineWidth = 1.2 * s;
+    ctx.stroke();
+
+    // Pink main pad + 3 tiny toe beans
+    ctx.fillStyle = '#F09790';
+    ctx.beginPath();
+    ctx.ellipse(2 * s, 0, 4.1 * s, 4.7 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    [-4.8, 0, 4.8].forEach((off, idx) => {
+      ctx.beginPath();
+      ctx.arc((8.1 + (idx === 1 ? 1.4 : 0)) * s, off * s, 2.2 * s, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  function drawYarnBalls() {
+    const pal = SCALES[state.scaleKey].palette;
+
+    for (const b of balls) {
+      const sprite = getYarnSprite(b.tpl);
+
+      // Grounded elliptical shadow offset away from top-left sunbeam
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(b.x + 5, b.y + b.r * 0.78, b.r * 0.92, b.r * 0.42, 0, 0, Math.PI * 2);
+      ctx.fillStyle = pal.shadowColor;
+      ctx.fill();
+
+      // Subtle glowing halo when struck / played
+      if (b.glow > 0.04) {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r + 6 + b.glow * 6, 0, Math.PI * 2);
+        ctx.strokeStyle = b.tpl.light;
+        ctx.globalAlpha = b.glow * 0.52;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Draw rotated, squash-and-stretched procedural wool sprite
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.squashAngle);
+      ctx.scale(b.squashX, b.squashY);
+      ctx.rotate(-b.squashAngle + b.angle);
+
+      const drawSize = b.r * 2.38;
+      ctx.drawImage(sprite, -drawSize * 0.5, -drawSize * 0.5, drawSize, drawSize);
+      ctx.restore();
+
+      // Subtle floating pitch cue when dragging or just played
+      if (b.noteLabelAlpha > 0.05 && b.lastNoteLabel) {
+        ctx.save();
+        ctx.font = '500 12px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = SCALES[state.scaleKey].dark ? '#F8EDE0' : '#4C3626';
+        ctx.globalAlpha = b.noteLabelAlpha * (SCALES[state.scaleKey].dark ? 0.92 : 0.8);
+        ctx.fillText(b.lastNoteLabel, b.x, b.y - b.r - 10);
+        ctx.restore();
+      }
+    }
+  }
+
+  function drawLightingAndDust() {
+    const { w, h, rug } = state;
+    const sc = SCALES[state.scaleKey];
+    const pal = sc.palette;
+    const pulse = sound.energy * 0.14 + state.beatPulse * 0.06;
+
+    ctx.save();
+    if (sc.dark) {
+      // Cozy warm floor lamp cone illuminating the cat & rug at night
+      const lampGrad = ctx.createRadialGradient(rug.cx - rug.rx * 0.2, rug.cy - rug.ry * 0.35, 24, rug.cx, rug.cy, Math.max(rug.rx, rug.ry) * 1.45);
+      lampGrad.addColorStop(0, `rgba(${pal.sunRGB}, ${pal.sunAlpha + pulse * 0.6})`);
+      lampGrad.addColorStop(0.65, `rgba(${pal.sunRGB}, ${(pal.sunAlpha + pulse * 0.4) * 0.3})`);
+      lampGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = lampGrad;
+      ctx.fillRect(0, 0, w, h);
+    } else {
+      // Diagonal afternoon window sunbeam shafts gently breathing with music
+      const sway = Math.sin(state.time * 0.45) * 16;
+      const alpha = pal.sunAlpha + pulse;
+      const grad = ctx.createLinearGradient(0, 0, w * 0.65, h * 0.8);
+      grad.addColorStop(0, `rgba(${pal.sunRGB}, ${alpha})`);
+      grad.addColorStop(0.65, `rgba(${pal.sunRGB}, ${alpha * 0.25})`);
+      grad.addColorStop(1, `rgba(${pal.sunRGB}, 0)`);
+
+      ctx.fillStyle = grad;
+      // Primary sunbeam band
+      ctx.beginPath();
+      ctx.moveTo(-40, 0);
+      ctx.lineTo(w * 0.36 + sway, 0);
+      ctx.lineTo(w * 0.82 + sway, h);
+      ctx.lineTo(w * 0.16 + sway, h);
+      ctx.closePath();
+      ctx.fill();
+
+      // Secondary narrow window pane shaft
+      ctx.beginPath();
+      ctx.moveTo(w * 0.44 + sway, 0);
+      ctx.lineTo(w * 0.56 + sway, 0);
+      ctx.lineTo(w * 0.98 + sway, h);
+      ctx.lineTo(w * 0.87 + sway, h);
+      ctx.closePath();
+      ctx.globalAlpha = 0.55;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Sunlit drifting dust motes
+    ctx.save();
+    ctx.fillStyle = pal.dustColor;
+    for (const d of dust) {
+      const twinkle = 0.45 + 0.55 * Math.sin(state.time * 1.8 + d.phase);
+      ctx.globalAlpha = twinkle * (0.55 + sound.energy * 0.45);
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawParticlesAndNotes() {
+    // Wool sparks
+    ctx.save();
+    for (const m of motes) {
+      ctx.globalAlpha = Math.max(0, m.alpha);
+      ctx.fillStyle = m.color;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Clean hand-drawn Canvas musical notes (zero emojis!)
+    ctx.save();
+    for (const fn of floatNotes) {
+      ctx.save();
+      ctx.translate(fn.x, fn.y);
+      ctx.rotate(fn.rot);
+      ctx.scale(fn.scale, fn.scale);
+      ctx.globalAlpha = Math.max(0, fn.alpha);
+      ctx.fillStyle = fn.color;
+      ctx.strokeStyle = fn.color;
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = 'round';
+
+      if (fn.doubleNote) {
+        // Beamed eighth notes
+        ctx.beginPath();
+        ctx.ellipse(-5, 4, 3.8, 2.8, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(5, 2, 3.8, 2.8, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-1.8, 3);
+        ctx.lineTo(-1.8, -10);
+        ctx.lineTo(8.2, -12);
+        ctx.lineTo(8.2, 1);
+        ctx.stroke();
+      } else {
+        // Single eighth note
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 4, 2.9, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(3.2, 3);
+        ctx.lineTo(3.2, -11);
+        ctx.quadraticCurveTo(9.5, -8.5, 8.5, -3.5);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* =========================================================================
+   * 13. MAIN LOOP & INITIALIZATION
+   * ========================================================================= */
+  let lastFrame = performance.now();
+  function frame(now) {
+    const dt = clamp((now - lastFrame) / 1000, 0.001, 0.05);
+    lastFrame = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', () => computeLayout(false));
+
+  // Boot scene
+  computeLayout(false);
+  resetBalls();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
