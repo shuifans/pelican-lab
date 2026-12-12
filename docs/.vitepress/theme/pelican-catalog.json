@@ -94,6 +94,10 @@
     {
       "id": "batch-024",
       "label": "第二十四批"
+    },
+    {
+      "id": "batch-025",
+      "label": "第二十五批"
     }
   ],
   "results": [
@@ -1749,6 +1753,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
         "capturedOn": "2026-12-03"
+      }
+    },
+    {
+      "id": "batch-025-gpt6.3-astra-xhigh-a1e2f64520",
+      "modelId": "gpt6.3-astra",
+      "reasoningEffort": "xhigh",
+      "modelLabel": "gpt6.3-astra",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-025",
+      "runId": "a1e2f64520",
+      "sourceFilename": "pelican-bicycle-gpt6.3-astra-xhigh.html",
+      "artifactPath": "/playground/pelican/assets/batch-025/batch-025-gpt6.3-astra-xhigh-a1e2f64520.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-025/batch-025-gpt6.3-astra-xhigh-a1e2f64520.webp",
+      "sha256": "a1e2f6452057248b5b9c9c6c63c7b1a4f8b033e28d0295ce4d05488f6397ca8d",
+      "importedAt": "2026-12-12T02:49:07.682Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chromium (Google Chrome)",
+        "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
+        "capturedOn": "2026-12-12"
       }
     }
   ]

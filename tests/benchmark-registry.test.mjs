@@ -34,8 +34,8 @@ test('3D dataset preserves the prompt verbatim and records the published runs', 
   assert.equal(catalog3d.challengeId, 'pelican-bicycle-3d')
   assert.equal(catalog3d.promptVersion, 'v1')
   assert.equal(catalog3d.prompt, EXACT_3D_PROMPT)
-  assert.equal(catalog3d.batches.length, 12)
-  assert.equal(catalog3d.results.length, 18)
+  assert.equal(catalog3d.batches.length, 13)
+  assert.equal(catalog3d.results.length, 19)
   assert.deepEqual(catalog3d.results.map(result => `${result.modelId}/${result.reasoningEffort}`).sort(), [
     'deepseek-v4.1-flash-1017/max',
     'gemini4-argon/high',
@@ -46,6 +46,7 @@ test('3D dataset preserves the prompt verbatim and records the published runs', 
     'glm-5.4/max',
     'gpt6.2-astra/xhigh',
     'gpt6.2-sol/xhigh',
+    'gpt6.3-astra/xhigh',
     'hy4-flash/high',
     'hy4/high',
     'kimi-k3.1-pro/max',
@@ -56,7 +57,7 @@ test('3D dataset preserves the prompt verbatim and records the published runs', 
     'qwen4-max/xhigh',
     'step5/max',
   ])
-  assert.equal(new Set(catalog3d.results.map(result => result.id)).size, 18)
+  assert.equal(new Set(catalog3d.results.map(result => result.id)).size, 19)
   for (const result of catalog3d.results) {
     assert.match(result.artifactPath, /^\/playground\/pelican-3d\/assets\/batch-\d{3}\//)
     assert.ok(result.artifactPath.endsWith('.html.txt'))

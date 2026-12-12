@@ -50,6 +50,10 @@
     {
       "id": "batch-012",
       "label": "第十二批 3D"
+    },
+    {
+      "id": "batch-013",
+      "label": "第十三批 3D"
     }
   ],
   "results": [
@@ -679,6 +683,37 @@
       "previewDependencies": [
         "three@0.164.1"
       ]
+    },
+    {
+      "id": "batch-013-gpt6.3-astra-xhigh-37201607f0",
+      "modelId": "gpt6.3-astra",
+      "modelLabel": "gpt6.3-astra",
+      "reasoningEffort": "xhigh",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-013",
+      "runId": "37201607f0",
+      "sourceFilename": "pelican-bicycle-3d-gpt6.3-astra-xhigh.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-013/batch-013-gpt6.3-astra-xhigh-37201607f0.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-013/batch-013-gpt6.3-astra-xhigh-37201607f0.webp",
+      "sha256": "37201607f04053762303d6455499e7bddfac9cd962581b36ee03269f25b1de77",
+      "importedAt": "2026-12-12T02:49:41.749Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "captured after scene initialization with animation running for about 6 s; animation phase varies",
+        "capturedOn": "2026-12-12"
+      },
+      "previewKind": "webgl"
     }
   ]
 }
