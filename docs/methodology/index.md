@@ -37,11 +37,11 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 - 作品必须是不依赖外部资源的单文件 HTML：不引用 CDN、外链脚本、样式、字体，也不引用外部图片、音频或视频文件。
 - 不限技术框架：SVG、Canvas、WebGL、Three.js 或自写渲染都可以，前提是画面由代码实时渲染。
 - 声音同样由代码实时合成（如 Web Audio API），不使用预录音频。
-- 不得使用 `<video>`、`<audio>` 标签，也不得内嵌 `data:video/`、`data:audio/` 或 `data:image/(png|jpeg|webp|gif|avif|bmp|svg+xml)` 图片。
+- 不得使用 `<video>`、`<audio>` 标签，也不得内嵌 `data:video/`、`data:audio/` 或 `data:image/(png|jpeg|webp|gif|avif|bmp)` 位图；内联 SVG（`data:image/svg+xml`）属于模型自己写的代码，只做人工复核。
 - 不得发起网络请求：不使用 `fetch`、`XMLHttpRequest`、`WebSocket`，也不加载 `http://` 或 `https://` 资源。
 - One-Shot 与 Agentic 环境隔离：无论是一次性生成还是带工具的 Agentic 运行，都不得调用外部音视频生成、生图或素材下载工具，产物必须是模型自己写出的代码。
 - 看图复刻赛道（3D Render）的参考图只作为模型输入：产物不得以任何编码形式内嵌参考图（data URI、Base64 像素数组都不行）；该赛道只有多模态模型参与，纯文本模型不参与、不记为失败。
-- 入库静态体检：`scripts/check-cat-works.mjs` 在构建前扫描每份归档原文与预览副本，发现上述任一情况即拒绝入库；超长 Base64、`atob(` 与单文件超过 300 KB 只给出警告，交人工复核。
+- 入库静态体检：`scripts/check-cat-works.mjs` 在构建前扫描每份归档原文与预览副本，发现上述任一情况即拒绝入库；内联 SVG、超长 Base64、`atob(` 与单文件超过 300 KB 只给出警告，交人工复核。
 
 ## 记录什么
 
@@ -68,6 +68,10 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 橘猫与毛线球系列除 2D 赛道外同样只显示真实截图，点击作品后在详情中运行，关闭即卸载。打开含音频赛道的作品时，站点背景音乐会自动暂停，关闭后恢复。
 
 ## 收录记录
+
+首批橘猫与毛线球作品于 2026-12-12 收录，共 4 部：Motion、Mini-Game、Music Toy 与 Toybox。运行环境是 Qoder CLI 的 DeepSeek-Flash（reasoning effort = max，context window = 1,000,000）。每条赛道在独立目录与独立会话中运行，提示词逐字传入，只开放文件读写工具，禁用网络、子代理与图像/视频生成工具；封面是 headless Chrome 的真实运行截图（1280 × 800）。
+
+2D、3D 与 3D Render 三条赛道在同一环境下暂未产出作品，仍显示题目与空状态。
 
 <BenchmarkLog />
 

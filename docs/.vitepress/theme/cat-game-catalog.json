@@ -3,6 +3,42 @@
   "promptVersion": "v1",
   "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时生成画面与音效，制作一款以「橘猫与毛线球」为主题的可玩迷你游戏。",
   "promptEn": "Create a self-contained single-file HTML with no external dependencies that generates visuals and sound effects purely in code for a playable mini-game themed around \"an orange cat and a ball of yarn.\"",
-  "batches": [],
-  "results": []
+  "batches": [
+    {
+      "id": "batch-001",
+      "label": "首批"
+    }
+  ],
+  "results": [
+    {
+      "id": "batch-001-deepseek-flash-max-a12114ab9b",
+      "modelId": "deepseek-flash",
+      "modelLabel": "DeepSeek-Flash",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-game",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-001",
+      "runId": "a12114ab9b",
+      "sourceFilename": "cat-yarn-game-deepseek-flash-max.html",
+      "artifactPath": "/playground/cat-game/assets/batch-001/batch-001-deepseek-flash-max-a12114ab9b.html.txt",
+      "thumbnailPath": "/playground/cat-game/assets/batch-001/batch-001-deepseek-flash-max-a12114ab9b.webp",
+      "sha256": "a12114ab9b606ab4c3eb3b9be1a08f102fb696b4abaaa7197d1991084379009b",
+      "importedAt": "2026-12-12T07:01:34.119Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "点击「开始扑毛线」后约 6 秒截图，随后在画面中点击 3 次",
+        "capturedOn": "2026-12-12"
+      }
+    }
+  ]
 }

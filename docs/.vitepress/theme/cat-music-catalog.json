@@ -3,6 +3,42 @@
   "promptVersion": "v1",
   "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染画面并合成声音，制作一个「橘猫与毛线球」主题的音乐互动玩具，通过与橘猫和毛线球交互来实时演奏音乐并驱动画面律动。",
   "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders visuals and synthesizes audio purely in code for an interactive musical toy themed around \"an orange cat and a ball of yarn,\" where interacting with them plays music and drives the visuals in real time.",
-  "batches": [],
-  "results": []
+  "batches": [
+    {
+      "id": "batch-001",
+      "label": "首批"
+    }
+  ],
+  "results": [
+    {
+      "id": "batch-001-deepseek-flash-max-99ba4bf03d",
+      "modelId": "deepseek-flash",
+      "modelLabel": "DeepSeek-Flash",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-music",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-001",
+      "runId": "99ba4bf03d",
+      "sourceFilename": "cat-yarn-music-deepseek-flash-max.html",
+      "artifactPath": "/playground/cat-music/assets/batch-001/batch-001-deepseek-flash-max-99ba4bf03d.html.txt",
+      "thumbnailPath": "/playground/cat-music/assets/batch-001/batch-001-deepseek-flash-max-99ba4bf03d.webp",
+      "sha256": "99ba4bf03d99f8d2187530e46cd7f756288552dc9135228a7b3bda80388d2e69",
+      "importedAt": "2026-12-12T08:40:51.434Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "点击「开始演奏」后约 6 秒截图，随后在画面中点击 3 次并拖拽一次",
+        "capturedOn": "2026-12-12"
+      }
+    }
+  ]
 }

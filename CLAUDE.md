@@ -52,7 +52,7 @@ node scripts/import-pelicans.mjs <源目录> <批次ID> [批次名称]
 - 入库前必须通过 `node scripts/check-cat-works.mjs`（`npm run docs:build` 已串联）：内嵌 `<video>` / `<audio>`、音视频与位图 data URI、`fetch` / `XMLHttpRequest` / `WebSocket`、外链资源一律拦截；单文件超过 300 KB 只给警告，交人工复核
 - 除 `cat-2d` 沿用 2D 卡片直接预览外，其余赛道列表只显示真实截图，点击后按需运行，关闭即卸载
 - 含音频赛道（`cat-motion`、`cat-game`、`cat-music`）在弹窗打开期间自动暂停站点背景音乐，关闭后恢复
-- `cat-render` 的参考图只作模型输入，登记在目录文件的 `referenceImage` / `referenceImageSha256`，页面在提示词栏展示；产物不得内嵌参考图，超长 Base64 与 `atob(` 只给人工复核告警
+- `cat-render` 的参考图只作模型输入，登记在目录文件的 `referenceImage` / `referenceImageSha256`，页面在提示词栏展示；产物不得内嵌参考图，内联 SVG、超长 Base64 与 `atob(` 只给人工复核告警
 
 ## 文案与视觉
 

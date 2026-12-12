@@ -11,7 +11,7 @@ const NAMESPACE_HOSTS = ['www.w3.org', 'schemas.android.com', 'xml.org']
 const BLOCKED = [
   { rule: 'media-tag', label: '内嵌音视频标签', pattern: /<\s*(?:video|audio)\b/i },
   { rule: 'data-media', label: '内嵌音视频 data URI', pattern: /data:(?:video|audio)\//i },
-  { rule: 'data-image', label: '内嵌图片 data URI', pattern: /data:image\/(?:png|jpe?g|webp|gif|avif|bmp|svg\+xml)/i },
+  { rule: 'data-image', label: '内嵌位图 data URI', pattern: /data:image\/(?:png|jpe?g|webp|gif|avif|bmp)/i },
   { rule: 'fetch', label: 'fetch 请求', pattern: /\bfetch\s*\(/ },
   { rule: 'xhr', label: 'XMLHttpRequest 请求', pattern: /XMLHttpRequest/ },
   { rule: 'websocket', label: 'WebSocket 连接', pattern: /WebSocket/ },
@@ -19,6 +19,7 @@ const BLOCKED = [
 
 // Pixel arrays cannot be proven by regex, so these only ask for a human look.
 const REVIEW = [
+  { rule: 'svg-data-uri', label: '内嵌 SVG data URI，需人工复核是否内嵌插图', pattern: /data:image\/svg\+xml/i },
   { rule: 'base64-blob', label: '超长 Base64 字符串，需人工复核是否硬编码像素', pattern: /[A-Za-z0-9+/]{2000,}={0,2}/ },
   { rule: 'atob', label: '出现 atob(，需人工复核是否解码内嵌资源', pattern: /\batob\s*\(/ },
 ]

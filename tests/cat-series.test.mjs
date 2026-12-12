@@ -74,7 +74,7 @@ const CAT_TRACKS = [
   },
 ]
 
-test('cat series keeps every prompt verbatim and records no work before the first run', () => {
+test('cat series keeps every prompt verbatim and every recorded run well-formed', () => {
   assert.deepEqual(BENCHMARKS.filter(benchmark => benchmark.series === 'cat').map(benchmark => benchmark.id), CAT_TRACKS.map(track => track.id))
   for (const track of CAT_TRACKS) {
     const benchmark = BENCHMARKS.find(entry => entry.id === track.id)
@@ -86,8 +86,13 @@ test('cat series keeps every prompt verbatim and records no work before the firs
     const catalog = readCatalog(benchmark.catalog)
     assert.equal(catalog.prompt, track.prompt)
     assert.equal(catalog.promptEn, track.promptEn)
-    assert.deepEqual(catalog.results, [])
-    assert.deepEqual(catalog.batches, [])
+    assert.ok(Array.isArray(catalog.results))
+    for (const result of catalog.results) {
+      assert.equal(result.challengeId, catalog.challengeId)
+      assert.equal(result.promptVersion, catalog.promptVersion)
+      assert.equal(result.sha256.length, 64)
+      assert.ok(catalog.batches.some(batch => batch.id === result.batchId))
+    }
   }
 })
 

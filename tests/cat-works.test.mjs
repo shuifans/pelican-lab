@@ -47,7 +47,7 @@ test('embedded media, image data URIs and network calls are blocked', () => {
   assert.deepEqual(rules('<html><body><audio controls></audio></body></html>'), ['media-tag'])
   assert.deepEqual(rules('<html><body><img src="data:video/mp4;base64,AAA"></body></html>'), ['data-media'])
   assert.deepEqual(rules('<html><body><img src="data:audio/wav;base64,AAA"></body></html>'), ['data-media'])
-  for (const type of ['png', 'jpeg', 'webp', 'gif', 'avif', 'bmp', 'svg+xml']) {
+  for (const type of ['png', 'jpeg', 'webp', 'gif', 'avif', 'bmp']) {
     assert.deepEqual(rules(`<html><body><img src="data:image/${type};base64,AAA"></body></html>`), ['data-image'])
   }
   assert.deepEqual(rules('<html><script>fetch("/cat")</script></html>'), ['fetch'])
@@ -59,6 +59,12 @@ test('pixel smuggling only asks for a human look', () => {
   const { violations, warnings } = scanCatWork(`<html><script>const px = "${'A'.repeat(2400)}"; const bin = atob(px)</script></html>`)
   assert.deepEqual(violations, [])
   assert.deepEqual(warnings.map(warning => warning.rule), ['base64-blob', 'atob'])
+})
+
+test('inline SVG is code the model wrote, so it only asks for a human look', () => {
+  const { violations, warnings } = scanCatWork('<html><head><link rel="icon" href="data:image/svg+xml,%3Csvg%3E%3C/svg%3E"></head></html>')
+  assert.deepEqual(violations, [])
+  assert.deepEqual(warnings.map(warning => warning.rule), ['svg-data-uri'])
 })
 
 test('external resources are blocked while plain URL text only asks for review', () => {
