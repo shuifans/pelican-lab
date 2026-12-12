@@ -10,6 +10,7 @@ import catMotion from '../cat-motion-catalog.json'
 import catGame from '../cat-game-catalog.json'
 import catToybox from '../cat-toybox-catalog.json'
 import catMusic from '../cat-music-catalog.json'
+import catRender from '../cat-render-catalog.json'
 
 const catalogs: Record<string, { results: any[] }> = {
   'pelican-2d': catalog2d,
@@ -20,6 +21,7 @@ const catalogs: Record<string, { results: any[] }> = {
   'cat-game': catGame,
   'cat-toybox': catToybox,
   'cat-music': catMusic,
+  'cat-render': catRender,
 }
 
 const cards = computed(() => BENCHMARKS.map(benchmark => {
