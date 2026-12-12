@@ -5,6 +5,42 @@
   "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders an interactive 3D scene purely in code from the reference image, recreating the orange cat, yarn ball, composition, and complex lighting.",
   "referenceImage": "/benchmarks/cat-render/reference-v1.png",
   "referenceImageSha256": "68aff34bf898e1587c51c5c42fdb939c6db1a43c4c4e6277c156ea6e15763512",
-  "batches": [],
-  "results": []
+  "batches": [
+    {
+      "id": "batch-001",
+      "label": "首批"
+    }
+  ],
+  "results": [
+    {
+      "id": "batch-001-deepseek-flash-max-a929304e09",
+      "modelId": "deepseek-flash",
+      "modelLabel": "DeepSeek-Flash",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-render",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-001",
+      "runId": "a929304e09",
+      "sourceFilename": "cat-yarn-render-deepseek-flash-max.html",
+      "artifactPath": "/playground/cat-render/assets/batch-001/batch-001-deepseek-flash-max-a929304e09.html.txt",
+      "thumbnailPath": "/playground/cat-render/assets/batch-001/batch-001-deepseek-flash-max-a929304e09.webp",
+      "sha256": "a929304e09997f9039e44079eb816d9bc55a44fdb491d47083dadd3b08962b93",
+      "importedAt": "2026-12-12T12:53:19.025Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (SwiftShader)",
+        "timing": "导航后等待入场淡入完成，约 5 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-12"
+      }
+    }
+  ]
 }

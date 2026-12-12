@@ -1,0 +1,1989 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>金色时刻 · 橘猫与毛线球</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #090a0d; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  #scene {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+    cursor: grab;
+    outline: none;
+    opacity: 0;
+    animation: scene-in 1.8s cubic-bezier(.22,.8,.3,1) .15s forwards;
+  }
+  #scene.dragging { cursor: grabbing; }
+  #scene.hovering { cursor: pointer; }
+  #scene.dragging.hovering { cursor: grabbing; }
+  @keyframes scene-in { to { opacity: 1; } }
+  .hint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(26px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    color: rgba(255, 232, 198, .58);
+    font-size: 12px;
+    font-weight: 400;
+    letter-spacing: .08em;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-shadow: 0 1px 12px rgba(0, 0, 0, .55);
+    user-select: none;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 1s ease;
+  }
+  .hint.show { opacity: 1; }
+  .hint.hide { opacity: 0; transition-duration: .7s; }
+  .fallback {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    color: rgba(255, 235, 208, .78);
+    font-size: 14px;
+    line-height: 1.7;
+    text-align: center;
+    background: radial-gradient(120% 80% at 70% 20%, #33200f 0%, #0c0d12 62%);
+  }
+  .fallback.visible { display: flex; }
+  @media (max-width: 620px) {
+    .hint { font-size: 11px; letter-spacing: .04em; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #scene { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="夕阳下，一只橘猫坐在木地板上，身旁是毛线球。可拖动旋转、滚轮缩放、点击互动。"></canvas>
+<div class="hint" id="hint"></div>
+<div class="fallback" id="fallback">这个场景需要浏览器支持 WebGL2。<br>请使用最新版 Chrome、Safari 或 Edge 打开。</div>
+
+<script id="vertex-src" type="x-shader/x-vertex">
+#version 300 es
+precision highp float;
+out vec2 vUv;
+void main() {
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+</script>
+
+<script id="scene-frag-src" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+precision highp int;
+
+out vec4 outColor;
+
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec3 uCamPos;
+uniform vec3 uCamRight;
+uniform vec3 uCamUp;
+uniform vec3 uCamFwd;
+uniform float uTanHalf;
+uniform float uAspect;
+uniform vec2 uHeadLook;
+uniform float uHeadTilt;
+uniform vec2 uGaze;
+uniform float uBlink;
+uniform float uPet;
+uniform vec3 uYarnCenter;
+uniform mat3 uYarnRot;
+uniform vec3 uThreadPts[25];
+
+const float PI = 3.14159265359;
+const float WALL_Z = -5.2;
+const vec2 WIN_C = vec2(2.55, 2.35);
+const vec2 WIN_HALF = vec2(2.15, 1.35);
+const vec3 LIGHT = vec3(0.333, 0.293, -0.896);
+const vec3 BOUNCE = vec3(0.760, 0.370, 0.535);
+const vec3 COOL = vec3(-0.680, 0.520, 0.380);
+const vec3 SUN_COL = vec3(3.15, 1.22, 0.28);
+const vec3 BOUNCE_COL = vec3(1.04, 0.335, 0.048);
+const float SLAT = 0.232;
+const float SKEW = 0.22;
+
+const vec3 ORANGE = vec3(0.960, 0.270, 0.022);
+const vec3 ORANGE_LIGHT = vec3(1.130, 0.430, 0.048);
+const vec3 STRIPE = vec3(0.355, 0.095, 0.010);
+const vec3 CREAM = vec3(0.800, 0.585, 0.365);
+const vec3 PINK = vec3(0.84, 0.275, 0.250);
+const vec3 EYE_AMBER = vec3(1.28, 0.430, 0.024);
+
+const float MAT_BODY = 1.0;
+const float MAT_HEAD = 2.0;
+const float MAT_EYE = 3.0;
+const float MAT_NOSE = 4.0;
+const float MAT_EAR = 5.0;
+const float MAT_WHISK = 6.0;
+const float MAT_TAIL = 7.0;
+const float MAT_YARN = 8.0;
+const float MAT_THREAD = 9.0;
+const float MAT_FLOOR = 10.0;
+const float MAT_WALL = 11.0;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+
+float hash13(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
+
+float valueNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+    mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 r = mat2(0.80, 0.60, -0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    v += a * valueNoise(p);
+    p = r * p * 2.03 + 17.17;
+    a *= 0.5;
+  }
+  return v;
+}
+
+float smin(float a, float b, float k) {
+  float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
+  return mix(b, a, h) - k * h * (1.0 - h);
+}
+
+float sdSphere(vec3 p, float r) {
+  return length(p) - r;
+}
+
+float sdEllipsoid(vec3 p, vec3 r) {
+  float k0 = length(p / r);
+  float k1 = length(p / (r * r));
+  return k0 * (k0 - 1.0) / max(k1, 1e-6);
+}
+
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r) {
+  vec3 pa = p - a;
+  vec3 ba = b - a;
+  float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+
+float sdRoundCone(vec3 p, vec3 a, vec3 b, float r1, float r2) {
+  vec3 ba = b - a;
+  float l2 = dot(ba, ba);
+  float rr = r1 - r2;
+  float a2 = l2 - rr * rr;
+  float il2 = 1.0 / l2;
+  vec3 pa = p - a;
+  float y = dot(pa, ba);
+  float z = y - l2;
+  vec3 x = pa * l2 - ba * y;
+  float x2 = dot(x, x);
+  float y2 = y * y * l2;
+  float z2 = z * z * l2;
+  float k = sign(rr) * rr * rr * x2;
+  if (sign(z) * a2 * z2 > k) return sqrt(x2 + z2) * il2 - r2;
+  if (sign(y) * a2 * y2 < k) return sqrt(x2 + y2) * il2 - r1;
+  return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+
+vec3 rotX(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+}
+
+vec3 rotY(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+}
+
+vec3 rotZ(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
+}
+
+vec3 toHead(vec3 p) {
+  vec3 pivot = vec3(0.0, 0.93, 0.01);
+  pivot.y += sin(uTime * 0.85) * 0.0055 + sin(uTime * 0.37 + 1.0) * 0.002;
+  vec3 q = p - pivot;
+  q = rotY(q, -uHeadLook.x);
+  q = rotX(q, -uHeadLook.y);
+  q = rotZ(q, -uHeadTilt);
+  return q + pivot;
+}
+
+float rectMask(vec2 p, vec2 center, vec2 halfSize, float softness) {
+  vec2 d = abs(p - center) - halfSize;
+  return 1.0 - smoothstep(-softness, softness, max(d.x, d.y));
+}
+
+float slatPhase(vec2 p) {
+  return (p.y - WIN_C.y) + SKEW * (p.x - WIN_C.x);
+}
+
+float slatGap(float phase) {
+  float f = abs(fract(phase / SLAT) - 0.5) * 2.0;
+  return 1.0 - smoothstep(0.36, 0.60, f);
+}
+
+float sunBeam(vec3 p) {
+  float t = (WALL_Z - p.z) / LIGHT.z;
+  if (t <= 0.0) return 0.0;
+  vec3 q = p + LIGHT * t;
+  vec2 d = abs(q.xy - WIN_C) - WIN_HALF;
+  float inside = 1.0 - smoothstep(-0.025, 0.035, max(d.x, d.y));
+  float gap = slatGap(slatPhase(q.xy));
+  return inside * gap;
+}
+
+vec3 eyeCoords(vec3 q, float side) {
+  vec3 e = q - vec3(side * 0.128, 1.058, 0.309);
+  return rotZ(e, side * 0.085);
+}
+
+vec3 tailPoint(int index) {
+  float t = clamp(float(index) / 5.0, 0.0, 1.0);
+  vec3 a = vec3(-0.30, 0.225, -0.15);
+  vec3 b = vec3(-0.64, 0.105, 0.08);
+  vec3 c = vec3(-0.29, 0.055, 0.53);
+  float u = 1.0 - t;
+  vec3 p = a * (u * u) + b * (2.0 * u * t) + c * (t * t);
+  float sway = sin(uTime * 0.78 + t * 1.7) * (0.011 + uPet * 0.050) * t * t;
+  p.x += sway * 0.55;
+  p.z += sway;
+  return p;
+}
+
+float tailDist(vec3 p) {
+  float d = 1e5;
+  for (int i = 0; i < 5; i++) {
+    vec3 a = tailPoint(i);
+    vec3 b = tailPoint(i + 1);
+    float r = mix(0.102, 0.054, float(i) / 4.0);
+    d = smin(d, sdCapsule(p, a, b, r), 0.035);
+  }
+  return d;
+}
+
+vec2 mapBody(vec3 p) {
+  float body = sdEllipsoid(p - vec3(0.0, 0.470, 0.02), vec3(0.345, 0.405, 0.295));
+  body = smin(body, sdEllipsoid(p - vec3(-0.23, 0.275, 0.0), vec3(0.225, 0.260, 0.235)), 0.12);
+  body = smin(body, sdEllipsoid(p - vec3(0.23, 0.275, 0.0), vec3(0.225, 0.260, 0.235)), 0.12);
+  body = smin(body, sdEllipsoid(p - vec3(0.0, 0.645, 0.13), vec3(0.235, 0.205, 0.175)), 0.11);
+  body = smin(body, sdEllipsoid(p - vec3(0.0, 0.53, 0.235), vec3(0.115, 0.16, 0.10)), 0.075);
+  body = smin(body, sdEllipsoid(p - vec3(0.0, 0.195, 0.055), vec3(0.300, 0.185, 0.275)), 0.10);
+
+  float legL = sdCapsule(p, vec3(-0.145, 0.36, 0.225), vec3(-0.16, 0.095, 0.325), 0.064);
+  float legR = sdCapsule(p, vec3(0.145, 0.36, 0.225), vec3(0.16, 0.095, 0.325), 0.064);
+  body = smin(body, min(legL, legR), 0.06);
+
+  float pawL = sdEllipsoid(p - vec3(-0.162, 0.058, 0.385), vec3(0.102, 0.058, 0.138));
+  float pawR = sdEllipsoid(p - vec3(0.162, 0.058, 0.385), vec3(0.102, 0.058, 0.138));
+  body = smin(body, pawL, 0.035);
+  body = smin(body, pawR, 0.035);
+
+  float baseDist = body;
+  float tdist = tailDist(p);
+  float combined = smin(baseDist, tdist, 0.065);
+  float mat = tdist < baseDist - 0.002 ? MAT_TAIL : MAT_BODY;
+  return vec2(combined, mat);
+}
+
+float earOuter(vec3 q, float side) {
+  vec3 p = q;
+  p.z *= 1.50;
+  vec3 base = vec3(side * 0.168, 1.148, 0.012);
+  vec3 tip = vec3(side * 0.262, 1.500, -0.018);
+  return sdRoundCone(p, base, tip, 0.163, 0.028) / 1.50;
+}
+
+vec2 mapHead(vec3 q) {
+  float head = sdEllipsoid(q - vec3(0.0, 1.045, 0.060), vec3(0.316, 0.292, 0.272));
+  float muzzleL = sdEllipsoid(q - vec3(-0.108, 0.982, 0.225), vec3(0.124, 0.094, 0.108));
+  float muzzleR = sdEllipsoid(q - vec3(0.108, 0.982, 0.225), vec3(0.124, 0.094, 0.108));
+  float chin = sdEllipsoid(q - vec3(0.0, 0.942, 0.198), vec3(0.104, 0.078, 0.088));
+  float cheekL = sdEllipsoid(q - vec3(-0.238, 0.990, 0.092), vec3(0.112, 0.120, 0.112));
+  float cheekR = sdEllipsoid(q - vec3(0.238, 0.990, 0.092), vec3(0.112, 0.120, 0.112));
+  head = smin(head, muzzleL, 0.055);
+  head = smin(head, muzzleR, 0.055);
+  head = smin(head, chin, 0.055);
+  head = smin(head, cheekL, 0.075);
+  head = smin(head, cheekR, 0.075);
+  head = smin(head, earOuter(q, -1.0), 0.024);
+  head = smin(head, earOuter(q, 1.0), 0.024);
+
+  float d = head;
+  float mat = MAT_HEAD;
+
+  float open = 1.0 - uBlink;
+  float eyeHeight = 0.0105 + 0.0795 * open;
+  vec3 eyeL = eyeCoords(q, -1.0);
+  vec3 eyeR = eyeCoords(q, 1.0);
+  float eyeDistL = sdEllipsoid(eyeL, vec3(0.119, eyeHeight, 0.030));
+  float eyeDistR = sdEllipsoid(eyeR, vec3(0.119, eyeHeight, 0.030));
+  float eyes = min(eyeDistL, eyeDistR);
+  if (eyes < d) { d = eyes; mat = MAT_EYE; }
+
+  float noseL = sdEllipsoid(q - vec3(-0.020, 0.997, 0.347), vec3(0.033, 0.026, 0.025));
+  float noseR = sdEllipsoid(q - vec3(0.020, 0.997, 0.347), vec3(0.033, 0.026, 0.025));
+  float nosePoint = sdEllipsoid(q - vec3(0.0, 0.978, 0.344), vec3(0.027, 0.030, 0.022));
+  float nose = smin(noseL, noseR, 0.012);
+  nose = smin(nose, nosePoint, 0.016);
+  if (nose < d) { d = nose; mat = MAT_NOSE; }
+
+  float whisk = 1e5;
+  for (int s = 0; s < 2; s++) {
+    float side = float(s) * 2.0 - 1.0;
+    vec3 r1 = vec3(side * 0.099, 0.992, 0.330);
+    vec3 m1 = vec3(side * 0.278, 1.012, 0.322);
+    vec3 t1 = vec3(side * 0.446, 1.028, 0.278);
+    vec3 r2 = vec3(side * 0.101, 0.976, 0.330);
+    vec3 m2 = vec3(side * 0.272, 0.966, 0.344);
+    vec3 t2 = vec3(side * 0.424, 0.948, 0.334);
+    vec3 r3 = vec3(side * 0.102, 0.960, 0.320);
+    vec3 m3 = vec3(side * 0.252, 0.928, 0.320);
+    vec3 t3 = vec3(side * 0.372, 0.876, 0.272);
+    vec3 r4 = vec3(side * 0.104, 0.946, 0.305);
+    vec3 m4 = vec3(side * 0.235, 0.900, 0.298);
+    vec3 t4 = vec3(side * 0.344, 0.836, 0.238);
+    whisk = min(whisk, sdCapsule(q, r1, m1, 0.0034));
+    whisk = min(whisk, sdCapsule(q, m1, t1, 0.0027));
+    whisk = min(whisk, sdCapsule(q, r2, m2, 0.0034));
+    whisk = min(whisk, sdCapsule(q, m2, t2, 0.0026));
+    whisk = min(whisk, sdCapsule(q, r3, m3, 0.0032));
+    whisk = min(whisk, sdCapsule(q, m3, t3, 0.0025));
+    whisk = min(whisk, sdCapsule(q, r4, m4, 0.0030));
+    whisk = min(whisk, sdCapsule(q, m4, t4, 0.0023));
+  }
+  if (whisk < d) { d = whisk; mat = MAT_WHISK; }
+
+  return vec2(d, mat);
+}
+
+vec2 catMap(vec3 p) {
+  vec2 result = mapBody(p);
+  vec2 h = mapHead(toHead(p));
+  if (h.x < result.x) result = h;
+  return result;
+}
+
+float tailParameter(vec3 p) {
+  float best = 1e5;
+  float bestT = 0.0;
+  for (int i = 0; i < 5; i++) {
+    vec3 a = tailPoint(i);
+    vec3 b = tailPoint(i + 1);
+    vec3 pa = p - a;
+    vec3 ba = b - a;
+    float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    float d = length(pa - ba * h);
+    if (d < best) {
+      best = d;
+      bestT = (float(i) + h) / 5.0;
+    }
+  }
+  return bestT;
+}
+
+vec3 tailAlbedo(vec3 p) {
+  float t = tailParameter(p);
+  float grain = valueNoise(p.xz * 21.0 + p.y * 9.0);
+  float rings = smoothstep(0.26, 0.62, sin(t * 31.0 + grain * 1.2 + 0.6));
+  vec3 c = mix(ORANGE_LIGHT * 1.02, STRIPE, rings * 0.94);
+  c = mix(c, ORANGE, 0.22 + 0.15 * grain);
+  float tip = smoothstep(0.86, 0.96, t);
+  c = mix(c, CREAM * 0.84, tip * 0.56);
+  return c;
+}
+
+vec3 bodyAlbedo(vec3 p) {
+  float fine = valueNoise(p.xz * 26.0 + p.y * 12.0);
+  float warp = fbm(vec2(p.z * 8.0 + p.y * 2.0, p.x * 7.0));
+  float band = sin(p.y * 35.5 + 2.9 * sin(p.z * 7.0 + p.x * 3.4) + 1.0 * sin(p.x * 8.0) + warp * 2.2);
+  float stripes = smoothstep(0.33, 0.61, band);
+
+  vec2 chestUV = vec2(p.x / 0.235, (p.y - 0.465) / 0.335);
+  float chestEdge = length(chestUV) + (valueNoise(p.xz * 17.0 + p.y * 9.0) - 0.5) * 0.10;
+  float chest = 1.0 - smoothstep(0.70, 1.02, chestEdge);
+  chest *= smoothstep(0.07, 0.20, p.z);
+
+  float pawL = 1.0 - smoothstep(0.68, 1.02, length(vec2((p.x + 0.162) / 0.112, (p.y - 0.064) / 0.072)));
+  float pawR = 1.0 - smoothstep(0.68, 1.02, length(vec2((p.x - 0.162) / 0.112, (p.y - 0.064) / 0.072)));
+  float paws = max(pawL, pawR) * smoothstep(0.19, 0.31, p.z);
+  float legL = 1.0 - smoothstep(0.72, 1.02, length(vec2((p.x + 0.158) / 0.083, (p.y - 0.195) / 0.132)));
+  float legR = 1.0 - smoothstep(0.72, 1.02, length(vec2((p.x - 0.158) / 0.083, (p.y - 0.195) / 0.132)));
+  float lowerLegs = max(legL, legR) * smoothstep(0.225, 0.305, p.z) * (1.0 - smoothstep(0.285, 0.345, p.y));
+  float cream = max(max(chest, paws), lowerLegs);
+
+  vec3 orange = mix(ORANGE, ORANGE_LIGHT, 0.18 + fine * 0.26);
+  orange = mix(orange, vec3(0.72, 0.180, 0.018), smoothstep(0.55, 0.95, stripes) * 0.2);
+  vec3 col = mix(orange, STRIPE, stripes * 0.95);
+  col = mix(col, CREAM * (0.94 + fine * 0.06), cream);
+  float bodyFur = valueNoise(vec2(p.x * 170.0 + p.z * 31.0, p.y * 92.0));
+  col *= 0.95 + bodyFur * 0.10;
+
+  float toeGroove = (1.0 - smoothstep(0.0, 0.022, abs(sin(p.x * 54.0 + p.y * 5.0)))) * (1.0 - smoothstep(0.055, 0.10, p.y));
+  col = mix(col, STRIPE * 0.62, cream * toeGroove * 0.38);
+
+  return col;
+}
+
+vec3 headAlbedo(vec3 p) {
+  vec3 q = toHead(p);
+  vec3 h = q - vec3(0.0, 1.045, 0.060);
+  float fine = valueNoise(q.xz * 24.0 + q.y * 12.0);
+
+  float faceDist = length(vec2(h.x / 0.238, (h.y + 0.075) / 0.190));
+  float face = 1.0 - smoothstep(0.70, 1.02, faceDist);
+  face *= smoothstep(-0.015, 0.085, h.z);
+
+  float foreheadMask = smoothstep(-0.045, 0.055, h.y) * (1.0 - face);
+  float band = sin(h.x * 39.0 + 2.1 * sin(h.y * 8.5) + valueNoise(q.xz * 9.0) * 2.0);
+  float stripes = smoothstep(0.40, 0.64, band) * foreheadMask;
+
+  float sideMask = smoothstep(0.10, 0.22, abs(h.x)) * (1.0 - smoothstep(-0.06, 0.10, h.y));
+  float sideBand = sin(h.y * 43.0 + h.z * 15.0 + valueNoise(q.xy * 10.0) * 2.0);
+  stripes = max(stripes, smoothstep(0.47, 0.68, sideBand) * sideMask * 0.66);
+  float earZone = smoothstep(0.14, 0.21, abs(q.x)) * smoothstep(1.14, 1.24, q.y);
+  stripes *= 1.0 - earZone * 0.72;
+
+  vec3 base = mix(ORANGE, ORANGE_LIGHT, 0.20 + fine * 0.25);
+  base = mix(base, STRIPE, stripes * 0.95);
+  base = mix(base, CREAM * (0.93 + fine * 0.07), face);
+  float headFur = valueNoise(vec2(q.x * 155.0, q.y * 88.0 + q.z * 41.0));
+  base *= 0.95 + headFur * 0.10;
+
+  float browL = 1.0 - smoothstep(0.006, 0.019, length(vec2((q.x + 0.16) / 0.09, (q.y - 1.177) / 0.036)));
+  float browR = 1.0 - smoothstep(0.006, 0.019, length(vec2((q.x - 0.16) / 0.09, (q.y - 1.177) / 0.036)));
+  base = mix(base, CREAM * 0.96, max(browL, browR) * smoothstep(0.08, 0.16, h.z) * 0.62);
+
+  float front = smoothstep(0.295, 0.330, q.z);
+  float vertical = (1.0 - smoothstep(0.002, 0.0055, abs(q.x)))
+                 * smoothstep(0.940, 0.947, q.y)
+                 * (1.0 - smoothstep(0.968, 0.975, q.y));
+  float curveY = 0.938 + 0.105 * abs(q.x);
+  float smile = (1.0 - smoothstep(0.0025, 0.0058, abs(q.y - curveY)))
+              * (1.0 - smoothstep(0.080, 0.100, abs(q.x)))
+              * smoothstep(0.918, 0.936, q.y);
+  float mouth = max(vertical, smile) * front;
+  base = mix(base, vec3(0.115, 0.035, 0.012), clamp(mouth, 0.0, 1.0));
+
+  float earTip = smoothstep(1.385, 1.465, q.y);
+  base = mix(base, STRIPE * 0.72, earTip * 0.40);
+
+  float earT = clamp((q.y - 1.172) / 0.300, 0.0, 1.0);
+  float centerX = 0.176 + 0.068 * earT;
+  float innerHalf = mix(0.086, 0.007, earT);
+  float earDx = abs(abs(q.x) - centerX);
+  float centerZ = mix(0.012, -0.018, earT);
+  float frontness = smoothstep(centerZ - 0.004, centerZ + 0.024, q.z);
+  float innerEar = (1.0 - smoothstep(innerHalf * 0.58, innerHalf, earDx))
+                 * smoothstep(0.02, 0.15, earT)
+                 * (1.0 - smoothstep(0.87, 0.995, earT))
+                 * frontness;
+  vec3 innerPink = mix(vec3(0.30, 0.040, 0.045), vec3(0.58, 0.130, 0.115), earT);
+  base = mix(base, innerPink, clamp(innerEar, 0.0, 1.0) * 0.95);
+  return base;
+}
+
+vec3 eyeAlbedo(vec3 p) {
+  vec3 q = toHead(p);
+  float side = q.x < 0.0 ? -1.0 : 1.0;
+  vec3 eyeSpace = eyeCoords(q, side);
+  vec2 e = eyeSpace.xy;
+  vec2 uv = vec2(e.x / 0.119, e.y / 0.086);
+  float r = length(uv);
+
+  float iris = smoothstep(-0.55, 0.55, uv.y);
+  vec3 amber = mix(vec3(0.26, 0.052, 0.004), EYE_AMBER, iris);
+  amber = mix(amber, vec3(0.74, 0.205, 0.010), smoothstep(-0.55, -0.12, uv.y) * 0.32);
+  float radial = valueNoise(uv * 10.0 + 4.0);
+  amber *= 0.78 + 0.36 * radial;
+
+  vec2 gazeShift = vec2(uGaze.x * 0.031, uGaze.y * 0.019);
+  vec2 pupilCoord = vec2((e.x - gazeShift.x) / 0.0185, (e.y - gazeShift.y) / 0.058);
+  float pupil = 1.0 - smoothstep(0.82, 1.04, length(pupilCoord));
+  vec3 col = mix(amber, vec3(0.004, 0.003, 0.002), pupil);
+
+  float irisOuter = smoothstep(0.55, 0.94, r);
+  col = mix(col, vec3(0.17, 0.038, 0.004), irisOuter * 0.36);
+
+  float rim = smoothstep(0.83, 0.99, r);
+  float rimWeight = mix(0.32, 1.0, smoothstep(-0.25, 0.25, uv.y));
+  col = mix(col, vec3(0.018, 0.008, 0.004), rim * rimWeight);
+
+  float upperLid = smoothstep(0.055, 0.095, uv.y) * (1.0 - rim);
+  col = mix(col, vec3(0.15, 0.040, 0.008), upperLid * 0.28);
+
+  vec2 g1 = e - vec2(-0.028, 0.031);
+  vec2 g2 = e - vec2(0.034, -0.022);
+  float glint1 = 1.0 - smoothstep(0.0045, 0.0105, length(g1));
+  float glint2 = 1.0 - smoothstep(0.0020, 0.0060, length(g2));
+  col = mix(col, vec3(3.8, 2.9, 1.9), clamp(glint1 + glint2 * 0.5, 0.0, 1.0));
+
+  float shut = smoothstep(0.30, 0.82, uBlink);
+  col = mix(col, vec3(0.045, 0.018, 0.008), shut * 0.94);
+  return col;
+}
+
+vec3 noseAlbedo(vec3 p) {
+  vec3 q = toHead(p);
+  vec2 e = q.xy - vec2(0.0, 0.993);
+  float n1 = 1.0 - smoothstep(0.0025, 0.0100, length(e - vec2(-0.016, -0.002)));
+  float n2 = 1.0 - smoothstep(0.0025, 0.0100, length(e - vec2(0.016, -0.002)));
+  vec3 c = mix(PINK, PINK * 1.14, smoothstep(-0.03, 0.01, e.y));
+  float lobe = smoothstep(0.0, 0.02, abs(e.x) - 0.004);
+  c *= 0.92 + lobe * 0.08;
+  return mix(c, vec3(0.18, 0.035, 0.030), max(n1, n2) * 0.84);
+}
+
+vec3 earAlbedo(vec3 p) {
+  vec3 q = toHead(p);
+  float t = clamp((q.y - 1.19) / 0.24, 0.0, 1.0);
+  vec3 inner = mix(vec3(0.31, 0.035, 0.045), vec3(0.60, 0.115, 0.115), smoothstep(0.0, 1.0, t));
+  inner *= 0.90 + 0.16 * valueNoise(q.xy * 32.0);
+  return inner;
+}
+
+vec3 catAlbedo(vec3 p, float mat) {
+  if (mat == MAT_EYE) return eyeAlbedo(p);
+  if (mat == MAT_NOSE) return noseAlbedo(p);
+  if (mat == MAT_EAR) return earAlbedo(p);
+  if (mat == MAT_WHISK) return vec3(0.98, 0.88, 0.70);
+  if (mat == MAT_TAIL) return tailAlbedo(p);
+  if (mat == MAT_HEAD) return headAlbedo(p);
+  return bodyAlbedo(p);
+}
+
+float threadDist(vec3 p) {
+  float d = 1e5;
+  for (int i = 0; i < 24; i++) {
+    d = min(d, sdCapsule(p, uThreadPts[i], uThreadPts[i + 1], 0.0066));
+  }
+  return d;
+}
+
+float yarnField(vec3 lp) {
+  float a = sin(dot(lp, normalize(vec3(0.17, 0.94, 0.30))) * 31.0
+              + 1.35 * sin(dot(lp, normalize(vec3(-0.68, 0.32, 0.66))) * 7.0));
+  float b = sin(dot(lp, normalize(vec3(-0.62, 0.55, 0.56))) * 48.0
+              + 0.95 * sin(dot(lp, vec3(0.4, 0.7, -0.58)) * 6.0));
+  return clamp(0.5 + 0.5 * (a * 0.76 + b * 0.24), 0.0, 1.0);
+}
+
+float yarnLoopDist(vec3 lp, vec3 axis, float offset) {
+  vec3 a = normalize(axis);
+  vec3 reference = abs(a.y) < 0.88 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+  vec3 u = normalize(cross(a, reference));
+  vec3 v = cross(a, u);
+  vec3 wobble = vec3(
+    sin(lp.y * 7.0 + offset * 19.0),
+    sin(lp.z * 6.0 - offset * 13.0),
+    sin(lp.x * 5.0 + offset * 9.0)
+  ) * 0.0032;
+  vec3 q = lp - a * offset + wobble;
+  float major = sqrt(max(0.243 * 0.243 - offset * offset, 0.0));
+  float radial = length(vec2(dot(q, u), dot(q, v))) - major;
+  return length(vec2(radial, dot(q, a))) - 0.0132;
+}
+
+float yarnLoops(vec3 lp) {
+  float d = 1e5;
+  d = min(d, yarnLoopDist(lp, vec3(0.180, 0.920, 0.345), -0.225));
+  d = min(d, yarnLoopDist(lp, vec3(0.205, 0.895, 0.395), -0.195));
+  d = min(d, yarnLoopDist(lp, vec3(0.145, 0.950, 0.275), -0.165));
+  d = min(d, yarnLoopDist(lp, vec3(0.190, 0.930, 0.315), -0.135));
+  d = min(d, yarnLoopDist(lp, vec3(0.220, 0.900, 0.370), -0.105));
+  d = min(d, yarnLoopDist(lp, vec3(0.160, 0.940, 0.305), -0.075));
+  d = min(d, yarnLoopDist(lp, vec3(0.200, 0.910, 0.360), -0.045));
+  d = min(d, yarnLoopDist(lp, vec3(0.170, 0.935, 0.315), -0.015));
+  d = min(d, yarnLoopDist(lp, vec3(0.195, 0.920, 0.340), 0.020));
+  d = min(d, yarnLoopDist(lp, vec3(0.155, 0.945, 0.300), 0.050));
+  d = min(d, yarnLoopDist(lp, vec3(0.210, 0.905, 0.365), 0.080));
+  d = min(d, yarnLoopDist(lp, vec3(0.175, 0.925, 0.335), 0.110));
+  d = min(d, yarnLoopDist(lp, vec3(0.200, 0.900, 0.385), 0.145));
+  d = min(d, yarnLoopDist(lp, vec3(0.160, 0.940, 0.300), 0.180));
+  d = min(d, yarnLoopDist(lp, vec3(0.185, 0.925, 0.330), 0.215));
+  d = min(d, yarnLoopDist(lp, vec3(0.930, 0.210, 0.300), -0.038));
+  d = min(d, yarnLoopDist(lp, vec3(-0.250, 0.150, 0.955), 0.026));
+  d = min(d, yarnLoopDist(lp, vec3(0.520, -0.620, 0.590), -0.018));
+  d = min(d, yarnLoopDist(lp, vec3(-0.730, 0.550, 0.405), 0.032));
+  d = min(d, yarnLoopDist(lp, vec3(0.300, 0.280, -0.912), -0.028));
+  return d;
+}
+
+vec2 propsMap(vec3 p) {
+  vec3 lp = uYarnRot * (p - uYarnCenter);
+  float fuzzRadius = sin(lp.x * 34.0 + lp.y * 17.0) * sin(lp.z * 29.0 - lp.y * 11.0) * 0.0014;
+  float yarn = length(p - uYarnCenter) - (0.237 + fuzzRadius);
+  yarn = min(yarn, yarnLoops(lp));
+  float thread = threadDist(p);
+  if (thread < yarn) return vec2(thread, MAT_THREAD);
+  return vec2(yarn, MAT_YARN);
+}
+
+vec3 yarnBumpedNormal(vec3 p, vec3 n) {
+  vec3 baseNormal = normalize(n);
+  vec3 lp = normalize(uYarnRot * (p - uYarnCenter));
+  vec3 reference = abs(baseNormal.y) > 0.92 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+  vec3 tangentT = normalize(cross(baseNormal, reference));
+  vec3 tangentB = cross(baseNormal, tangentT);
+
+  float e = 0.014;
+  float h0 = yarnField(lp);
+  float ht = yarnField(normalize(lp + tangentT * e));
+  float hp = yarnField(normalize(lp + tangentB * e));
+  vec3 strandNormal = normalize(baseNormal - (tangentT * (ht - h0) + tangentB * (hp - h0)) * 0.45);
+
+  float fuzzA = valueNoise(lp.xy * 94.0 + 3.0) - 0.5;
+  float fuzzB = valueNoise(lp.zy * 137.0 - 1.0) - 0.5;
+  return normalize(strandNormal + tangentT * fuzzA * 0.045 + tangentB * fuzzB * 0.045);
+}
+
+vec3 yarnAlbedo(vec3 p, bool isThread) {
+  if (isThread) {
+    float n = valueNoise(vec2(p.x * 55.0, p.z * 55.0) + p.y * 18.0);
+    return mix(vec3(0.58, 0.115, 0.018), vec3(1.02, 0.345, 0.045), 0.25 + n * 0.60);
+  }
+  vec3 lp = normalize(uYarnRot * (p - uYarnCenter));
+  float fuzz1 = valueNoise(lp.xz * 76.0 + lp.y * 31.0);
+  float fuzz2 = valueNoise(lp.zy * 143.0 - lp.x * 48.0);
+  float h = yarnField(lp);
+
+  vec3 warm = vec3(0.720, 0.130, 0.010);
+  vec3 crown = vec3(1.08, 0.305, 0.030);
+  vec3 c = mix(warm, crown, 0.32 + fuzz1 * 0.36);
+  c *= 0.86 + 0.12 * fuzz2 + 0.18 * h;
+  return c;
+}
+
+float propsShadowDist(vec3 p) {
+  float yarn = sdSphere(p - uYarnCenter, 0.258);
+  float thread = threadDist(p);
+  return min(yarn, thread);
+}
+vec3 floorAlbedo(vec3 p) {
+  vec2 g = p.xz;
+  float boardW = 0.63;
+  float id = floor(g.x / boardW);
+  float f = fract(g.x / boardW);
+  float offset = hash12(vec2(id, 1.37)) * 5.0;
+  float along = g.y + offset;
+
+  float broad = fbm(vec2(g.x * 14.0 + id * 7.7, along * 1.85));
+  float fine = fbm(vec2(g.x * 64.0 - id * 3.0, along * 7.4));
+  float rings = sin(along * 22.0 + broad * 16.0 + fine * 5.0) * 0.5 + 0.5;
+
+  float seamX = 1.0 - smoothstep(0.002, 0.030, min(f, 1.0 - f));
+  float endF = fract(along / 4.75);
+  float seamZ = 1.0 - smoothstep(0.001, 0.018, min(endF, 1.0 - endF));
+  float seam = max(seamX, seamZ * 0.08);
+
+  vec3 darkWood = vec3(0.088, 0.036, 0.012);
+  vec3 midWood = vec3(0.215, 0.092, 0.030);
+  vec3 lightWood = vec3(0.330, 0.152, 0.052);
+  vec3 c = mix(darkWood, midWood, broad * 0.78 + 0.16);
+  float veins = smoothstep(0.60, 0.95, fbm(vec2(g.x * 42.0 + id * 5.0, along * 1.10)));
+  c = mix(c, midWood * 0.70, veins * 0.22);
+  c = mix(c, lightWood, rings * fine * 0.24);
+  c *= 0.87 + 0.26 * hash12(vec2(id, 8.17));
+  c = mix(c, vec3(0.012, 0.006, 0.003), seam * 0.45);
+
+  float wear = smoothstep(0.82, 1.0, valueNoise(g * 4.6));
+  c *= 0.94 + wear * 0.09;
+  return c;
+}
+
+vec3 windowEmission(vec2 wp) {
+  vec2 uv = (wp - WIN_C) / WIN_HALF;
+  float vertical = smoothstep(-0.95, 0.95, uv.y * 0.78 + uv.x * 0.22 + 0.22);
+  vec3 lowGlow = vec3(0.58, 0.135, 0.016);
+  vec3 highGlow = vec3(4.10, 1.72, 0.40);
+  vec3 sky = mix(lowGlow, highGlow, vertical);
+  sky += vec3(1.0, 0.42, 0.085) * pow(clamp(uv.x * 0.5 + 0.5, 0.0, 1.0), 2.4) * smoothstep(-0.4, 0.9, uv.y);
+
+  float f = abs(fract((wp.y - WIN_C.y + 0.025 * (wp.x - WIN_C.x)) / SLAT) - 0.5) * 2.0;
+  float gap = 1.0 - smoothstep(0.29, 0.51, f);
+  float edge = 1.0 - smoothstep(0.0, 0.050, abs(f - 0.53));
+
+  vec3 slat = mix(vec3(0.035, 0.008, 0.003), vec3(0.15, 0.039, 0.008), smoothstep(0.15, 0.96, f) * 0.50);
+  slat += vec3(0.24, 0.066, 0.014) * edge * 0.55;
+  vec3 col = mix(slat, sky * 0.82, gap);
+
+  float cord1 = 1.0 - smoothstep(0.006, 0.016, abs(wp.x - (WIN_C.x - 0.88)));
+  float cord2 = 1.0 - smoothstep(0.005, 0.013, abs(wp.x - (WIN_C.x + 0.78)));
+  col *= 1.0 - max(cord1, cord2) * 0.35;
+
+  float topFade = smoothstep(-0.02, 0.08, WIN_C.y + WIN_HALF.y - wp.y);
+  col *= 0.66 + 0.34 * topFade;
+  return col;
+}
+
+vec3 wallSurface(vec3 p, vec3 n, vec3 rd) {
+  vec2 wp = p.xy;
+  vec2 w = wp - WIN_C;
+  vec2 d = abs(w) - WIN_HALF;
+  float outDist = max(d.x, d.y);
+
+  float inside = 1.0 - smoothstep(-0.008, 0.004, outDist);
+  float extended = 1.0 - smoothstep(0.085, 0.115, outDist);
+  float frame = clamp(extended - inside, 0.0, 1.0);
+
+  float plaster = fbm(wp * vec2(3.1, 4.7) + 7.0);
+  float tooth = valueNoise(wp * 44.0);
+  vec3 wall = mix(vec3(0.007, 0.012, 0.026), vec3(0.026, 0.029, 0.044), plaster);
+  wall *= 0.84 + tooth * 0.22;
+  wall *= 0.32 + 0.68 * smoothstep(0.0, 3.4, wp.y);
+  wall *= 0.62 + 0.38 * smoothstep(-2.6, 2.2, wp.x);
+  wall += vec3(0.016, 0.040, 0.096) * (1.0 - smoothstep(0.0, 2.8, wp.y)) * 0.36;
+  wall += vec3(0.013, 0.008, 0.003) * (1.0 - smoothstep(0.0, 0.7, wp.y));
+
+  float spill = exp(-max(outDist, 0.0) * 1.10);
+  wall += vec3(0.34, 0.120, 0.018) * spill * 0.24;
+
+  float baseboard = 1.0 - smoothstep(0.105, 0.135, wp.y);
+  vec3 board = vec3(0.050, 0.026, 0.014) * (0.72 + tooth * 0.30);
+  board += vec3(0.16, 0.062, 0.012) * (1.0 - smoothstep(0.10, 0.135, wp.y)) * 0.18;
+  wall = mix(wall, board, baseboard);
+
+  vec3 frameWood = mix(vec3(0.055, 0.024, 0.010), vec3(0.15, 0.058, 0.018), plaster);
+  frameWood += vec3(0.42, 0.145, 0.022) * (1.0 - smoothstep(0.0, 0.025, abs(outDist))) * 0.50;
+  frameWood *= 0.54 + 0.46 * smoothstep(0.0, 1.8, wp.y);
+
+  wall *= 0.84;
+  vec3 col = mix(wall, frameWood, frame);
+  col = mix(col, windowEmission(wp), inside);
+
+  vec3 v = -rd;
+  col *= 0.92 + 0.08 * smoothstep(0.0, 1.0, abs(dot(n, v)));
+  return col;
+}
+
+float objectDistance(vec3 p) {
+  return min(catMap(p).x, propsShadowDist(p));
+}
+
+float softShadowToward(vec3 p, vec3 n, vec3 dir, float maxT) {
+  vec3 ro = p + n * 0.018;
+  float res = 1.0;
+  float t = 0.025;
+  for (int i = 0; i < 24; i++) {
+    float h = objectDistance(ro + dir * t);
+    if (h < 0.0007) return 0.0;
+    res = min(res, 10.5 * h / max(t, 1e-4));
+    t += clamp(h, 0.014, 0.16);
+    if (t > maxT) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+float softShadow(vec3 p, vec3 n) {
+  return softShadowToward(p, n, LIGHT, 5.4);
+}
+
+float softShadowKey(vec3 p, vec3 n, vec3 dir, float maxT) {
+  vec3 ro = p + n * 0.018;
+  float res = 1.0;
+  float t = 0.025;
+  for (int i = 0; i < 14; i++) {
+    float h = objectDistance(ro + dir * t);
+    if (h < 0.0009) return 0.0;
+    res = min(res, 8.0 * h / max(t, 1e-4));
+    t += clamp(h, 0.018, 0.18);
+    if (t > maxT) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+
+float sunVisibility(vec3 p, vec3 n) {
+  float beam = sunBeam(p);
+  if (beam < 0.008) return 0.0;
+  return beam * softShadow(p, n);
+}
+
+float catAO(vec3 p, vec3 n) {
+  float occ = 0.0;
+  float sca = 1.0;
+  for (int i = 0; i < 5; i++) {
+    float h = 0.016 + 0.065 * float(i);
+    float d = max(catMap(p + n * h).x, 0.0);
+    occ += (h - d) * sca;
+    sca *= 0.70;
+  }
+  return clamp(1.0 - 2.15 * occ, 0.0, 1.0);
+}
+
+vec3 shadeCat(vec3 p, vec3 n, vec3 rd, float mat) {
+  float ao = catAO(p, n);
+  float sun = sunVisibility(p, n);
+  vec3 albedo = catAlbedo(p, mat);
+
+  float furGrain = valueNoise(vec2(p.x * 126.0 + p.z * 37.0, p.y * 101.0)) - 0.5;
+  if (mat != MAT_EYE && mat != MAT_NOSE && mat != MAT_WHISK) {
+    vec3 reference = abs(n.y) > 0.92 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    vec3 tangent = normalize(cross(n, reference));
+    vec3 bitangent = cross(n, tangent);
+    float furA = valueNoise(vec2(p.x * 138.0, p.y * 96.0 + p.z * 41.0)) - 0.5;
+    float furB = valueNoise(vec2(p.z * 118.0 + 5.0, p.y * 84.0 - p.x * 23.0)) - 0.5;
+    n = normalize(n + tangent * furA * 0.018 + bitangent * furB * 0.018);
+  }
+
+  float ndl = clamp(dot(n, LIGHT), 0.0, 1.0);
+  vec3 fill = mix(vec3(0.021, 0.031, 0.052), vec3(0.055, 0.076, 0.122), n.y * 0.5 + 0.5);
+  vec3 col = albedo * fill * (0.85 + ao * 0.35);
+  col += vec3(0.011, 0.023, 0.048) * ao * (0.35 + n.y * 0.65);
+  col += albedo * vec3(0.075, 0.025, 0.004) * ao * 0.12;
+
+  float keyVis = softShadowKey(p, n, BOUNCE, 2.8);
+  float bounceWrap = clamp(dot(n, BOUNCE) * 0.94 + 0.06, 0.0, 1.0);
+  col += albedo * BOUNCE_COL * bounceWrap * keyVis * (0.52 + ao * 0.24);
+  float coolWrap = clamp(dot(n, COOL) * 0.88 + 0.12, 0.0, 1.0);
+  col += albedo * vec3(0.030, 0.072, 0.160) * coolWrap * (0.35 + ao * 0.16);
+  col += albedo * SUN_COL * ndl * sun * 1.08;
+
+  vec3 hv = normalize(LIGHT - rd);
+  float gloss = 18.0;
+  float specAmount = 0.055;
+  if (mat == MAT_EYE) { gloss = 120.0; specAmount = 1.0; }
+  else if (mat == MAT_NOSE) { gloss = 58.0; specAmount = 0.36; }
+  else if (mat == MAT_EAR) { specAmount = 0.05; }
+  else if (mat == MAT_WHISK) { specAmount = 0.16; }
+
+  float specSun = pow(max(dot(n, hv), 0.0), gloss) * specAmount;
+  col += SUN_COL * specSun * sun * 1.2;
+
+  vec3 bounceHalf = normalize(BOUNCE - rd);
+  float specBounce = pow(max(dot(n, bounceHalf), 0.0), gloss) * specAmount;
+  col += BOUNCE_COL * specBounce * 0.92;
+
+  float rim = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 2.5);
+  col += vec3(1.0, 0.40, 0.075) * rim * (0.12 + sun * 0.30) * ao;
+  col += vec3(0.05, 0.15, 0.34) * rim * 0.22 * ao;
+
+  if (mat == MAT_WHISK) {
+    col += albedo * vec3(0.44, 0.35, 0.22) * 0.38;
+  }
+  if (mat == MAT_EYE) {
+    col += albedo * 0.05;
+  }
+  float groundBounce = exp(-max(p.y, 0.0) * 11.0);
+  col += albedo * vec3(0.30, 0.085, 0.012) * groundBounce * 0.18;
+  float baseContact = smoothstep(0.0, 0.18, p.y);
+  col *= mix(0.70, 1.0, baseContact);
+  col *= 1.0 + (furGrain * 0.035);
+  return col;
+}
+
+vec3 shadeFloor(vec3 p, vec3 n, vec3 rd) {
+  vec3 albedo = floorAlbedo(p);
+  float sun = sunVisibility(p, n);
+  float ndl = clamp(dot(n, LIGHT), 0.0, 1.0);
+
+  float catContact = exp(-dot((p.xz - vec2(-0.03, 0.22)) / vec2(0.62, 0.55), (p.xz - vec2(-0.03, 0.22)) / vec2(0.62, 0.55)) * 1.05);
+  float yarnContact = exp(-dot((p.xz - uYarnCenter.xz) / vec2(0.30, 0.28), (p.xz - uYarnCenter.xz) / vec2(0.30, 0.28)) * 2.2);
+  float pawL = exp(-dot((p.xz - vec2(-0.162, 0.385)) / vec2(0.16, 0.20), (p.xz - vec2(-0.162, 0.385)) / vec2(0.16, 0.20)) * 2.2);
+  float pawR = exp(-dot((p.xz - vec2(0.162, 0.385)) / vec2(0.16, 0.20), (p.xz - vec2(0.162, 0.385)) / vec2(0.16, 0.20)) * 2.2);
+  float tailContact = exp(-dot((p.xz - vec2(-0.33, 0.50)) / vec2(0.20, 0.26), (p.xz - vec2(-0.33, 0.50)) / vec2(0.20, 0.26)) * 2.0);
+  float contact = clamp(1.0 - catContact * 0.56 - yarnContact * 0.58 - pawL * 0.30 - pawR * 0.30 - tailContact * 0.20, 0.16, 1.0);
+  float directContact = clamp(1.0 - catContact * 0.64 - yarnContact * 0.72 - pawL * 0.48 - pawR * 0.48 - tailContact * 0.34, 0.02, 1.0);
+
+  float grazing = clamp(dot(n, -rd), 0.0, 1.0);
+  vec3 col = albedo * vec3(0.078, 0.092, 0.126) * contact;
+  col += albedo * vec3(0.155, 0.062, 0.013) * (0.40 + 0.60 * contact);
+  col += albedo * vec3(0.022, 0.038, 0.072) * (0.3 + 0.7 * grazing) * contact;
+  col += albedo * SUN_COL * ndl * sun * directContact * 1.08;
+
+  col += albedo * vec3(0.028, 0.050, 0.090) * (1.0 - grazing * 0.35) * contact * 0.42;
+  col += vec3(0.007, 0.017, 0.040) * (0.5 + 0.5 * (1.0 - grazing)) * contact;
+  vec3 hv = normalize(LIGHT - rd);
+  float spec = pow(max(dot(n, hv), 0.0), 82.0);
+  col += SUN_COL * spec * sun * directContact * 0.24;
+
+  vec3 reflDir = reflect(rd, n);
+  reflDir.y = abs(reflDir.y);
+  float fresnel = 0.035 + 0.30 * pow(1.0 - grazing, 4.0);
+  if (reflDir.z < -0.02) {
+    float t = (WALL_Z - p.z) / reflDir.z;
+    vec3 q = p + reflDir * t;
+    float inside = rectMask(q.xy, WIN_C, WIN_HALF, 0.12);
+    float gap = slatGap(slatPhase(q.xy));
+    vec3 reflected = mix(vec3(0.035, 0.014, 0.005), vec3(1.05, 0.385, 0.075), inside * (0.32 + gap * 0.68));
+    col += reflected * fresnel * 0.66;
+  }
+
+  float bouncePool = exp(-dot((p.xz - vec2(-0.08, 0.60)) / vec2(0.54, 0.62), (p.xz - vec2(-0.08, 0.60)) / vec2(0.54, 0.62)) * 1.8);
+  vec2 ballPoolUV = (p.xz - (uYarnCenter.xz + vec2(0.0, 0.15))) / vec2(0.32, 0.38);
+  float ballPool = exp(-dot(ballPoolUV, ballPoolUV) * 2.2);
+  col += albedo * vec3(0.12, 0.042, 0.008) * bouncePool * 0.30 * fresnel;
+  col += albedo * vec3(0.13, 0.043, 0.006) * ballPool * 0.34 * fresnel;
+
+  float dust = smoothstep(0.988, 1.0, valueNoise(p.xz * 110.0 + p.y * 42.0));
+  col += albedo * sun * dust * 0.20;
+
+  float underCat = exp(-dot((p.xz - vec2(0.0, 0.06)) / vec2(0.27, 0.25), (p.xz - vec2(0.0, 0.06)) / vec2(0.27, 0.25)) * 2.8);
+  float underBall = exp(-dot((p.xz - uYarnCenter.xz) / vec2(0.19, 0.17), (p.xz - uYarnCenter.xz) / vec2(0.19, 0.17)) * 3.0);
+  float tightPaw = max(
+    exp(-dot((p.xz - vec2(-0.162, 0.385)) / vec2(0.10, 0.12), (p.xz - vec2(-0.162, 0.385)) / vec2(0.10, 0.12)) * 3.2),
+    exp(-dot((p.xz - vec2(0.162, 0.385)) / vec2(0.10, 0.12), (p.xz - vec2(0.162, 0.385)) / vec2(0.10, 0.12)) * 3.2)
+  );
+  float contactFloor = clamp(1.0 - underCat * 0.44 - underBall * 0.44 - tightPaw * 0.18 - tailContact * 0.11, 0.28, 1.0);
+  col *= contactFloor;
+  return col;
+}
+
+vec3 shadeProps(vec3 p, vec3 n, vec3 rd, float mat) {
+  bool isThread = mat == MAT_THREAD;
+  if (!isThread) n = yarnBumpedNormal(p, n);
+
+  vec3 albedo = yarnAlbedo(p, isThread);
+  float sun = sunVisibility(p, n);
+  float ndl = clamp(dot(n, LIGHT), 0.0, 1.0);
+  float floorCondense = 1.0 - 0.38 * exp(-max(p.y, 0.0) * 10.0);
+
+  vec3 fill = mix(vec3(0.030, 0.042, 0.072), vec3(0.094, 0.120, 0.170), n.y * 0.5 + 0.5);
+  vec3 col = albedo * fill * floorCondense;
+  col += albedo * vec3(0.48, 0.155, 0.024) * 0.36 * floorCondense;
+  float keyVis = softShadowKey(p, n, BOUNCE, 2.8);
+  float bounceWrap = clamp(dot(n, BOUNCE) * 0.92 + 0.08, 0.0, 1.0);
+  col += albedo * BOUNCE_COL * bounceWrap * keyVis * 0.66;
+  float coolWrap = clamp(dot(n, COOL) * 0.82 + 0.18, 0.0, 1.0);
+  col += albedo * vec3(0.040, 0.085, 0.180) * coolWrap * 0.22;
+  col += albedo * SUN_COL * ndl * sun * 0.72;
+
+  vec3 hv = normalize(LIGHT - rd);
+  float spec = pow(max(dot(n, hv), 0.0), isThread ? 42.0 : 18.0);
+  col += SUN_COL * spec * sun * (isThread ? 0.22 : 0.07);
+  vec3 bounceHalf = normalize(BOUNCE - rd);
+  col += BOUNCE_COL * pow(max(dot(n, bounceHalf), 0.0), isThread ? 38.0 : 14.0) * (isThread ? 0.28 : 0.12);
+
+  float rim = pow(1.0 - clamp(dot(n, -rd), 0.0, 1.0), 2.6);
+  col += vec3(1.0, 0.38, 0.08) * rim * (0.075 + sun * 0.12);
+  col += vec3(0.06, 0.15, 0.30) * rim * 0.07;
+  float groundBounce = exp(-max(p.y, 0.0) * (isThread ? 36.0 : 9.0));
+  col += albedo * vec3(0.48, 0.145, 0.020) * groundBounce * (isThread ? 0.18 : 0.20);
+  float ballBase = smoothstep(0.0, 0.065, p.y);
+  col *= mix(0.78, 1.0, ballBase);
+  if (isThread) col += albedo * 0.20;
+  return col;
+}
+
+vec3 calcNormalCat(vec3 p) {
+  const vec2 k = vec2(1.0, -1.0);
+  const float e = 0.0014;
+  return normalize(
+    k.xyy * catMap(p + k.xyy * e).x +
+    k.yyx * catMap(p + k.yyx * e).x +
+    k.yxy * catMap(p + k.yxy * e).x +
+    k.xxx * catMap(p + k.xxx * e).x
+  );
+}
+
+vec3 calcNormalProps(vec3 p) {
+  const vec2 k = vec2(1.0, -1.0);
+  const float e = 0.0012;
+  return normalize(
+    k.xyy * propsMap(p + k.xyy * e).x +
+    k.yyx * propsMap(p + k.yyx * e).x +
+    k.yxy * propsMap(p + k.yxy * e).x +
+    k.xxx * propsMap(p + k.xxx * e).x
+  );
+}
+
+bool raySphere(vec3 ro, vec3 rd, vec3 center, float radius, out float tn, out float tf) {
+  vec3 oc = ro - center;
+  float b = dot(oc, rd);
+  float c = dot(oc, oc) - radius * radius;
+  float h = b * b - c;
+  if (h < 0.0) return false;
+  h = sqrt(h);
+  tn = -b - h;
+  tf = -b + h;
+  return tf > 0.0;
+}
+
+float traceCat(vec3 ro, vec3 rd, float maxT, out vec3 hitP, out float hitMat) {
+  float tn, tf;
+  hitP = ro;
+  hitMat = MAT_BODY;
+  if (!raySphere(ro, rd, vec3(0.0, 0.60, 0.04), 1.16, tn, tf)) return 1e9;
+  tn = max(tn, 0.002);
+  tf = min(tf, maxT);
+  if (tn >= tf) return 1e9;
+
+  float t = tn;
+  for (int i = 0; i < 104; i++) {
+    vec3 p = ro + rd * t;
+    vec2 h = catMap(p);
+    float eps = 0.00065 + t * 0.00030;
+    if (h.x < eps) {
+      hitP = p;
+      hitMat = h.y;
+      return t;
+    }
+    t += max(h.x * 0.82, 0.00060);
+    if (t > tf) break;
+  }
+  return 1e9;
+}
+
+float traceProps(vec3 ro, vec3 rd, float maxT, out vec3 hitP, out float hitMat) {
+  float tn, tf;
+  hitP = ro;
+  hitMat = MAT_YARN;
+  if (!raySphere(ro, rd, vec3(0.815, 0.235, 0.835), 0.70, tn, tf)) return 1e9;
+  tn = max(tn, 0.002);
+  tf = min(tf, maxT);
+  if (tn >= tf) return 1e9;
+
+  float t = tn;
+  for (int i = 0; i < 68; i++) {
+    vec3 p = ro + rd * t;
+    vec2 h = propsMap(p);
+    float eps = 0.00055 + t * 0.00026;
+    if (h.x < eps) {
+      hitP = p;
+      hitMat = h.y;
+      return t;
+    }
+    t += max(h.x * 0.78, 0.00050);
+    if (t > tf) break;
+  }
+  return 1e9;
+}
+
+void main() {
+  vec2 screen = (gl_FragCoord.xy / uRes.xy) * 2.0 - 1.0;
+  screen.x *= uAspect;
+  vec3 rd = normalize(uCamFwd + uCamRight * (screen.x * uTanHalf) + uCamUp * (screen.y * uTanHalf));
+  vec3 ro = uCamPos;
+
+  float tFloor = 1e9;
+  float tWall = 1e9;
+  if (rd.y < -1e-4) tFloor = -ro.y / rd.y;
+  if (rd.z < -1e-4) tWall = (WALL_Z - ro.z) / rd.z;
+  float tBg = min(tFloor, tWall);
+  bool isFloor = tFloor <= tWall;
+  if (tBg < 0.0) tBg = 1e9;
+
+  float maxObjectT = min(tBg - 0.001, 12.0);
+  vec3 catP, propP;
+  float catMat, propMat;
+  float tCat = maxObjectT > 0.0 ? traceCat(ro, rd, maxObjectT, catP, catMat) : 1e9;
+  float tProp = maxObjectT > 0.0 ? traceProps(ro, rd, maxObjectT, propP, propMat) : 1e9;
+
+  vec3 col;
+  float depth;
+
+  if (tCat < 1e8 && tCat <= tProp) {
+    vec3 n = calcNormalCat(catP);
+    col = shadeCat(catP, n, rd, catMat);
+    depth = tCat;
+  } else if (tProp < 1e8) {
+    vec3 n = calcNormalProps(propP);
+    col = shadeProps(propP, n, rd, propMat);
+    depth = tProp;
+  } else if (tBg < 1e8) {
+    vec3 p = ro + rd * tBg;
+    if (isFloor) {
+      col = shadeFloor(p, vec3(0.0, 1.0, 0.0), rd);
+    } else {
+      col = wallSurface(p, vec3(0.0, 0.0, 1.0), rd);
+    }
+    depth = tBg;
+  } else {
+    col = vec3(0.028, 0.038, 0.055);
+    depth = 8.0;
+  }
+
+  float haze = smoothstep(3.2, 9.0, depth);
+  col = mix(col, vec3(0.22, 0.10, 0.035), haze * 0.20);
+
+  outColor = vec4(max(col, 0.0), clamp(depth / 12.0, 0.0, 1.0));
+}
+
+
+</script>
+
+<script id="bright-src" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uScene;
+uniform vec2 uTexel;
+void main() {
+  vec3 c = texture(uScene, vUv).rgb;
+  float l = max(c.r, max(c.g, c.b));
+  float knee = 0.55;
+  float w = clamp((l - 0.72) / knee, 0.0, 1.0);
+  w *= w;
+  outColor = vec4(c * w, 1.0);
+}
+</script>
+
+<script id="blur-src" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uImage;
+uniform vec2 uDirection;
+void main() {
+  vec3 sum = texture(uImage, vUv).rgb * 0.227027;
+  vec2 o1 = uDirection * 1.3846153846;
+  vec2 o2 = uDirection * 3.2307692308;
+  sum += (texture(uImage, vUv + o1).rgb + texture(uImage, vUv - o1).rgb) * 0.3162162162;
+  sum += (texture(uImage, vUv + o2).rgb + texture(uImage, vUv - o2).rgb) * 0.0702702703;
+  outColor = vec4(sum, 1.0);
+}
+</script>
+
+<script id="final-src" type="x-shader/x-fragment">
+#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uScene;
+uniform sampler2D uBloom;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uFocus;
+uniform vec2 uWindowScreen;
+uniform float uWindowGlow;
+uniform vec3 uCamPos;
+uniform vec3 uCamFwd;
+uniform vec3 uCamRight;
+uniform vec3 uCamUp;
+uniform float uTanHalf;
+uniform float uAspect;
+
+float hash12(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+vec3 aces(vec3 x) {
+  const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+
+void main() {
+  vec2 uv = vUv;
+  vec2 texel = 1.0 / uRes;
+
+  // Directional glow drifting out of the window.
+  vec3 rays = vec3(0.0);
+  if (uWindowGlow > 0.001) {
+    vec3 accumulation = vec3(0.0);
+    for (int i = 0; i < 9; i++) {
+      float f = float(i) / 8.0;
+      vec2 p = mix(uv, uWindowScreen, f * 0.42);
+      accumulation += texture(uBloom, p).rgb;
+    }
+    rays = accumulation * (uWindowGlow / 9.0) * 0.17;
+  }
+
+  vec3 scene = texture(uScene, uv).rgb;
+
+  float sceneDepth = texture(uScene, uv).a * 12.0;
+  float cocFar = smoothstep(uFocus + 1.0, uFocus + 4.8, sceneDepth);
+  float cocNear = (1.0 - smoothstep(0.7, uFocus - 1.0, sceneDepth)) * 0.22;
+  float coc = clamp(cocFar + cocNear, 0.0, 1.0);
+  if (coc > 0.02) {
+    vec3 blurred = vec3(0.0);
+    for (int i = 0; i < 9; i++) {
+      float ang = float(i) * 2.399963 + 0.65;
+      float rad = sqrt((float(i) + 0.5) / 9.0) * (0.7 + coc * 7.2);
+      vec2 off = vec2(cos(ang), sin(ang)) * texel * rad;
+      blurred += texture(uScene, uv + off).rgb;
+    }
+    blurred /= 9.0;
+    scene = mix(scene, blurred, clamp(coc * 1.55, 0.0, 0.94));
+  }
+
+  float bgMask = smoothstep(uFocus + 0.6, uFocus + 3.2, sceneDepth);
+  vec2 haloUV = (uv - uWindowScreen) * vec2(uAspect, 1.0);
+  float windowHalo = exp(-dot(haloUV, haloUV) * 2.3);
+  scene += vec3(1.0, 0.37, 0.075) * windowHalo * bgMask * 0.06;
+
+  vec3 bloom = texture(uBloom, uv).rgb;
+  // A restrained edge-aware smoothing of the RGB buffer.
+  float lm = luma(scene);
+  float ln = luma(texture(uScene, uv + vec2(0.0, texel.y)).rgb);
+  float ls = luma(texture(uScene, uv - vec2(0.0, texel.y)).rgb);
+  float le = luma(texture(uScene, uv + vec2(texel.x, 0.0)).rgb);
+  float lw = luma(texture(uScene, uv - vec2(texel.x, 0.0)).rgb);
+  float edge = max(abs(ln - ls), abs(le - lw));
+  if (edge > 0.45) {
+    vec2 dir = normalize(vec2(le - lw, ln - ls) + 1e-5);
+    vec3 s1 = texture(uScene, uv + dir * texel * 1.15).rgb;
+    vec3 s2 = texture(uScene, uv - dir * texel * 1.15).rgb;
+    scene = mix(scene, (s1 + s2) * 0.5, clamp(edge * 0.3, 0.0, 0.45));
+  }
+
+  vec3 col = scene + bloom * vec3(1.0, 0.56, 0.24) * 0.46 + rays * vec3(1.0, 0.50, 0.18) * 0.80;
+
+  col *= 0.88;
+  col = aces(col);
+
+  // Slight split tone: cool shade, amber light.
+  float g = luma(col);
+  col = mix(col, col * vec3(0.70, 0.89, 1.22), (1.0 - smoothstep(0.0, 0.46, g)) * 0.42);
+  col = mix(col, col * vec3(1.10, 0.99, 0.78), smoothstep(0.46, 1.0, g) * 0.20);
+  col = mix(vec3(luma(col)), col, 1.22);
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.13);
+
+  float vig = 1.0 - smoothstep(0.28, 1.22, length((uv - 0.5) * vec2(1.0, 0.78)));
+  col *= mix(0.72, 1.0, vig);
+
+  float grain = hash12(gl_FragCoord.xy + fract(uTime) * 917.0) - 0.5;
+  col += grain * (0.012 + 0.006 * (1.0 - g));
+
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  col += (hash12(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
+  outColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const hint = document.getElementById('hint');
+  const fallback = document.getElementById('fallback');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isTouch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+
+  const gl = canvas.getContext('webgl2', {
+    alpha: false,
+    antialias: false,
+    depth: false,
+    stencil: false,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false
+  });
+
+  if (!gl) {
+    fallback.classList.add('visible');
+    return;
+  }
+
+  const extFloat = gl.getExtension('EXT_color_buffer_float');
+  const extHalf = gl.getExtension('EXT_color_buffer_half_float');
+  gl.getExtension('OES_texture_float_linear');
+  let hdr = !!(extFloat || extHalf);
+
+  function compile(type, source, label) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source.trim());
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const info = gl.getShaderInfoLog(shader);
+      throw new Error(label + ' shader failed:\n' + info);
+    }
+    return shader;
+  }
+
+  function makeProgram(vsSource, fsSource, label) {
+    const vs = compile(gl.VERTEX_SHADER, vsSource, label + ' vertex');
+    const fs = compile(gl.FRAGMENT_SHADER, fsSource, label + ' fragment');
+    const program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(label + ' link failed:\n' + gl.getProgramInfoLog(program));
+    }
+    return program;
+  }
+
+  const sources = {
+    vertex: document.getElementById('vertex-src').textContent,
+    scene: document.getElementById('scene-frag-src').textContent,
+    bright: document.getElementById('bright-src').textContent,
+    blur: document.getElementById('blur-src').textContent,
+    final: document.getElementById('final-src').textContent
+  };
+
+  let progs;
+  try {
+    progs = {
+      scene: makeProgram(sources.vertex, sources.scene, 'scene'),
+      bright: makeProgram(sources.vertex, sources.bright, 'bright'),
+      blur: makeProgram(sources.vertex, sources.blur, 'blur'),
+      final: makeProgram(sources.vertex, sources.final, 'final')
+    };
+  } catch (err) {
+    console.error(err);
+    fallback.textContent = '场景初始化失败，请刷新页面或更换浏览器。';
+    fallback.classList.add('visible');
+    return;
+  }
+
+  function makeUniforms(program, names) {
+    const map = {};
+    for (const name of names) map[name] = gl.getUniformLocation(program, name);
+    return map;
+  }
+
+  const sceneU = makeUniforms(progs.scene, [
+    'uRes', 'uTime', 'uCamPos', 'uCamRight', 'uCamUp', 'uCamFwd',
+    'uTanHalf', 'uAspect', 'uHeadLook', 'uHeadTilt', 'uGaze', 'uBlink',
+    'uPet', 'uYarnCenter', 'uYarnRot', 'uThreadPts'
+  ]);
+  const brightU = makeUniforms(progs.bright, ['uScene', 'uTexel']);
+  const blurU = makeUniforms(progs.blur, ['uImage', 'uDirection']);
+  const finalU = makeUniforms(progs.final, [
+    'uScene', 'uBloom', 'uRes', 'uTime', 'uFocus', 'uWindowScreen', 'uWindowGlow',
+    'uCamPos', 'uCamFwd', 'uCamRight', 'uCamUp', 'uTanHalf', 'uAspect'
+  ]);
+
+  const targets = { scene: null, bloomA: null, bloomB: null };
+  let renderW = 1;
+  let renderH = 1;
+
+  function disposeTarget(target) {
+    if (!target) return;
+    gl.deleteTexture(target.tex);
+    gl.deleteFramebuffer(target.fb);
+  }
+
+  function createTarget(w, h, withHdr) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(
+      gl.TEXTURE_2D, 0, withHdr ? gl.RGBA16F : gl.RGBA8, w, h, 0,
+      gl.RGBA, withHdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null
+    );
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!complete) {
+      gl.deleteTexture(tex);
+      gl.deleteFramebuffer(fb);
+      throw new Error('Incomplete framebuffer');
+    }
+    return { tex, fb, w, h };
+  }
+
+  function buildTargets() {
+    disposeTarget(targets.scene);
+    disposeTarget(targets.bloomA);
+    disposeTarget(targets.bloomB);
+    const bw = Math.max(2, Math.floor(renderW / 2));
+    const bh = Math.max(2, Math.floor(renderH / 2));
+    try {
+      targets.scene = createTarget(renderW, renderH, hdr);
+      targets.bloomA = createTarget(bw, bh, hdr);
+      targets.bloomB = createTarget(bw, bh, hdr);
+    } catch (err) {
+      if (hdr) {
+        hdr = false;
+        return buildTargets();
+      }
+      throw err;
+    }
+  }
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(1, Math.round(rect.width || window.innerWidth));
+    const cssH = Math.max(1, Math.round(rect.height || window.innerHeight));
+    const dpr = window.devicePixelRatio || 1;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const pixelCap = coarse ? 1200000 : 1300000;
+    let scale = Math.min(dpr, coarse ? 1.35 : 1.5);
+    scale = Math.min(scale, Math.sqrt(pixelCap / (cssW * cssH)));
+    scale = Math.max(0.68, scale);
+    renderW = Math.max(320, Math.round(cssW * scale));
+    renderH = Math.max(200, Math.round(cssH * scale));
+    canvas.width = renderW;
+    canvas.height = renderH;
+    buildTargets();
+  }
+
+  const target = [0.12, 0.69, 0.02];
+  const FOV = 0.39;
+  const camera = {
+    yaw: 0.050,
+    pitch: 0.135,
+    distance: 3.42,
+    tYaw: 0.050,
+    tPitch: 0.135,
+    tDistance: 3.42
+  };
+  const camInfo = {
+    pos: [0, 0, 0], fwd: [0, 0, -1], right: [1, 0, 0], up: [0, 1, 0],
+    tanHalf: FOV, aspect: 1
+  };
+
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  function updateCamera() {
+    const cp = Math.cos(camera.pitch);
+    const px = target[0] + camera.distance * Math.sin(camera.yaw) * cp;
+    const py = target[1] + camera.distance * Math.sin(camera.pitch);
+    const pz = target[2] + camera.distance * Math.cos(camera.yaw) * cp;
+    let fx = target[0] - px;
+    let fy = target[1] - py;
+    let fz = target[2] - pz;
+    const fl = Math.hypot(fx, fy, fz) || 1;
+    fx /= fl; fy /= fl; fz /= fl;
+    let rx = -fz;
+    let ry = 0;
+    let rz = fx;
+    const rl = Math.hypot(rx, ry, rz) || 1;
+    rx /= rl; rz /= rl;
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
+    camInfo.pos[0] = px; camInfo.pos[1] = py; camInfo.pos[2] = pz;
+    camInfo.fwd[0] = fx; camInfo.fwd[1] = fy; camInfo.fwd[2] = fz;
+    camInfo.right[0] = rx; camInfo.right[1] = ry; camInfo.right[2] = rz;
+    camInfo.up[0] = ux; camInfo.up[1] = uy; camInfo.up[2] = uz;
+    const aspect = renderW / renderH;
+    const fovScale = aspect < 1.0 ? Math.min(1.45, 1.0 + (1.0 - aspect) * 0.55) : 1.0;
+    camInfo.tanHalf = FOV * fovScale;
+    camInfo.aspect = aspect;
+  }
+
+  function projectPoint(p) {
+    const rel = [p[0] - camInfo.pos[0], p[1] - camInfo.pos[1], p[2] - camInfo.pos[2]];
+    const z = dot(rel, camInfo.fwd);
+    if (z <= 0.08) return null;
+    const nx = dot(rel, camInfo.right) / (z * camInfo.tanHalf * camInfo.aspect);
+    const ny = dot(rel, camInfo.up) / (z * camInfo.tanHalf);
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (nx * 0.5 + 0.5) * rect.width,
+      y: (0.5 - ny * 0.5) * rect.height,
+      pixelScale: rect.height * 0.5 / (z * camInfo.tanHalf)
+    };
+  }
+
+  const input = {
+    x: 0, y: 0, tx: 0, ty: 0,
+    down: false, dragging: false, moved: 0,
+    lastX: 0, lastY: 0, pointerId: null,
+    inCanvas: false
+  };
+  const touchPoints = new Map();
+  let pinchPrev = 0;
+  let pinchUsed = false;
+
+  function touchSpan() {
+    const points = [...touchPoints.values()];
+    if (points.length < 2) return 0;
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+  }
+
+  let hintHidden = false;
+  function hideHint() {
+    if (hintHidden) return;
+    hintHidden = true;
+    hint.classList.remove('show');
+    hint.classList.add('hide');
+  }
+
+  const catHeadAnchor = [0, 1.1, 0.06];
+  const catBodyAnchor = [0, 0.53, 0.06];
+  let yarnCenter = [0.715, 0.252, 0.49];
+  const yarnBase = [0.715, 0.252, 0.49];
+  let petStart = -10;
+  let yarnOffset = 0;
+  let yarnVelocity = 0;
+  let yarnAngle = 0;
+
+  function nearCat(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    for (const [anchor, radius] of [[catHeadAnchor, 0.40], [catBodyAnchor, 0.48]]) {
+      const p = projectPoint(anchor);
+      if (!p) continue;
+      const r = Math.max(26, radius * p.pixelScale);
+      if (Math.hypot(x - p.x, y - p.y) < r) return true;
+    }
+    return false;
+  }
+
+  function nearYarn(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const p = projectPoint(yarnCenter);
+    if (!p) return false;
+    const r = Math.max(24, 0.29 * p.pixelScale);
+    return Math.hypot(x - p.x, y - p.y) < r;
+  }
+
+  function pokeCat() {
+    const now = performance.now() * 0.001;
+    petStart = now;
+    if (!reduceMotion) yarnVelocity += 0.10;
+  }
+
+  function pokeYarn() {
+    yarnVelocity += 2.2;
+    if (!reduceMotion) petStart = Math.max(petStart, performance.now() * 0.001 - 1.3);
+  }
+
+  function updateCursor(hovering) {
+    if (input.dragging) {
+      canvas.classList.add('dragging');
+      canvas.classList.remove('hovering');
+    } else {
+      canvas.classList.remove('dragging');
+      canvas.classList.toggle('hovering', hovering);
+    }
+  }
+
+  function clickAt(clientX, clientY) {
+    if (nearCat(clientX, clientY)) pokeCat();
+    else if (nearYarn(clientX, clientY)) pokeYarn();
+  }
+
+  canvas.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.pointerType === 'touch') {
+      touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touchPoints.size >= 2) {
+        pinchPrev = touchSpan();
+        pinchUsed = true;
+        input.dragging = true;
+        input.moved = 999;
+        hideHint();
+        return;
+      }
+    }
+    input.down = true;
+    input.dragging = false;
+    input.moved = 0;
+    input.lastX = event.clientX;
+    input.lastY = event.clientY;
+    input.pointerId = event.pointerId;
+    try { canvas.setPointerCapture(event.pointerId); } catch (e) {}
+    hideHint();
+  });
+
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch' && touchPoints.has(event.pointerId)) {
+      touchPoints.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touchPoints.size >= 2) {
+        const span = touchSpan();
+        if (pinchPrev > 0 && span > 0) {
+          camera.tDistance = clamp(camera.tDistance * (pinchPrev / span), 2.28, 4.6);
+        }
+        pinchPrev = span;
+        input.inCanvas = true;
+        hideHint();
+        return;
+      }
+    }
+    const rect = canvas.getBoundingClientRect();
+    input.inCanvas = true;
+    input.tx = clamp(((event.clientX - rect.left) / rect.width) * 2 - 1, -1.2, 1.2);
+    input.ty = clamp(1 - ((event.clientY - rect.top) / rect.height) * 2, -1.2, 1.2);
+
+    if (input.down) {
+      const dx = event.clientX - input.lastX;
+      const dy = event.clientY - input.lastY;
+      input.lastX = event.clientX;
+      input.lastY = event.clientY;
+      input.moved += Math.abs(dx) + Math.abs(dy);
+      if (input.moved > 5) input.dragging = true;
+      if (input.dragging) {
+        camera.tYaw = clamp(camera.tYaw - dx * 0.0031, -0.38, 0.52);
+        camera.tPitch = clamp(camera.tPitch - dy * 0.0024, 0.035, 0.34);
+        updateCursor(false);
+        return;
+      }
+    }
+
+    const hover = nearCat(event.clientX, event.clientY) || nearYarn(event.clientX, event.clientY);
+    updateCursor(hover);
+  });
+
+  function endPointer(event) {
+    if (event.pointerType === 'touch') {
+      touchPoints.delete(event.pointerId);
+      pinchPrev = 0;
+      if (pinchUsed) {
+        if (touchPoints.size === 0) {
+          input.down = false;
+          input.dragging = false;
+          input.pointerId = null;
+          pinchUsed = false;
+          updateCursor(false);
+        }
+        return;
+      }
+    }
+    if (!input.down || event.pointerId !== input.pointerId) return;
+    const wasDragging = input.dragging;
+    input.down = false;
+    input.dragging = false;
+    input.pointerId = null;
+    try { canvas.releasePointerCapture(event.pointerId); } catch (e) {}
+    updateCursor(false);
+    if (!wasDragging) clickAt(event.clientX, event.clientY);
+  }
+
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', (event) => {
+    touchPoints.delete(event.pointerId);
+    pinchPrev = 0;
+    pinchUsed = false;
+    input.down = false;
+    input.dragging = false;
+    input.pointerId = null;
+    try { canvas.releasePointerCapture(event.pointerId); } catch (e) {}
+    updateCursor(false);
+  });
+  canvas.addEventListener('pointerleave', () => {
+    if (!input.down) {
+      input.inCanvas = false;
+      updateCursor(false);
+    }
+  });
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    camera.tDistance = clamp(camera.tDistance * Math.exp(event.deltaY * 0.0011), 2.28, 4.6);
+    hideHint();
+  }, { passive: false });
+  window.addEventListener('blur', () => {
+    input.down = false;
+    input.dragging = false;
+    updateCursor(false);
+  });
+
+  const emptyVAO = gl.createVertexArray();
+  gl.bindVertexArray(emptyVAO);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.disable(gl.CULL_FACE);
+
+  const yarnAxis = (() => {
+    const a = [0.42, 1.0, 0.18];
+    const l = Math.hypot(a[0], a[1], a[2]);
+    return [a[0] / l, a[1] / l, a[2] / l];
+  })();
+
+  function rotationMatrix(axis, angle) {
+    const [x, y, z] = axis;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+    const t = 1 - c;
+    return new Float32Array([
+      t * x * x + c, t * x * y + s * z, t * x * z - s * y,
+      t * x * y - s * z, t * y * y + c, t * y * z + s * x,
+      t * x * z + s * y, t * y * z - s * x, t * z * z + c
+    ]);
+  }
+
+  const yarnMatrix = new Float32Array(9);
+  const threadPts = (() => {
+    const controls = [
+      [0.800, 0.065, 0.575],
+      [0.930, 0.018, 0.665],
+      [1.110, 0.012, 0.860],
+      [1.050, 0.012, 1.080],
+      [0.790, 0.012, 1.170],
+      [0.535, 0.012, 1.000],
+      [0.515, 0.012, 0.760],
+      [0.660, 0.012, 0.580],
+      [0.855, 0.012, 0.545]
+    ];
+    const cr = (a, b, c, d, t) => {
+      const t2 = t * t;
+      const t3 = t2 * t;
+      return [0, 1, 2].map(i =>
+        0.5 * ((2 * b[i]) + (-a[i] + c[i]) * t +
+          (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t2 +
+          (-a[i] + 3 * b[i] - 3 * c[i] + d[i]) * t3)
+      );
+    };
+    const pts = [];
+    for (let span = 0; span < controls.length - 1; span++) {
+      const p0 = controls[Math.max(0, span - 1)];
+      const p1 = controls[span];
+      const p2 = controls[span + 1];
+      const p3 = controls[Math.min(controls.length - 1, span + 2)];
+      for (let step = 0; step < 3; step++) {
+        const p = cr(p0, p1, p2, p3, step / 3);
+        p[1] = Math.max(p[1], 0.0105);
+        pts.push(p);
+      }
+    }
+    const last = controls[controls.length - 1].slice();
+    last[1] = Math.max(last[1], 0.0105);
+    pts.push(last);
+    return new Float32Array(pts.flat());
+  })();
+  let nextBlink = 3.4;
+  let blinkStart = -20;
+  let nowSec = 0;
+  let lastTime = performance.now();
+
+  function smoothstep(a, b, x) {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  function blinkCurve(age) {
+    if (age < 0 || age > 0.26) return 0;
+    if (age < 0.065) return age / 0.065;
+    if (age < 0.125) return 1;
+    return 1 - (age - 0.125) / 0.135;
+  }
+
+  function drawFullscreen() {
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function bindTarget(targetBuffer) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, targetBuffer.fb);
+    gl.viewport(0, 0, targetBuffer.w, targetBuffer.h);
+  }
+
+  function projectNdc(p) {
+    const rel = [p[0] - camInfo.pos[0], p[1] - camInfo.pos[1], p[2] - camInfo.pos[2]];
+    const z = dot(rel, camInfo.fwd);
+    if (z <= 0.05) return null;
+    return [
+      (dot(rel, camInfo.right) / (z * camInfo.tanHalf * camInfo.aspect)) * 0.5 + 0.5,
+      (dot(rel, camInfo.up) / (z * camInfo.tanHalf)) * 0.5 + 0.5
+    ];
+  }
+
+  function update(dt, nowMs) {
+    nowSec = nowMs * 0.001;
+
+    const camK = 1 - Math.exp(-dt * 8.5);
+    camera.yaw += (camera.tYaw - camera.yaw) * camK;
+    camera.pitch += (camera.tPitch - camera.pitch) * camK;
+    camera.distance += (camera.tDistance - camera.distance) * camK;
+    updateCamera();
+
+    const targetX = input.inCanvas ? input.tx : 0;
+    const targetY = input.inCanvas ? input.ty : 0;
+    const pointerK = 1 - Math.exp(-dt * 7.0);
+    input.x += (targetX - input.x) * pointerK;
+    input.y += (targetY - input.y) * pointerK;
+
+    const idleX = Math.sin(nowSec * 0.23 + 0.8) * 0.28 + Math.sin(nowSec * 0.57 + 2.2) * 0.09;
+    const idleY = Math.sin(nowSec * 0.34 + 1.4) * 0.10;
+    const gazeX = (input.inCanvas ? input.x : idleX * 0.55) + 0.12;
+    const gazeY = input.inCanvas ? input.y : idleY;
+
+    if (nowSec > nextBlink && !reduceMotion) {
+      blinkStart = nowSec;
+      nextBlink = nowSec + 3.2 + Math.random() * 4.8;
+    }
+    let blink = reduceMotion ? 0 : blinkCurve(nowSec - blinkStart);
+
+    const petAge = nowSec - petStart;
+    let pet = 0;
+    if (petAge > 0 && petAge < 2.3) {
+      pet = smoothstep(0.0, 0.22, petAge) * (1 - smoothstep(1.55, 2.3, petAge));
+      blink = Math.max(blink, pet * smoothstep(0.10, 0.34, petAge) * (1 - smoothstep(1.15, 1.55, petAge)) * 0.94);
+    }
+
+    const headYaw = gazeX * 0.115 + pet * Math.sin(petAge * 2.0 + 0.4) * 0.055;
+    const headPitch = -gazeY * 0.052 + pet * 0.025;
+    const headTilt = pet * 0.075 * Math.sin(Math.min(petAge, 1.6) * 2.4 + 0.7);
+
+    const spring = 43;
+    const damping = 5.2;
+    const accel = -spring * yarnOffset - damping * yarnVelocity;
+    yarnVelocity += accel * dt;
+    yarnOffset += yarnVelocity * dt;
+    yarnAngle += yarnVelocity * dt * 1.65;
+
+    yarnCenter[0] = yarnBase[0] + yarnOffset * 0.018;
+    yarnCenter[1] = yarnBase[1] + Math.abs(yarnOffset) * 0.012;
+    yarnCenter[2] = yarnBase[2] + yarnOffset * 0.009;
+
+    const r = rotationMatrix(yarnAxis, -0.6 + yarnAngle);
+    yarnMatrix.set(r);
+
+    const windowNdc = projectNdc([2.55, 2.35, -5.18]);
+    let windowGlow = 0;
+    let windowScreen = [1.03, 0.98];
+    if (windowNdc) {
+      windowScreen = windowNdc;
+      const onScreen = windowNdc[0] > -0.2 && windowNdc[0] < 1.2 && windowNdc[1] > -0.25 && windowNdc[1] < 1.25;
+      windowGlow = onScreen ? 0.85 : 0.20;
+    }
+
+    render({
+      headYaw,
+      headPitch,
+      headTilt,
+      gazeX,
+      gazeY,
+      blink,
+      pet,
+      windowScreen,
+      windowGlow
+    });
+  }
+
+  function render(anim) {
+    gl.useProgram(progs.scene);
+    bindTarget(targets.scene);
+
+    gl.uniform2f(sceneU.uRes, renderW, renderH);
+    gl.uniform1f(sceneU.uTime, nowSec);
+    gl.uniform3fv(sceneU.uCamPos, camInfo.pos);
+    gl.uniform3fv(sceneU.uCamRight, camInfo.right);
+    gl.uniform3fv(sceneU.uCamUp, camInfo.up);
+    gl.uniform3fv(sceneU.uCamFwd, camInfo.fwd);
+    gl.uniform1f(sceneU.uTanHalf, camInfo.tanHalf);
+    gl.uniform1f(sceneU.uAspect, camInfo.aspect);
+    gl.uniform2f(sceneU.uHeadLook, anim.headYaw, anim.headPitch);
+    gl.uniform1f(sceneU.uHeadTilt, anim.headTilt);
+    gl.uniform2f(sceneU.uGaze, anim.gazeX, anim.gazeY);
+    gl.uniform1f(sceneU.uBlink, anim.blink);
+    gl.uniform1f(sceneU.uPet, anim.pet);
+    gl.uniform3fv(sceneU.uYarnCenter, yarnCenter);
+    gl.uniformMatrix3fv(sceneU.uYarnRot, false, yarnMatrix);
+    gl.uniform3fv(sceneU.uThreadPts, threadPts);
+    drawFullscreen();
+
+    gl.useProgram(progs.bright);
+    bindTarget(targets.bloomA);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, targets.scene.tex);
+    gl.uniform1i(brightU.uScene, 0);
+    gl.uniform2f(brightU.uTexel, 1 / targets.scene.w, 1 / targets.scene.h);
+    drawFullscreen();
+
+    gl.useProgram(progs.blur);
+    gl.uniform1i(blurU.uImage, 0);
+
+    const blurPass = (src, dst, dirX, dirY, radius) => {
+      bindTarget(dst);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, src.tex);
+      gl.uniform2f(blurU.uDirection, dirX * radius, dirY * radius);
+      drawFullscreen();
+    };
+
+    const bw = targets.bloomA.w;
+    const bh = targets.bloomA.h;
+    blurPass(targets.bloomA, targets.bloomB, 1 / bw, 0, 1.6);
+    blurPass(targets.bloomB, targets.bloomA, 0, 1 / bh, 1.6);
+    blurPass(targets.bloomA, targets.bloomB, 1 / bw, 0, 7.5);
+    blurPass(targets.bloomB, targets.bloomA, 0, 1 / bh, 7.5);
+
+    gl.useProgram(progs.final);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, renderW, renderH);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, targets.scene.tex);
+    gl.uniform1i(finalU.uScene, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, targets.bloomA.tex);
+    gl.uniform1i(finalU.uBloom, 1);
+    gl.uniform2f(finalU.uRes, renderW, renderH);
+    gl.uniform1f(finalU.uTime, nowSec);
+    gl.uniform1f(finalU.uFocus, camera.distance - 0.15);
+    gl.uniform2f(finalU.uWindowScreen, anim.windowScreen[0], anim.windowScreen[1]);
+    gl.uniform1f(finalU.uWindowGlow, anim.windowGlow);
+    gl.uniform3fv(finalU.uCamPos, camInfo.pos);
+    gl.uniform3fv(finalU.uCamFwd, camInfo.fwd);
+    gl.uniform3fv(finalU.uCamRight, camInfo.right);
+    gl.uniform3fv(finalU.uCamUp, camInfo.up);
+    gl.uniform1f(finalU.uTanHalf, camInfo.tanHalf);
+    gl.uniform1f(finalU.uAspect, camInfo.aspect);
+    drawFullscreen();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+
+  function frame(nowMs) {
+    const rawDt = (nowMs - lastTime) / 1000;
+    lastTime = nowMs;
+    const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+    update(dt, nowMs);
+    requestAnimationFrame(frame);
+  }
+
+  let resizeQueued = false;
+  function requestResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => {
+      resizeQueued = false;
+      resize();
+      updateCamera();
+    });
+  }
+  window.addEventListener('resize', requestResize);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(requestResize).observe(canvas);
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) requestResize();
+  });
+
+  resize();
+  updateCamera();
+
+  hint.textContent = isTouch
+    ? '拖动旋转 · 双指缩放 · 轻点互动'
+    : '拖动旋转 · 滚轮缩放 · 点击猫咪或毛线球';
+  window.setTimeout(() => {
+    if (!hintHidden) hint.classList.add('show');
+  }, 750);
+  window.setTimeout(() => {
+    if (!hintHidden) hideHint();
+  }, 7200);
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

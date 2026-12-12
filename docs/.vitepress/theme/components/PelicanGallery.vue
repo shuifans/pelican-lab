@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
     <div v-if="shown.length" ref="grid" class="pelican-grid">
       <article v-for="(result, index) in shown" :key="result.id" class="pelican-card" :data-result-id="result.id" :aria-label="`${result.modelLabel} · ${result.reasoningEffort}`">
         <div class="card-preview">
-          <PelicanPreview v-if="isCardPlaying(result.id)" class="card-animation" :source="result.previewArtifactPath || result.artifactPath" :viewport="result.previewViewport" :title="`${result.modelLabel} ${result.reasoningEffort} 的鹈鹕骑车动画`" passive />
+          <PelicanPreview v-if="isCardPlaying(result.id)" class="card-animation" :source="result.previewArtifactPath || result.artifactPath" :viewport="result.previewViewport" :kind="previewKind" :title="`${result.modelLabel} ${result.reasoningEffort} 的鹈鹕骑车动画`" passive />
           <button class="cover-button" type="button" :aria-label="`放大查看 ${result.modelLabel} ${result.reasoningEffort}`" @click="openDetail(result, $event)"><img v-if="!isCardPlaying(result.id)" :src="withBase(result.thumbnailPath)" :alt="`${result.modelLabel} · ${result.reasoningEffort} 原始作品截图`" width="1280" height="800" :loading="index < 3 ? 'eager' : 'lazy'" decoding="async" /></button>
         </div>
         <div class="card-caption"><div><h2>{{ result.modelLabel }}</h2><span class="effort-tag">{{ result.reasoningEffort }}</span></div><button type="button" :aria-label="`查看 ${result.modelLabel} ${result.reasoningEffort} 的详情`" @click="openDetail(result, $event)">放大查看 <span class="vpi-arrow-right" aria-hidden="true"></span></button></div>
