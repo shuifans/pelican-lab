@@ -3,6 +3,42 @@
   "promptVersion": "v1",
   "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染一只橘猫追逐玩耍毛线球的可交互 3D 场景。",
   "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders an interactive 3D scene of an orange cat chasing and playing with a ball of yarn purely in code.",
-  "batches": [],
-  "results": []
+  "batches": [
+    {
+      "id": "batch-001",
+      "label": "首批"
+    }
+  ],
+  "results": [
+    {
+      "id": "batch-001-deepseek-flash-max-c8b7e91e60",
+      "modelId": "deepseek-flash",
+      "modelLabel": "DeepSeek-Flash",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-001",
+      "runId": "c8b7e91e60",
+      "sourceFilename": "cat-yarn-3d-deepseek-flash-max.html",
+      "artifactPath": "/playground/cat-3d/assets/batch-001/batch-001-deepseek-flash-max-c8b7e91e60.html.txt",
+      "thumbnailPath": "/playground/cat-3d/assets/batch-001/batch-001-deepseek-flash-max-c8b7e91e60.webp",
+      "sha256": "c8b7e91e60f590dc05f1bf240028ceeb3c8e4f6286ec9f61120d6b10abe27cd3",
+      "importedAt": "2026-12-12T09:16:49.159Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "导航后在画面中点击 3 次并拖拽一次（镜头旋转），约 6 秒后截图",
+        "capturedOn": "2026-12-12"
+      }
+    }
+  ]
 }

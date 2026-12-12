@@ -69,9 +69,9 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 ## 收录记录
 
-首批橘猫与毛线球作品于 2026-12-12 收录，共 4 部：Motion、Mini-Game、Music Toy 与 Toybox。运行环境是 Qoder CLI 的 DeepSeek-Flash（reasoning effort = max，context window = 1,000,000）。每条赛道在独立目录与独立会话中运行，提示词逐字传入，只开放文件读写工具，禁用网络、子代理与图像/视频生成工具；封面是 headless Chrome 的真实运行截图（1280 × 800）。
+首批橘猫与毛线球作品于 2026-12-12 收录，共 5 部：3D、Motion、Mini-Game、Music Toy 与 Toybox。运行环境是 Qoder CLI 的 DeepSeek-Flash（reasoning effort = max，context window = 1,000,000）。每条赛道在独立目录与独立会话中运行，提示词逐字传入，只开放文件读写工具，禁用网络、子代理与图像/视频生成工具；封面是 headless Chrome 的真实运行截图（1280 × 800）。
 
-2D、3D 与 3D Render 三条赛道在同一环境下暂未产出作品，仍显示题目与空状态。
+2D 与 3D Render 两条赛道在同一环境下暂未产出作品，仍显示题目与空状态。
 
 <BenchmarkLog />
 
