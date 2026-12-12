@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { BENCHMARKS } from '../docs/.vitepress/theme/benchmark-registry.mjs'
 import { fetchOriginal, previewDocument } from '../docs/.vitepress/theme/pelican.mjs'
 
@@ -61,6 +62,16 @@ const CAT_TRACKS = [
     prompt: '创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染画面并合成声音，制作一个「橘猫与毛线球」主题的音乐互动玩具，通过与橘猫和毛线球交互来实时演奏音乐并驱动画面律动。',
     promptEn: 'Create a self-contained single-file HTML with no external dependencies that renders visuals and synthesizes audio purely in code for an interactive musical toy themed around "an orange cat and a ball of yarn," where interacting with them plays music and drives the visuals in real time.',
   },
+  {
+    id: 'cat-render',
+    group: '扩展',
+    status: '筹备中',
+    audio: false,
+    cards: 'cover',
+    multimodal: true,
+    prompt: '创建一个不依赖外部资源的单文件 HTML，根据提供的参考图，用纯代码实时渲染一个可交互的 3D 场景，还原参考图中的橘猫、毛线球、空间构图与复杂光影质感。',
+    promptEn: 'Create a self-contained single-file HTML with no external dependencies that renders an interactive 3D scene purely in code from the reference image, recreating the orange cat, yarn ball, composition, and complex lighting.',
+  },
 ]
 
 test('cat series keeps every prompt verbatim and records no work before the first run', () => {
@@ -71,11 +82,25 @@ test('cat series keeps every prompt verbatim and records no work before the firs
     assert.equal(benchmark.status, track.status)
     assert.equal(benchmark.audio, track.audio)
     assert.equal(benchmark.cards, track.cards)
+    assert.equal(Boolean(benchmark.multimodal), Boolean(track.multimodal))
     const catalog = readCatalog(benchmark.catalog)
     assert.equal(catalog.prompt, track.prompt)
     assert.equal(catalog.promptEn, track.promptEn)
     assert.deepEqual(catalog.results, [])
     assert.deepEqual(catalog.batches, [])
+  }
+})
+
+test('the render track ships one reference image that is only an input', () => {
+  const catalog = readCatalog('cat-render-catalog.json')
+  assert.ok(catalog.referenceImage?.startsWith('/benchmarks/cat-render/'))
+  const image = readFileSync('docs/public' + catalog.referenceImage)
+  assert.equal(createHash('sha256').update(image).digest('hex'), catalog.referenceImageSha256)
+  assert.equal(image.toString('ascii', 1, 4), 'PNG')
+  const gallery = readFileSync('docs/.vitepress/theme/components/PelicanGallery.vue', 'utf8')
+  assert.match(gallery, /catalog\.referenceImage/)
+  for (const track of CAT_TRACKS.filter(entry => !entry.multimodal)) {
+    assert.equal(readCatalog(`${track.id}-catalog.json`).referenceImage, undefined)
   }
 })
 

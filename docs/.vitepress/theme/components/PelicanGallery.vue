@@ -22,6 +22,7 @@ type Dataset = {
   prompt: string
   promptEn?: string
   promptVersion: string
+  referenceImage?: string
   results: Result[]
   batches: { id: string; label: string }[]
 }
@@ -210,6 +211,7 @@ onBeforeUnmount(() => {
         <p>{{ catalog.prompt }}</p>
         <p v-if="catalog.promptEn" class="prompt-en" lang="en">{{ catalog.promptEn }}</p>
       </div>
+      <a v-if="catalog.referenceImage" class="prompt-reference" :href="withBase(catalog.referenceImage)" target="_blank" rel="noreferrer" title="打开参考图原图"><img :src="withBase(catalog.referenceImage)" alt="本题参考图" loading="lazy" decoding="async" /><span>参考图</span></a>
       <div class="prompt-actions">
         <button class="quiet-button copy-button" type="button" @click="copyPrompt"><span class="copy-icon" aria-hidden="true"></span>{{ copyLabel }}</button>
         <button v-if="catalog.promptEn" class="quiet-button copy-button" type="button" @click="copyPromptEn"><span class="copy-icon" aria-hidden="true"></span>{{ copyEnLabel }}</button>
@@ -288,6 +290,10 @@ h1 { margin: 0 0 18px; font-size: clamp(30px, 3.8vw, 56px); font-weight: 600; le
 .prompt-text p { margin: 0; font-size: 15px; line-height: 1.8; user-select: text; }
 .prompt-text .prompt-en { margin-top: 6px; color: var(--coast-muted); font-size: 13px; }
 .prompt-actions { display: flex; flex: none; gap: 10px; }
+.prompt-reference { flex: none; display: block; width: 132px; overflow: hidden; border: 1px solid var(--coast-line); border-radius: 10px; color: var(--coast-muted); font-size: 10px; text-align: center; text-decoration: none; }
+.prompt-reference img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.prompt-reference span { display: block; padding: 3px 0 4px; }
+.prompt-reference:hover { border-color: var(--coast-accent); }
 button, summary, select, input { font: inherit; }
 button, summary, select { cursor: pointer; }
 button { touch-action: manipulation; }
@@ -379,7 +385,7 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 699px) {
   .effort-options small { display: none; }
   .pelican-gallery { padding: 26px 18px 36px; }.gallery-heading { padding: 0 2px 22px; }h1 { font-size: 32px; max-width: 12em; line-height: 1.45; margin-bottom: 12px; }.eyebrow { font-size: 10px; margin-bottom: 10px; }.heading-foot p { font-size: 12px; }.heading-foot p span { padding: 0 3px; }
-  .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-text { order: 2; flex-basis: 100%; }.prompt-text p { font-size: 14px; }.prompt-text .prompt-en { font-size: 12px; }.prompt-actions { order: 1; margin-left: auto; gap: 8px; }.copy-button { font-size: 12px; min-height: 36px; padding: 6px 11px; }
+  .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-text { order: 2; flex-basis: 100%; }.prompt-text p { font-size: 14px; }.prompt-text .prompt-en { font-size: 12px; }.prompt-actions { order: 1; margin-left: auto; gap: 8px; }.prompt-reference { width: 104px; }.copy-button { font-size: 12px; min-height: 36px; padding: 6px 11px; }
   .filter-bar { padding: 14px; gap: 15px; }.model-control { flex: 1; min-width: 0; }.model-menu { flex: 1; min-width: 0; }.model-menu summary { width: 100%; gap: 8px; }.model-options { left: -44px; }.effort-control { order: 3; flex-basis: 100%; }.effort-options { gap: 5px; }.effort-options button { padding: 8px 11px; font-size: 12px; min-height: 40px; }.sort-control select { font-size: 12px; padding-right: 6px; }.results-bar { flex-wrap: wrap; gap: 6px; font-size: 11px; padding: 13px 1px; }.results-bar > span { flex-basis: 100%; }
   .pelican-grid { grid-template-columns: 1fr; gap: 16px; }.card-caption { padding: 10px 7px 4px; }.card-caption h2 { font-size: 16px; }.card-caption > button { min-height: 40px; font-size: 12px; }.collection-footer { display: block; margin-top: 28px; }.collection-footer p:last-child { text-align: left; margin-top: 9px; font-size: 11px; }
   .pelican-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }.detail-heading { padding: 13px 16px; }.detail-heading h2 { font-size: 18px; gap: 8px; }.detail-audio-hint { padding: 8px 16px; }.detail-toolbar { flex-wrap: wrap; padding: 13px 16px; gap: 10px; }.detail-toolbar > div { flex: 1; justify-content: space-between; }.detail-toolbar .quiet-button, .detail-toolbar .primary-button { padding: 8px 13px; min-height: 44px; }.detail-info { padding: 3px 16px 25px; }.detail-info > div { gap: 14px; }.detail-actions { width: 100%; gap: 16px; }.detail-actions button { min-height: 44px; }

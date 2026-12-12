@@ -1,0 +1,10 @@
+{
+  "challengeId": "cat-yarn-render",
+  "promptVersion": "v1",
+  "prompt": "创建一个不依赖外部资源的单文件 HTML，根据提供的参考图，用纯代码实时渲染一个可交互的 3D 场景，还原参考图中的橘猫、毛线球、空间构图与复杂光影质感。",
+  "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders an interactive 3D scene purely in code from the reference image, recreating the orange cat, yarn ball, composition, and complex lighting.",
+  "referenceImage": "/benchmarks/cat-render/reference-v1.png",
+  "referenceImageSha256": "68aff34bf898e1587c51c5c42fdb939c6db1a43c4c4e6277c156ea6e15763512",
+  "batches": [],
+  "results": []
+}

@@ -1,6 +1,6 @@
 # Pelican Lab（pelican-lab）
 
-Pelican Lab 是一个模型作品测试集站点：用同一道提示词，看看不同模型如何作答。当前收录鹈鹕骑车 2D / 3D，并新增「橘猫与毛线球」系列 6 条赛道。
+Pelican Lab 是一个模型作品测试集站点：用同一道提示词，看看不同模型如何作答。当前收录鹈鹕骑车 2D / 3D，并新增「橘猫与毛线球」系列 7 条赛道。
 
 > 站点地址：<https://shuifans.github.io/pelican-lab/>
 
@@ -9,7 +9,7 @@ Pelican Lab 是一个模型作品测试集站点：用同一道提示词，看�
 - 首页 `/`：按系列分组的测试集目录，显示各测试集的作品数、模型数与收录状态
 - [鹈鹕骑车 2D](/benchmarks/pelican-2d/)：按模型与 reasoning effort 筛选、播放和放大查看作品
 - [鹈鹕骑车 3D](/benchmarks/pelican-3d/)：Three.js 3D 场景作品
-- 橘猫与毛线球系列：[2D](/benchmarks/cat-2d/)、[3D](/benchmarks/cat-3d/)、[Motion](/benchmarks/cat-motion/)、[Mini-Game](/benchmarks/cat-game/)、[Toybox](/benchmarks/cat-toybox/)、[Music Toy](/benchmarks/cat-music/)：题目页；正式结果尚未收录
+- 橘猫与毛线球系列：[2D](/benchmarks/cat-2d/)、[3D](/benchmarks/cat-3d/)、[Motion](/benchmarks/cat-motion/)、[Mini-Game](/benchmarks/cat-game/)、[Toybox](/benchmarks/cat-toybox/)、[Music Toy](/benchmarks/cat-music/)、[3D Render](/benchmarks/cat-render/)：题目页；正式结果尚未收录
 - [记录说明](/methodology/)：收录口径、原文与预览差异、收录记录
 
 旧 `/playground/pelican/` 会跳转到鹈鹕骑车 2D 并保留筛选参数；根路径带 `model` / `effort` / `sort` 的旧链接也会转到 2D 测试集。

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { BENCHMARKS } from '../docs/.vitepress/theme/benchmark-registry.mjs'
@@ -10,10 +11,16 @@ const NAMESPACE_HOSTS = ['www.w3.org', 'schemas.android.com', 'xml.org']
 const BLOCKED = [
   { rule: 'media-tag', label: '内嵌音视频标签', pattern: /<\s*(?:video|audio)\b/i },
   { rule: 'data-media', label: '内嵌音视频 data URI', pattern: /data:(?:video|audio)\//i },
-  { rule: 'data-image', label: '内嵌位图 data URI', pattern: /data:image\/(?:png|jpe?g|webp|gif)/i },
+  { rule: 'data-image', label: '内嵌图片 data URI', pattern: /data:image\/(?:png|jpe?g|webp|gif|avif|bmp|svg\+xml)/i },
   { rule: 'fetch', label: 'fetch 请求', pattern: /\bfetch\s*\(/ },
   { rule: 'xhr', label: 'XMLHttpRequest 请求', pattern: /XMLHttpRequest/ },
   { rule: 'websocket', label: 'WebSocket 连接', pattern: /WebSocket/ },
+]
+
+// Pixel arrays cannot be proven by regex, so these only ask for a human look.
+const REVIEW = [
+  { rule: 'base64-blob', label: '超长 Base64 字符串，需人工复核是否硬编码像素', pattern: /[A-Za-z0-9+/]{2000,}={0,2}/ },
+  { rule: 'atob', label: '出现 atob(，需人工复核是否解码内嵌资源', pattern: /\batob\s*\(/ },
 ]
 
 const URL_PATTERN = /https?:\/\/[^\s"'`)<>\\]+/gi
@@ -28,6 +35,10 @@ export function scanCatWork(html, { bytes = Buffer.byteLength(html) } = {}) {
   for (const { rule, label, pattern } of BLOCKED) {
     const match = pattern.exec(html)
     if (match) violations.push({ rule, label, sample: match[0].trim() })
+  }
+  for (const { rule, label, pattern } of REVIEW) {
+    const match = pattern.exec(html)
+    if (match) warnings.push({ rule, label, sample: match[0].trim().slice(0, 32) })
   }
   for (const match of html.matchAll(URL_PATTERN)) {
     const url = match[0].replace(/[.,;)]+$/, '')
@@ -55,6 +66,11 @@ function main() {
     const catalog = readCatalog(benchmark.catalog)
     if (!catalog.challengeId || !catalog.prompt?.trim() || !catalog.promptEn?.trim()) problems.push(`${benchmark.id}：目录缺少题目标识或中英文提示词`)
     if (!Array.isArray(catalog.batches) || !Array.isArray(catalog.results)) problems.push(`${benchmark.id}：目录结构不正确`)
+    if (benchmark.multimodal && !catalog.referenceImage) problems.push(`${benchmark.id}：多模态赛道缺少参考图`)
+    if (catalog.referenceImage) {
+      const image = readFileSync(new URL('../docs/public' + catalog.referenceImage, import.meta.url))
+      if (createHash('sha256').update(image).digest('hex') !== catalog.referenceImageSha256) problems.push(`${benchmark.id}：参考图与登记的 SHA-256 不一致`)
+    }
     for (const result of catalog.results) {
       for (const path of [result.artifactPath, result.previewArtifactPath].filter(Boolean)) {
         const source = readFileSync(new URL('../docs/public' + path, import.meta.url))

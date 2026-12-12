@@ -15,7 +15,7 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 ## 测试集
 
-橘猫与毛线球系列（核心 3 轨 + 扩展 3 轨）：
+橘猫与毛线球系列（核心 3 轨 + 扩展 4 轨）：
 
 - [橘猫玩毛线球 2D](/benchmarks/cat-2d/)：纯代码实时渲染橘猫追逐玩耍毛线球的 2D 动画。
 - [橘猫玩毛线球 3D](/benchmarks/cat-3d/)：纯代码实时渲染可交互的 3D 场景。
@@ -23,6 +23,7 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 - [橘猫与毛线球 Mini-Game](/benchmarks/cat-game/)：可玩迷你游戏，画面与音效由代码生成。
 - [橘猫与毛线球 Toybox](/benchmarks/cat-toybox/)：物理互动玩具，可用鼠标逗猫、抛掷或拉扯毛线球。
 - [橘猫与毛线球 Music Toy](/benchmarks/cat-music/)：音乐互动玩具，交互即演奏并驱动画面律动。
+- [橘猫与毛线球 3D Render](/benchmarks/cat-render/)：看图复刻题，按同一张参考图用纯代码还原橘猫、毛线球、空间构图与复杂光影。
 
 鹈鹕骑车系列：
 
@@ -36,10 +37,11 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 - 作品必须是不依赖外部资源的单文件 HTML：不引用 CDN、外链脚本、样式、字体，也不引用外部图片、音频或视频文件。
 - 不限技术框架：SVG、Canvas、WebGL、Three.js 或自写渲染都可以，前提是画面由代码实时渲染。
 - 声音同样由代码实时合成（如 Web Audio API），不使用预录音频。
-- 不得使用 `<video>`、`<audio>` 标签，也不得内嵌 `data:video/`、`data:audio/` 或 `data:image/(png|jpeg|webp|gif)` 位图。
+- 不得使用 `<video>`、`<audio>` 标签，也不得内嵌 `data:video/`、`data:audio/` 或 `data:image/(png|jpeg|webp|gif|avif|bmp|svg+xml)` 图片。
 - 不得发起网络请求：不使用 `fetch`、`XMLHttpRequest`、`WebSocket`，也不加载 `http://` 或 `https://` 资源。
 - One-Shot 与 Agentic 环境隔离：无论是一次性生成还是带工具的 Agentic 运行，都不得调用外部音视频生成、生图或素材下载工具，产物必须是模型自己写出的代码。
-- 入库静态体检：`scripts/check-cat-works.mjs` 在构建前扫描每份归档原文与预览副本，发现上述任一情况即拒绝入库；单文件超过 300 KB 只给出警告，交人工复核。
+- 看图复刻赛道（3D Render）的参考图只作为模型输入：产物不得以任何编码形式内嵌参考图（data URI、Base64 像素数组都不行）；该赛道只有多模态模型参与，纯文本模型不参与、不记为失败。
+- 入库静态体检：`scripts/check-cat-works.mjs` 在构建前扫描每份归档原文与预览副本，发现上述任一情况即拒绝入库；超长 Base64、`atob(` 与单文件超过 300 KB 只给出警告，交人工复核。
 
 ## 记录什么
 
@@ -72,5 +74,5 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 ## 相关
 
 - [Pelican Lab 首页](/)
-- [橘猫玩毛线球 2D](/benchmarks/cat-2d/) · [3D](/benchmarks/cat-3d/) · [Motion](/benchmarks/cat-motion/) · [Mini-Game](/benchmarks/cat-game/) · [Toybox](/benchmarks/cat-toybox/) · [Music Toy](/benchmarks/cat-music/)
+- [橘猫玩毛线球 2D](/benchmarks/cat-2d/) · [3D](/benchmarks/cat-3d/) · [Motion](/benchmarks/cat-motion/) · [Mini-Game](/benchmarks/cat-game/) · [Toybox](/benchmarks/cat-toybox/) · [Music Toy](/benchmarks/cat-music/) · [3D Render](/benchmarks/cat-render/)
 - [鹈鹕骑车 2D](/benchmarks/pelican-2d/) · [鹈鹕骑车 3D](/benchmarks/pelican-3d/)

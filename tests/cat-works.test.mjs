@@ -42,16 +42,23 @@ test('a pure-code single file with Web Audio synthesis passes without findings',
   assert.deepEqual(warnings, [])
 })
 
-test('embedded media, bitmap data URIs and network calls are blocked', () => {
+test('embedded media, image data URIs and network calls are blocked', () => {
   assert.deepEqual(rules('<html><body><video src="cat.mp4"></video></body></html>'), ['media-tag'])
   assert.deepEqual(rules('<html><body><audio controls></audio></body></html>'), ['media-tag'])
   assert.deepEqual(rules('<html><body><img src="data:video/mp4;base64,AAA"></body></html>'), ['data-media'])
   assert.deepEqual(rules('<html><body><img src="data:audio/wav;base64,AAA"></body></html>'), ['data-media'])
-  assert.deepEqual(rules('<html><body><img src="data:image/png;base64,AAA"></body></html>'), ['data-image'])
-  assert.deepEqual(rules('<html><body><img src="data:image/webp;base64,AAA"></body></html>'), ['data-image'])
+  for (const type of ['png', 'jpeg', 'webp', 'gif', 'avif', 'bmp', 'svg+xml']) {
+    assert.deepEqual(rules(`<html><body><img src="data:image/${type};base64,AAA"></body></html>`), ['data-image'])
+  }
   assert.deepEqual(rules('<html><script>fetch("/cat")</script></html>'), ['fetch'])
   assert.deepEqual(rules('<html><script>const x = new XMLHttpRequest()</script></html>'), ['xhr'])
   assert.deepEqual(rules('<html><script>new WebSocket("wss://example.com")</script></html>'), ['websocket'])
+})
+
+test('pixel smuggling only asks for a human look', () => {
+  const { violations, warnings } = scanCatWork(`<html><script>const px = "${'A'.repeat(2400)}"; const bin = atob(px)</script></html>`)
+  assert.deepEqual(violations, [])
+  assert.deepEqual(warnings.map(warning => warning.rule), ['base64-blob', 'atob'])
 })
 
 test('external resources are blocked while plain URL text only asks for review', () => {
@@ -84,5 +91,5 @@ test('a file above the size limit only warns for manual review', () => {
 
 test('the repository catalog scan runs clean for the published tracks', () => {
   const output = execFileSync('node', ['scripts/check-cat-works.mjs'], { encoding: 'utf8' })
-  assert.match(output, /橘猫赛道静态体检通过：6 个赛道/)
+  assert.match(output, /橘猫赛道静态体检通过：7 个赛道/)
 })

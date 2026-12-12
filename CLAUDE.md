@@ -5,8 +5,8 @@
 ## 站点概况
 
 - 站点品牌：**Pelican Lab**，专注模型作品测试集展示
-- 首页 `/` 是按系列分组的测试集目录；鹈鹕骑车 2D / 3D 位于 `/benchmarks/pelican-2d/` 与 `/benchmarks/pelican-3d/`，橘猫与毛线球 6 条赛道位于 `/benchmarks/cat-*/`，收录口径位于 `/methodology/`
-- 顶部导航保留鹈鹕 2D / 3D 直达入口，橘猫 6 条赛道收进「橘猫与毛线球」下拉菜单
+- 首页 `/` 是按系列分组的测试集目录；鹈鹕骑车 2D / 3D 位于 `/benchmarks/pelican-2d/` 与 `/benchmarks/pelican-3d/`，橘猫与毛线球 7 条赛道位于 `/benchmarks/cat-*/`，收录口径位于 `/methodology/`
+- 顶部导航保留鹈鹕 2D / 3D 直达入口，橘猫 7 条赛道收进「橘猫与毛线球」下拉菜单
 - 技术栈：VitePress 1.x + Vue 组件；不引入后台、账号、数据库或评分系统
 - 本站只维护 benchmark 内容，不与任何知识站点交叉引用
 
@@ -24,7 +24,7 @@ node --test tests/*.test.mjs
 - 测试集清单维护在 `docs/.vitepress/theme/benchmark-registry.mjs`，新增测试集必须有唯一 `id`、`route` 与目录文件
 - 2D 记录位于 `docs/.vitepress/theme/pelican-catalog.json`；提示词只保存在目录文件中
 - 3D 记录位于 `docs/.vitepress/theme/pelican-3d-catalog.json`，提示词逐字保留，不得改写或补充要求
-- 橘猫与毛线球 6 条赛道各自维护 `docs/.vitepress/theme/cat-*-catalog.json`，中英文提示词逐字保留
+- 橘猫与毛线球 7 条赛道各自维护 `docs/.vitepress/theme/cat-*-catalog.json`，中英文提示词逐字保留
 - 原始 HTML 以 `.html.txt` 归档，文件名、模型名、effort、run/batch ID、SHA-256 与资源路径不得随意修改
 - 封面必须是真实运行截图（WEBP），不得用示意图或生成图冒充作品
 - 无真实运行结果时显示空状态；不得写入示例作品、分数或“已完成”
@@ -52,6 +52,7 @@ node scripts/import-pelicans.mjs <源目录> <批次ID> [批次名称]
 - 入库前必须通过 `node scripts/check-cat-works.mjs`（`npm run docs:build` 已串联）：内嵌 `<video>` / `<audio>`、音视频与位图 data URI、`fetch` / `XMLHttpRequest` / `WebSocket`、外链资源一律拦截；单文件超过 300 KB 只给警告，交人工复核
 - 除 `cat-2d` 沿用 2D 卡片直接预览外，其余赛道列表只显示真实截图，点击后按需运行，关闭即卸载
 - 含音频赛道（`cat-motion`、`cat-game`、`cat-music`）在弹窗打开期间自动暂停站点背景音乐，关闭后恢复
+- `cat-render` 的参考图只作模型输入，登记在目录文件的 `referenceImage` / `referenceImageSha256`，页面在提示词栏展示；产物不得内嵌参考图，超长 Base64 与 `atob(` 只给人工复核告警
 
 ## 文案与视觉
 

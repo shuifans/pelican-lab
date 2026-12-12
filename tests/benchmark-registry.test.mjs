@@ -22,6 +22,7 @@ test('benchmark registry exposes unique routes and existing catalogs', () => {
     '/benchmarks/cat-game/',
     '/benchmarks/cat-toybox/',
     '/benchmarks/cat-music/',
+    '/benchmarks/cat-render/',
     '/benchmarks/pelican-2d/',
     '/benchmarks/pelican-3d/',
   ])
