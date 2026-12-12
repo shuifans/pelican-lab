@@ -1,0 +1,8 @@
+{
+  "challengeId": "cat-yarn-music",
+  "promptVersion": "v1",
+  "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染画面并合成声音，制作一个「橘猫与毛线球」主题的音乐互动玩具，通过与橘猫和毛线球交互来实时演奏音乐并驱动画面律动。",
+  "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders visuals and synthesizes audio purely in code for an interactive musical toy themed around \"an orange cat and a ball of yarn,\" where interacting with them plays music and drives the visuals in real time.",
+  "batches": [],
+  "results": []
+}

@@ -1,0 +1,8 @@
+{
+  "challengeId": "cat-yarn-2d",
+  "promptVersion": "v1",
+  "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染一只橘猫追逐玩耍毛线球的 2D 动画。",
+  "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders a 2D animation of an orange cat chasing and playing with a ball of yarn purely in code.",
+  "batches": [],
+  "results": []
+}

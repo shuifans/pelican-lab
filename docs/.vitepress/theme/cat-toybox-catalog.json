@@ -1,0 +1,8 @@
+{
+  "challengeId": "cat-yarn-toybox",
+  "promptVersion": "v1",
+  "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染并模拟物理效果，制作一个「橘猫与毛线球」主题的互动小玩具，让用户可以用鼠标逗猫、抛掷或拉扯毛线球。",
+  "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders visuals and simulates physics purely in code for an interactive toy themed around \"an orange cat and a ball of yarn,\" allowing users to tease the cat, toss, or pull the yarn with the mouse.",
+  "batches": [],
+  "results": []
+}

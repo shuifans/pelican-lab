@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { withBase } from 'vitepress'
-import { BENCHMARKS } from '../benchmark-registry.mjs'
+import { BENCHMARKS, SERIES } from '../benchmark-registry.mjs'
 import catalog2d from '../pelican-catalog.json'
 import catalog3d from '../pelican-3d-catalog.json'
+import cat2d from '../cat-2d-catalog.json'
+import cat3d from '../cat-3d-catalog.json'
+import catMotion from '../cat-motion-catalog.json'
+import catGame from '../cat-game-catalog.json'
+import catToybox from '../cat-toybox-catalog.json'
+import catMusic from '../cat-music-catalog.json'
 
 const catalogs: Record<string, { results: any[] }> = {
   'pelican-2d': catalog2d,
   'pelican-3d': catalog3d,
+  'cat-2d': cat2d,
+  'cat-3d': cat3d,
+  'cat-motion': catMotion,
+  'cat-game': catGame,
+  'cat-toybox': catToybox,
+  'cat-music': catMusic,
 }
 
 const cards = computed(() => BENCHMARKS.map(benchmark => {
@@ -21,6 +33,7 @@ const cards = computed(() => BENCHMARKS.map(benchmark => {
     latest,
   }
 }))
+const groups = computed(() => SERIES.map(series => ({ ...series, cards: cards.value.filter(card => card.series === series.id) })))
 const totalResults = computed(() => cards.value.reduce((total, card) => total + card.count, 0))
 
 onMounted(() => {
@@ -42,27 +55,35 @@ onMounted(() => {
       <p class="index-meta">{{ BENCHMARKS.length }} 个测试集 <span>·</span> {{ totalResults }} 个已收录作品 <span>·</span> <a :href="withBase('/methodology/')">记录说明</a></p>
     </header>
 
-    <section class="benchmark-grid" aria-label="测试集">
-      <article v-for="card in cards" :key="card.id" class="benchmark-card">
-        <a class="card-link" :href="withBase(card.route)" :aria-label="`${card.title}：${card.count} 个作品`">
-          <div class="card-visual" :class="{ 'is-empty': !card.count }">
-            <img v-if="card.latest" :src="withBase(card.latest.thumbnailPath)" :alt="`${card.latest.modelLabel} · ${card.latest.reasoningEffort} 的作品截图`" width="1280" height="800" loading="eager" decoding="async" />
-            <div v-else class="three-mark" aria-hidden="true"><span>3D</span><small>THREE.JS · WEBGL</small></div>
-            <span class="card-type">{{ card.type }}</span>
-          </div>
-          <div class="card-body">
-            <p class="card-kicker">{{ card.english }}</p>
-            <h2>{{ card.title }}</h2>
-            <p class="card-summary">{{ card.summary }}</p>
-            <dl class="card-stats">
-              <div><dt>作品</dt><dd>{{ card.count }}</dd></div>
-              <div><dt>模型</dt><dd>{{ card.models }}</dd></div>
-              <div><dt>状态</dt><dd>{{ card.status }}</dd></div>
-            </dl>
-            <span class="card-action">{{ card.count ? '查看作品' : '查看题目' }} <span class="vpi-arrow-right" aria-hidden="true"></span></span>
-          </div>
-        </a>
-      </article>
+    <section v-for="group in groups" :key="group.id" class="series" :aria-labelledby="`series-${group.id}`">
+      <header class="series-heading">
+        <p class="eyebrow">{{ group.english }}</p>
+        <h2 :id="`series-${group.id}`">{{ group.title }}</h2>
+        <p class="series-note">{{ group.summary }}</p>
+      </header>
+
+      <div class="benchmark-grid">
+        <article v-for="card in group.cards" :key="card.id" class="benchmark-card">
+          <a class="card-link" :href="withBase(card.route)" :aria-label="`${card.title}：${card.count} 个作品`">
+            <div class="card-visual" :class="{ 'is-empty': !card.count }">
+              <img v-if="card.latest" :src="withBase(card.latest.thumbnailPath)" :alt="`${card.latest.modelLabel} · ${card.latest.reasoningEffort} 的作品截图`" width="1280" height="800" loading="eager" decoding="async" />
+              <div v-else class="track-mark" :class="{ 'is-long': card.mark.length > 2 }" aria-hidden="true"><span>{{ card.mark }}</span><small>{{ card.markNote }}</small></div>
+              <div class="card-chips"><span class="card-type">{{ card.type }}</span><span v-if="card.group" class="card-group">{{ card.group }}</span></div>
+            </div>
+            <div class="card-body">
+              <p class="card-kicker">{{ card.english }}</p>
+              <h3>{{ card.title }}</h3>
+              <p class="card-summary">{{ card.summary }}</p>
+              <dl class="card-stats">
+                <div><dt>作品</dt><dd>{{ card.count }}</dd></div>
+                <div><dt>模型</dt><dd>{{ card.models }}</dd></div>
+                <div><dt>状态</dt><dd>{{ card.status }}</dd></div>
+              </dl>
+              <span class="card-action">{{ card.count ? '查看作品' : '查看题目' }} <span class="vpi-arrow-right" aria-hidden="true"></span></span>
+            </div>
+          </a>
+        </article>
+      </div>
     </section>
 
     <footer class="index-footer">
@@ -80,20 +101,28 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 .index-meta { margin: 20px 0 0; color: var(--coast-muted); font-size: 12px; }
 .index-meta span { padding: 0 7px; }
 .index-meta a { color: var(--coast-accent); text-decoration: underline; text-underline-offset: 4px; }
-.benchmark-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 34px; }
+.series { margin-top: 48px; }
+.series-heading { display: grid; gap: 4px; margin-bottom: 20px; }
+.series-heading .eyebrow { margin: 0; }
+.series-heading h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: .02em; line-height: 1.4; }
+.series-note { max-width: 720px; margin: 4px 0 0; color: var(--coast-muted); font-size: 13px; line-height: 1.9; }
+.benchmark-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .benchmark-card { min-width: 0; }
 .card-link { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--coast-line); border-radius: 16px; background: var(--coast-card); overflow: hidden; color: inherit; text-decoration: none; transition: border-color .18s, transform .18s; }
 .card-link:hover { border-color: var(--coast-accent); transform: translateY(-2px); }
 .card-link:focus-visible { outline: 3px solid var(--coast-focus); outline-offset: 4px; }
 .card-visual { position: relative; aspect-ratio: 16 / 10; background: var(--coast-wash); overflow: hidden; }
 .card-visual img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.card-type { position: absolute; left: 14px; bottom: 14px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--coast-line); background: var(--coast-card); color: var(--coast-muted); font-size: 10px; letter-spacing: .04em; }
-.three-mark { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; background: repeating-linear-gradient(0deg, transparent 0 31px, var(--coast-line) 31px 32px), repeating-linear-gradient(90deg, transparent 0 31px, var(--coast-line) 31px 32px), var(--coast-wash); color: var(--coast-accent); }
-.three-mark span { font-size: clamp(46px, 7vw, 72px); font-weight: 600; letter-spacing: .06em; line-height: 1; }
-.three-mark small { color: var(--coast-muted); font-size: 9px; letter-spacing: .18em; }
+.card-chips { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; }
+.card-type, .card-group { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--coast-line); background: var(--coast-card); color: var(--coast-muted); font-size: 10px; letter-spacing: .04em; }
+.card-group { color: var(--coast-accent); }
+.track-mark { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; background: repeating-linear-gradient(0deg, transparent 0 31px, var(--coast-line) 31px 32px), repeating-linear-gradient(90deg, transparent 0 31px, var(--coast-line) 31px 32px), var(--coast-wash); color: var(--coast-accent); }
+.track-mark span { font-size: clamp(46px, 7vw, 72px); font-weight: 600; letter-spacing: .06em; line-height: 1; }
+.track-mark.is-long span { font-size: clamp(24px, 3.4vw, 36px); letter-spacing: .14em; }
+.track-mark small { color: var(--coast-muted); font-size: 9px; letter-spacing: .18em; }
 .card-body { display: flex; flex-direction: column; flex: 1; padding: 20px 20px 18px; }
 .card-kicker { margin: 0 0 7px; color: var(--coast-muted); font-size: 9px; letter-spacing: .14em; }
-h2 { margin: 0 0 10px; font-size: 24px; font-weight: 550; letter-spacing: .02em; line-height: 1.4; }
+.card-body h3 { margin: 0 0 10px; font-size: 24px; font-weight: 550; letter-spacing: .02em; line-height: 1.4; }
 .card-summary { margin: 0; color: var(--coast-muted); font-size: 13px; line-height: 1.95; }
 .card-stats { display: flex; flex-wrap: wrap; gap: 22px; margin: 18px 0 16px; padding: 14px 0 0; border-top: 1px solid var(--coast-line); }
 .card-stats div { display: grid; gap: 2px; }
@@ -109,6 +138,8 @@ h2 { margin: 0 0 10px; font-size: 24px; font-weight: 550; letter-spacing: .02em;
   .benchmark-index { padding: 28px 20px 44px; }
   .benchmark-grid { grid-template-columns: 1fr; gap: 16px; }
   .index-intro { font-size: 14px; }
+  .series { margin-top: 36px; }
+  .series-heading h2 { font-size: 22px; }
   .index-footer { display: block; }
   .index-footer p:last-child { margin-top: 8px; text-align: left; }
 }

@@ -2,9 +2,10 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { createBackgroundMusicPlayer } from '../backgroundMusic.js'
+import { ARTWORK_AUDIO_EVENT } from '../artworkAudio.js'
 
 const audio = ref<HTMLAudioElement>()
-const state = ref({ muted: true, status: 'muted' })
+const state = ref({ muted: true, status: 'muted', suspended: false })
 const mounted = ref(false)
 let player: ReturnType<typeof createBackgroundMusicPlayer> | undefined
 const audible = computed(() => state.value.status === 'playing' && !state.value.muted)
@@ -16,12 +17,14 @@ const label = computed(() => {
   return '静音背景音乐'
 })
 const hint = computed(() => {
+  if (state.value.suspended) return '作品播放中 · 背景音乐已暂停'
   if (state.value.muted) return '已静音 · 点击开启海边慢骑'
   if (state.value.status === 'blocked') return '点击播放 · 海边慢骑'
   if (state.value.status === 'error') return '音乐加载失败 · 点击重试'
   if (state.value.status === 'loading') return '正在加载 · 海边慢骑'
   return audible.value ? '正在播放 · 海边慢骑 · 点击静音' : '海边慢骑 · 背景音乐'
 })
+const onArtworkAudio = (event: Event) => { player?.setSuspended(Boolean((event as CustomEvent).detail?.active)) }
 
 onMounted(() => {
   let storage: Storage | undefined
@@ -33,9 +36,13 @@ onMounted(() => {
     storage,
     onChange: (next: typeof state.value) => { state.value = next },
   })
+  window.addEventListener(ARTWORK_AUDIO_EVENT, onArtworkAudio)
   mounted.value = true
 })
-onBeforeUnmount(() => player?.dispose())
+onBeforeUnmount(() => {
+  window.removeEventListener(ARTWORK_AUDIO_EVENT, onArtworkAudio)
+  player?.dispose()
+})
 </script>
 
 <template>

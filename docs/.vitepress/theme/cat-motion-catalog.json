@@ -1,0 +1,8 @@
+{
+  "challengeId": "cat-yarn-motion",
+  "promptVersion": "v1",
+  "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时渲染画面并合成声音，制作一部 30 秒的创意短片，主题是「一只橘猫玩毛线球」，包含完整的镜头节奏、背景音乐和音效。",
+  "promptEn": "Create a self-contained single-file HTML with no external dependencies that renders visuals and synthesizes audio purely in code to produce a 30-second creative short film about \"an orange cat playing with a ball of yarn,\" complete with camera pacing, background music, and sound effects.",
+  "batches": [],
+  "results": []
+}

@@ -146,3 +146,60 @@ for (const key of [MUSIC_PREFERENCE_KEY, null]) {
     t.player.dispose()
   })
 }
+
+test('an artwork with its own sound suspends the site music and restores it on close', async () => {
+  const t = setup({ preference: false })
+  await tick()
+  assert.equal(t.state.status, 'playing')
+  const plays = t.audio.plays
+  t.player.setSuspended(true)
+  assert.equal(t.state.suspended, true)
+  assert.equal(t.state.status, 'idle')
+  t.gestures.emit('pointerup', { isTrusted: true })
+  assert.equal(t.audio.plays, plays, 'a gesture must not restart the music while an artwork plays')
+  t.player.setSuspended(false)
+  await tick()
+  assert.equal(t.state.status, 'playing')
+  assert.equal(t.state.suspended, false)
+  assert.equal(t.audio.plays, plays + 1)
+  t.player.dispose()
+})
+
+test('suspension leaves a muted preference alone', async () => {
+  const t = setup({ preference: true })
+  await tick()
+  t.player.setSuspended(true)
+  assert.equal(t.state.status, 'muted')
+  t.player.setSuspended(false)
+  await tick()
+  assert.equal(t.audio.plays, 0)
+  assert.equal(t.data.get(MUSIC_PREFERENCE_KEY), 'true')
+  t.player.dispose()
+})
+
+test('muting while an artwork plays keeps the music off after it closes', async () => {
+  const t = setup({ preference: false })
+  await tick()
+  const plays = t.audio.plays
+  t.player.setSuspended(true)
+  t.player.toggle()
+  assert.equal(t.data.get(MUSIC_PREFERENCE_KEY), 'true')
+  assert.equal(t.audio.plays, plays)
+  t.player.setSuspended(false)
+  await tick()
+  assert.equal(t.state.status, 'muted')
+  assert.equal(t.audio.plays, plays)
+  t.player.dispose()
+})
+
+test('unmuting while an artwork plays starts the music once it closes', async () => {
+  const t = setup({ preference: true })
+  t.player.setSuspended(true)
+  t.player.toggle()
+  assert.equal(t.data.get(MUSIC_PREFERENCE_KEY), 'false')
+  assert.equal(t.audio.plays, 0)
+  t.player.setSuspended(false)
+  await tick()
+  assert.equal(t.state.status, 'playing')
+  t.player.dispose()
+})

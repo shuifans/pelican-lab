@@ -54,6 +54,7 @@ export function previewDocument(html) {
   return `<!doctype html><head>${meta}</head>${html}`
 }
 
+// `svg` is the recorded 2D rule; `webgl` and `html` accept any self-contained document.
 export async function fetchOriginal(path, { signal, kind = 'svg' } = {}) {
   const response = await fetch(path, { signal, credentials: 'omit' })
   if (!response.ok) throw new Error('原始作品暂时无法加载')

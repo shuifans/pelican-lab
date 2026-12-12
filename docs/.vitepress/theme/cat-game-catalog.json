@@ -1,0 +1,8 @@
+{
+  "challengeId": "cat-yarn-game",
+  "promptVersion": "v1",
+  "prompt": "创建一个不依赖外部资源的单文件 HTML，用纯代码实时生成画面与音效，制作一款以「橘猫与毛线球」为主题的可玩迷你游戏。",
+  "promptEn": "Create a self-contained single-file HTML with no external dependencies that generates visuals and sound effects purely in code for a playable mini-game themed around \"an orange cat and a ball of yarn.\"",
+  "batches": [],
+  "results": []
+}

@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { EFFORT_ORDER, filterResults, readFilters, writeFilters } from '../pelican.mjs'
+import { setArtworkAudioActive } from '../artworkAudio.js'
 import PelicanPreview from './PelicanPreview.vue'
 
 type Result = {
@@ -19,15 +20,18 @@ type Result = {
 }
 type Dataset = {
   prompt: string
+  promptEn?: string
   promptVersion: string
   results: Result[]
   batches: { id: string; label: string }[]
 }
-const props = defineProps<{ dataset: Dataset; title?: string; eyebrow?: string; kind?: 'svg' | 'webgl' }>()
+const props = defineProps<{ dataset: Dataset; title?: string; eyebrow?: string; kind?: 'svg' | 'webgl' | 'html'; cards?: 'live' | 'cover'; audio?: boolean }>()
 const catalog = props.dataset
 const heading = computed(() => props.title || '鹈鹕骑车 2D')
 const kicker = computed(() => props.eyebrow || 'PELICAN LAB')
 const previewKind = computed(() => props.kind || 'svg')
+const coverCards = computed(() => (props.cards ?? (previewKind.value === 'webgl' ? 'cover' : 'live')) === 'cover')
+const hasResults = computed(() => catalog.results.length > 0)
 const models = ref<string[]>([])
 const efforts = ref<string[]>([])
 const sort = ref('model')
@@ -38,6 +42,7 @@ const detail = ref<Result | null>(null)
 const fitWindow = ref(false)
 const announcement = ref('')
 const copyLabel = ref('复制提示词')
+const copyEnLabel = ref('复制英文')
 const downloadBusy = ref(false)
 const grid = ref<HTMLElement>()
 const modelMenu = ref<HTMLDetailsElement>()
@@ -62,7 +67,7 @@ const modelCount = (id: string) => filterResults(catalog.results, { models: [id]
 const effortCount = (effort: string) => filterResults(catalog.results, { models: models.value, efforts: [effort] }).length
 const toggle = (values: string[], value: string) => values.includes(value) ? values.filter(item => item !== value) : [...values, value]
 
-function isCardPlaying(id: string) { return previewKind.value === 'svg' && pageVisible.value && !detail.value && visibleIds.value.has(id) }
+function isCardPlaying(id: string) { return !coverCards.value && pageVisible.value && !detail.value && visibleIds.value.has(id) }
 function applyFilters(next: { models?: string[]; efforts?: string[]; sort?: string }) {
   if (next.models) models.value = next.models
   if (next.efforts) efforts.value = next.efforts
@@ -106,12 +111,14 @@ async function openDetail(result: Result, event?: Event) {
     document.body.style.overflow = 'hidden'
     dialog.value?.showModal()
     if (dialog.value) dialog.value.scrollTop = 0
+    if (props.audio) setArtworkAudioActive(true)
   }
 }
 function closeDetail() { dialog.value?.close() }
 function onClose() {
   detail.value = null
   downloadRequest?.abort()
+  if (props.audio) setArtworkAudioActive(false)
   if (previousOverflow !== null) document.body.style.overflow = previousOverflow
   previousOverflow = null
   nextTick(() => { if (returnFocus?.isConnected) returnFocus.focus() })
@@ -126,17 +133,19 @@ function sameModel() {
   closeDetail()
   applyFilters({ models: [model], efforts: [] })
 }
-async function copyPrompt() {
+async function copy(text: string, label: typeof copyLabel) {
   try {
-    await navigator.clipboard.writeText(catalog.prompt)
-    copyLabel.value = '已复制'
+    await navigator.clipboard.writeText(text)
+    label.value = '已复制'
     announce('提示词已复制')
   } catch { announce('复制未成功，请选中提示词手动复制') }
 }
+function copyPrompt() { return copy(catalog.prompt, copyLabel) }
+function copyPromptEn() { return catalog.promptEn ? copy(catalog.promptEn, copyEnLabel) : undefined }
 function announce(message: string) {
   announcement.value = message
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { announcement.value = ''; copyLabel.value = '复制提示词' }, 4000)
+  noticeTimer = setTimeout(() => { announcement.value = ''; copyLabel.value = '复制提示词'; copyEnLabel.value = '复制英文' }, 4000)
 }
 async function downloadOriginal() {
   const result = detail.value
@@ -178,6 +187,7 @@ onBeforeUnmount(() => {
   visibility?.disconnect()
   clearTimeout(noticeTimer)
   downloadRequest?.abort()
+  if (props.audio) setArtworkAudioActive(false)
   if (previousOverflow !== null) document.body.style.overflow = previousOverflow
   document.removeEventListener('visibilitychange', onVisibility)
   document.removeEventListener('pointerdown', dismissMenu)
@@ -196,11 +206,17 @@ onBeforeUnmount(() => {
 
     <section class="prompt-bar" aria-label="测试提示词">
       <span class="field-label">提示词</span>
-      <p>{{ catalog.prompt }}</p>
-      <button class="quiet-button copy-button" type="button" @click="copyPrompt"><span class="copy-icon" aria-hidden="true"></span>{{ copyLabel }}</button>
+      <div class="prompt-text">
+        <p>{{ catalog.prompt }}</p>
+        <p v-if="catalog.promptEn" class="prompt-en" lang="en">{{ catalog.promptEn }}</p>
+      </div>
+      <div class="prompt-actions">
+        <button class="quiet-button copy-button" type="button" @click="copyPrompt"><span class="copy-icon" aria-hidden="true"></span>{{ copyLabel }}</button>
+        <button v-if="catalog.promptEn" class="quiet-button copy-button" type="button" @click="copyPromptEn"><span class="copy-icon" aria-hidden="true"></span>{{ copyEnLabel }}</button>
+      </div>
     </section>
 
-    <section class="filter-bar" aria-label="筛选作品">
+    <section v-if="hasResults" class="filter-bar" aria-label="筛选作品">
       <div class="model-control">
         <span class="field-label">模型</span>
         <details ref="modelMenu" class="model-menu">
@@ -227,7 +243,7 @@ onBeforeUnmount(() => {
       <label class="sort-control"><span class="sr-only">作品排序</span><select :value="sort" aria-label="作品排序" @change="applyFilters({ sort: ($event.target as HTMLSelectElement).value })"><option value="model">名称与 effort 升序</option><option value="recent">最近收录</option></select></label>
     </section>
 
-    <div class="results-bar"><p role="status" aria-live="polite">显示 <strong>{{ shown.length }}</strong> / {{ catalog.results.length }} 个作品</p><span>趣味观察，不代表综合能力排名。</span></div>
+    <div v-if="hasResults" class="results-bar"><p role="status" aria-live="polite">显示 <strong>{{ shown.length }}</strong> / {{ catalog.results.length }} 个作品</p><span>趣味观察，不代表综合能力排名。</span></div>
 
     <div v-if="shown.length" ref="grid" class="pelican-grid">
       <article v-for="(result, index) in shown" :key="result.id" class="pelican-card" :data-result-id="result.id" :aria-label="`${result.modelLabel} · ${result.reasoningEffort}`">
@@ -238,14 +254,16 @@ onBeforeUnmount(() => {
         <div class="card-caption"><div><h2>{{ result.modelLabel }}</h2><span class="effort-tag">{{ result.reasoningEffort }}</span></div><button type="button" :aria-label="`查看 ${result.modelLabel} ${result.reasoningEffort} 的详情`" @click="openDetail(result, $event)">放大查看 <span class="vpi-arrow-right" aria-hidden="true"></span></button></div>
       </article>
     </div>
-    <section v-else class="empty-state"><h2>没有符合条件的作品</h2><p>试试其他模型或 effort，新的作品也会持续加入。</p><button class="primary-button" type="button" @click="clearFilters">查看全部作品</button></section>
+    <section v-else-if="hasResults" class="empty-state"><h2>没有符合条件的作品</h2><p>试试其他模型或 effort，新的作品也会持续加入。</p><button class="primary-button" type="button" @click="clearFilters">查看全部作品</button></section>
+    <section v-else class="empty-state"><h2>待收录首个作品</h2><p>这条赛道还没有收录任何作品。复制上方提示词跑出第一个结果，按记录说明入库后即可在这里查看。</p><button class="primary-button" type="button" @click="copyPrompt">复制提示词</button></section>
 
-    <footer class="collection-footer"><p>同一条提示词，各自的想象力。</p><p>模型与 effort 按收录文件标注；同名档位不代表相同计算预算。<br />最近收录 {{ lastImported }} <span>·</span> {{ previewKind === 'webgl' ? '3D 作品使用静态封面，点击作品后在详情中运行场景。' : '动画自动播放，点击作品即可放大查看。' }}</p></footer>
+    <footer class="collection-footer"><p>同一条提示词，各自的想象力。</p><p>模型与 effort 按收录文件标注；同名档位不代表相同计算预算。<br />最近收录 {{ lastImported }} <span>·</span> {{ coverCards ? '列表只显示真实截图，点击作品后在详情中运行。' : '动画自动播放，点击作品即可放大查看。' }}</p></footer>
     <p v-if="announcement" class="gallery-notice" role="status">{{ announcement }}</p>
 
     <dialog ref="dialog" class="pelican-dialog" aria-labelledby="detail-title" @close="onClose" @click="($event.target === dialog) && closeDetail()">
       <div v-if="detail" class="detail-content">
         <header class="detail-heading"><div><p class="eyebrow">PELICAN LAB <span>·</span> {{ detailIndex + 1 }} / {{ shown.length }}</p><h2 id="detail-title">{{ detail.modelLabel }} <span class="effort-tag">{{ detail.reasoningEffort }}</span></h2></div><button class="quiet-button" type="button" autofocus @click="closeDetail">关闭</button></header>
+        <p v-if="audio" class="detail-audio-hint">点击画面或播放按钮解锁作品声音</p>
         <div class="detail-stage"><PelicanPreview v-if="pageVisible" :key="detail.id" :source="detail.previewArtifactPath || detail.artifactPath" :viewport="detail.previewViewport" :kind="previewKind" :title="`${detail.modelLabel} ${detail.reasoningEffort} 完整原始作品`" :fit="fitWindow" /></div>
         <div class="detail-toolbar"><div><button class="quiet-button" type="button" :aria-pressed="fitWindow" @click="fitWindow = !fitWindow">{{ fitWindow ? '恢复完整画面' : '适应窗口' }}</button></div><div><button class="quiet-button" type="button" :disabled="detailIndex <= 0" @click="stepDetail(-1)">上一个</button><button class="quiet-button" type="button" :disabled="detailIndex >= shown.length - 1" @click="stepDetail(1)">下一个</button></div></div>
         <div class="detail-info"><p>{{ catalog.prompt }}</p><div><span>{{ batchLabel(detail.batchId) }} <span>·</span> {{ detail.promptVersion }} <span>·</span> 收录于 {{ detail.importedAt.slice(0, 10) }}</span><div class="detail-actions"><button type="button" @click="copyPrompt">{{ copyLabel }}</button><button type="button" @click="sameModel">只看该模型</button><button type="button" :disabled="downloadBusy" @click="downloadOriginal">{{ downloadBusy ? '准备下载…' : '下载原始 HTML' }}</button></div></div></div>
@@ -266,7 +284,10 @@ h1 { margin: 0 0 18px; font-size: clamp(30px, 3.8vw, 56px); font-weight: 600; le
 .prompt-bar, .filter-bar { display: flex; align-items: center; gap: 20px; padding: 16px 20px; border: 1px solid var(--coast-line); border-radius: 14px; background: var(--coast-card); }
 .prompt-bar { margin-bottom: 14px; }
 .field-label { flex: none; font-size: 14px; font-weight: 550; }
-.prompt-bar p { margin: 0; flex: 1; font-size: 15px; line-height: 1.8; user-select: text; }
+.prompt-text { flex: 1; min-width: 0; }
+.prompt-text p { margin: 0; font-size: 15px; line-height: 1.8; user-select: text; }
+.prompt-text .prompt-en { margin-top: 6px; color: var(--coast-muted); font-size: 13px; }
+.prompt-actions { display: flex; flex: none; gap: 10px; }
 button, summary, select, input { font: inherit; }
 button, summary, select { cursor: pointer; }
 button { touch-action: manipulation; }
@@ -344,6 +365,7 @@ summary::-webkit-details-marker { display: none; }
 .detail-heading .eyebrow { font-size: 9px; margin-bottom: 4px; }
 .detail-heading h2 { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0; font-size: 22px; font-weight: 550; line-height: 1.4; overflow-wrap: anywhere; }
 .detail-stage { background: var(--coast-wash); }
+.detail-audio-hint { margin: 0; padding: 9px 22px; border-bottom: 1px solid var(--coast-line); background: var(--coast-wash); color: var(--coast-muted); font-size: 12px; }
 .detail-stage :deep(.pelican-preview) { max-height: calc(100dvh - 260px); }
 .detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 22px; border-top: 1px solid var(--coast-line); }
 .detail-toolbar > div { display: flex; gap: 9px; }
@@ -357,10 +379,10 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 699px) {
   .effort-options small { display: none; }
   .pelican-gallery { padding: 26px 18px 36px; }.gallery-heading { padding: 0 2px 22px; }h1 { font-size: 32px; max-width: 12em; line-height: 1.45; margin-bottom: 12px; }.eyebrow { font-size: 10px; margin-bottom: 10px; }.heading-foot p { font-size: 12px; }.heading-foot p span { padding: 0 3px; }
-  .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-bar p { order: 2; flex-basis: 100%; font-size: 14px; }.copy-button { order: 1; margin-left: auto; font-size: 12px; min-height: 36px; padding: 6px 11px; }
+  .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-text { order: 2; flex-basis: 100%; }.prompt-text p { font-size: 14px; }.prompt-text .prompt-en { font-size: 12px; }.prompt-actions { order: 1; margin-left: auto; gap: 8px; }.copy-button { font-size: 12px; min-height: 36px; padding: 6px 11px; }
   .filter-bar { padding: 14px; gap: 15px; }.model-control { flex: 1; min-width: 0; }.model-menu { flex: 1; min-width: 0; }.model-menu summary { width: 100%; gap: 8px; }.model-options { left: -44px; }.effort-control { order: 3; flex-basis: 100%; }.effort-options { gap: 5px; }.effort-options button { padding: 8px 11px; font-size: 12px; min-height: 40px; }.sort-control select { font-size: 12px; padding-right: 6px; }.results-bar { flex-wrap: wrap; gap: 6px; font-size: 11px; padding: 13px 1px; }.results-bar > span { flex-basis: 100%; }
   .pelican-grid { grid-template-columns: 1fr; gap: 16px; }.card-caption { padding: 10px 7px 4px; }.card-caption h2 { font-size: 16px; }.card-caption > button { min-height: 40px; font-size: 12px; }.collection-footer { display: block; margin-top: 28px; }.collection-footer p:last-child { text-align: left; margin-top: 9px; font-size: 11px; }
-  .pelican-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }.detail-heading { padding: 13px 16px; }.detail-heading h2 { font-size: 18px; gap: 8px; }.detail-toolbar { flex-wrap: wrap; padding: 13px 16px; gap: 10px; }.detail-toolbar > div { flex: 1; justify-content: space-between; }.detail-toolbar .quiet-button, .detail-toolbar .primary-button { padding: 8px 13px; min-height: 44px; }.detail-info { padding: 3px 16px 25px; }.detail-info > div { gap: 14px; }.detail-actions { width: 100%; gap: 16px; }.detail-actions button { min-height: 44px; }
+  .pelican-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }.detail-heading { padding: 13px 16px; }.detail-heading h2 { font-size: 18px; gap: 8px; }.detail-audio-hint { padding: 8px 16px; }.detail-toolbar { flex-wrap: wrap; padding: 13px 16px; gap: 10px; }.detail-toolbar > div { flex: 1; justify-content: space-between; }.detail-toolbar .quiet-button, .detail-toolbar .primary-button { padding: 8px 13px; min-height: 44px; }.detail-info { padding: 3px 16px 25px; }.detail-info > div { gap: 14px; }.detail-actions { width: 100%; gap: 16px; }.detail-actions button { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .pelican-card { transition: none; } }
 </style>

@@ -7,6 +7,8 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
   let disposed = false
   let attempt = 0
   let pending = false
+  let suspended = false
+  let resumeAfterSuspend = false
   const cleanup = []
 
   const listen = (target, event, handler) => {
@@ -16,7 +18,7 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
   const update = (next) => {
     if (disposed) return
     status = muted ? 'muted' : next
-    onChange({ muted, status })
+    onChange({ muted, status, suspended })
   }
 
   // Silence is the default; only an explicit saved opt-in may enable playback.
@@ -27,7 +29,7 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
   audio.muted = muted
 
   async function play() {
-    if (disposed || muted || pending) return
+    if (disposed || muted || pending || suspended) return
     const currentAttempt = ++attempt
     pending = true
     update('loading')
@@ -52,14 +54,18 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
     if (next) {
       ++attempt
       pending = false
+      resumeAfterSuspend = false
       audio.pause()
       update('muted')
     } else {
+      if (suspended) resumeAfterSuspend = true
       void play()
     }
   }
 
+  // While an artwork holds the audio the button only changes the saved preference.
   function toggle() {
+    if (suspended) return setMuted(!muted)
     if (muted) return setMuted(false)
     if (status === 'blocked' || status === 'idle' || status === 'error') {
       if (status === 'error') audio.load()
@@ -69,11 +75,28 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
     }
   }
 
+  function setSuspended(next) {
+    if (suspended === next) return
+    suspended = next
+    if (next) {
+      resumeAfterSuspend = !muted && (status === 'playing' || pending)
+      ++attempt
+      pending = false
+      audio.pause()
+      update('idle')
+      return
+    }
+    const resume = resumeAfterSuspend
+    resumeAfterSuspend = false
+    if (resume && !muted) void play()
+    else update('idle')
+  }
+
   function onGesture(event) {
     if (event.isTrusted === false || event.defaultPrevented) return
     if (event.target?.closest?.('[data-background-music-toggle]')) return
     if (event.type === 'keydown' && (event.ctrlKey || event.metaKey || event.altKey || event.repeat || ['Shift', 'Control', 'Alt', 'Meta'].includes(event.key))) return
-    if (!muted && (status === 'blocked' || status === 'idle')) void play()
+    if (!muted && !suspended && (status === 'blocked' || status === 'idle')) void play()
   }
 
   listen(gestures, 'pointerup', onGesture)
@@ -82,7 +105,7 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
     if (event.key === MUSIC_PREFERENCE_KEY || event.key === null) setMuted(event.newValue !== 'false', false)
   })
   listen(audio, 'playing', () => {
-    if (muted) audio.pause()
+    if (muted || suspended) audio.pause()
     else update('playing')
   })
   listen(audio, 'pause', () => update('idle'))
@@ -94,6 +117,7 @@ export function createBackgroundMusicPlayer({ audio, gestures, storageEvents, st
   return {
     toggle,
     setMuted,
+    setSuspended,
     dispose() {
       disposed = true
       ++attempt

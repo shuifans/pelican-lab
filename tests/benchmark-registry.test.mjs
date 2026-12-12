@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BENCHMARKS } from '../docs/.vitepress/theme/benchmark-registry.mjs'
+import { BENCHMARKS, SERIES } from '../docs/.vitepress/theme/benchmark-registry.mjs'
 import { PELICAN_PROMPT } from '../docs/.vitepress/theme/pelican.mjs'
 
 const readCatalog = name => JSON.parse(readFileSync(`docs/.vitepress/theme/${name}`, 'utf8'))
@@ -15,11 +15,22 @@ const EXACT_3D_PROMPT = `使用 Three.js 创建一个精致、可交互的 3D �
 最终输出一个可以直接在现代浏览器中运行的完整 HTML 文件。`
 
 test('benchmark registry exposes unique routes and existing catalogs', () => {
-  assert.deepEqual(BENCHMARKS.map(benchmark => benchmark.route), ['/benchmarks/pelican-2d/', '/benchmarks/pelican-3d/'])
+  assert.deepEqual(BENCHMARKS.map(benchmark => benchmark.route), [
+    '/benchmarks/cat-2d/',
+    '/benchmarks/cat-3d/',
+    '/benchmarks/cat-motion/',
+    '/benchmarks/cat-game/',
+    '/benchmarks/cat-toybox/',
+    '/benchmarks/cat-music/',
+    '/benchmarks/pelican-2d/',
+    '/benchmarks/pelican-3d/',
+  ])
+  assert.deepEqual(SERIES.map(series => series.id), ['cat', 'pelican'])
   assert.equal(new Set(BENCHMARKS.map(benchmark => benchmark.id)).size, BENCHMARKS.length)
   assert.equal(new Set(BENCHMARKS.map(benchmark => benchmark.route)).size, BENCHMARKS.length)
   for (const benchmark of BENCHMARKS) {
     assert.ok(benchmark.title && benchmark.summary && benchmark.catalog)
+    assert.ok(SERIES.some(series => series.id === benchmark.series))
     assert.doesNotThrow(() => readCatalog(benchmark.catalog))
   }
 })

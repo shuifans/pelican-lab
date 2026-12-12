@@ -54,6 +54,9 @@ for (const result of catalog3d.results) {
 }
 
 const catalogs = { 'pelican-catalog.json': catalog, 'pelican-3d-catalog.json': catalog3d }
+for (const benchmark of BENCHMARKS) {
+  if (!catalogs[benchmark.catalog]) catalogs[benchmark.catalog] = readCatalog(benchmark.catalog)
+}
 const benchmarkIds = new Set()
 const benchmarkRoutes = new Set()
 for (const benchmark of BENCHMARKS) {

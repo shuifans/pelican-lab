@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { fetchOriginal, previewDocument } from '../pelican.mjs'
 
-const props = defineProps<{ source: string; title: string; fit?: boolean; passive?: boolean; kind?: 'svg' | 'webgl'; viewport?: { width: number; height: number } }>()
+const props = defineProps<{ source: string; title: string; fit?: boolean; passive?: boolean; kind?: 'svg' | 'webgl' | 'html'; viewport?: { width: number; height: number } }>()
 const emit = defineEmits<{ ready: []; error: [] }>()
 const host = ref<HTMLElement>()
 const srcdoc = ref('')

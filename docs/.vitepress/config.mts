@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { BENCHMARKS } from './theme/benchmark-registry.mjs'
 
 // GitHub Pages 项目站点部署时需要设置仓库名作为 base。
 // 本地开发默认 '/'；CI 构建时通过环境变量注入，例如 /pelican-lab/
@@ -6,7 +7,7 @@ const base = (process.env.VITEPRESS_BASE || '/').replace(/([^/])$/, '$1/')
 
 export default defineConfig({
   title: 'Pelican Lab',
-  description: '同一道提示词下的模型作品测试集：鹈鹕骑车 2D、鹈鹕骑车 3D 与后续 benchmark。',
+  description: '同一道提示词下的模型作品测试集：橘猫与毛线球系列、鹈鹕骑车 2D 与 3D。',
   lang: 'zh-CN',
   appearance: true,
   base,
@@ -23,7 +24,7 @@ export default defineConfig({
       'meta',
       {
         property: 'og:description',
-        content: '同一道提示词下的模型作品测试集：鹈鹕骑车 2D、鹈鹕骑车 3D 与后续 benchmark',
+        content: '同一道提示词下的模型作品测试集：橘猫与毛线球系列、鹈鹕骑车 2D 与 3D',
       },
     ],
   ],
@@ -48,8 +49,19 @@ export default defineConfig({
     siteTitle: 'Pelican Lab',
 
     nav: [
-      { text: '鹈鹕骑车 2D', link: '/benchmarks/pelican-2d/', activeMatch: '^/benchmarks/pelican-2d/' },
-      { text: '鹈鹕骑车 3D', link: '/benchmarks/pelican-3d/', activeMatch: '^/benchmarks/pelican-3d/' },
+      {
+        text: '橘猫与毛线球',
+        activeMatch: '^/benchmarks/cat-',
+        items: BENCHMARKS.filter(benchmark => benchmark.series === 'cat').map(benchmark => ({
+          text: benchmark.title,
+          link: benchmark.route,
+        })),
+      },
+      ...BENCHMARKS.filter(benchmark => benchmark.series === 'pelican').map(benchmark => ({
+        text: benchmark.title,
+        link: benchmark.route,
+        activeMatch: `^${benchmark.route}`,
+      })),
     ],
 
     sidebar: false,
