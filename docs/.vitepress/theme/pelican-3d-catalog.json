@@ -650,18 +650,18 @@
       ]
     },
     {
-      "id": "batch-012-mimo-v2.6-pro-default-ed18479fbd",
+      "id": "batch-012-mimo-v2.6-pro-high-ed18479fbd",
       "modelId": "mimo-v2.6-pro",
       "modelLabel": "mimo-v2.6-pro",
-      "reasoningEffort": "default",
+      "reasoningEffort": "high",
       "challengeId": "pelican-bicycle-3d",
       "promptVersion": "v1",
       "effortSource": "manual",
       "batchId": "batch-012",
       "runId": "ed18479fbd",
-      "sourceFilename": "pelican-bicycle-3d-mimo-v2.6-pro-default.html",
-      "artifactPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-default-ed18479fbd.html.txt",
-      "thumbnailPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-default-ed18479fbd.webp",
+      "sourceFilename": "pelican-bicycle-3d-mimo-v2.6-pro.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-high-ed18479fbd.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-high-ed18479fbd.webp",
       "sha256": "ed18479fbd598abbcaa1c5ec0c74ce16f092527b7fe5e88e443233a7ecb36cd4",
       "importedAt": "2026-12-11T10:19:06.189Z",
       "testedAt": null,
@@ -679,7 +679,7 @@
         "capturedOn": "2026-12-11"
       },
       "previewKind": "webgl",
-      "previewArtifactPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-default-ed18479fbd.preview.html.txt",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-012/batch-012-mimo-v2.6-pro-high-ed18479fbd.preview.html.txt",
       "previewDependencies": [
         "three@0.164.1"
       ]

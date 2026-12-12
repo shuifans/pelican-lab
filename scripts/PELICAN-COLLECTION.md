@@ -94,6 +94,6 @@
 
 3D 第十一批于 2026-12-06 收录 `qaudex-ultimate-261206 / xhigh` 与 `deepseek-v4.1-flash-1017 / max`，参考视口均为 1280 × 800。两份原作通过 importmap 从 jsDelivr 加载 three.js（前者 0.170.0，后者 0.160.0）与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与镜头交互。
 
-3D 第十二批于 2026-12-11 收录 `mimo-v2.6-pro / default`，参考视口为 1280 × 800。原作源文件名为 `pelican-bicycle-3d-mimo-v2.6-pro.html`，末段属于模型名，不含 effort 段；清单按测试记录补全 `mimo-v2.6-pro / default`，HTML 字节不变。原作通过 importmap 从 jsDelivr 加载 three.js 0.164.1 与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。`default` 不表示推理强度。
+3D 第十二批于 2026-12-11 收录 `mimo-v2.6-pro / high`，参考视口为 1280 × 800。原作源文件名为 `pelican-bicycle-3d-mimo-v2.6-pro.html`，末段属于模型名，不含 effort 段；清单按测试记录补全 effort 为 `high`（2026-12-12 更正，原误记为 `default`），HTML 字节不变。原作通过 importmap 从 jsDelivr 加载 three.js 0.164.1 与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
 
 3D 第十三批于 2026-12-12 收录 `gpt6.3-astra / xhigh`，参考视口为 1280 × 800。原作完全自包含，没有外链脚本、样式或 importmap，直接使用原始归档预览；在隔离预览中确认了首帧、动画与拖拽旋转交互。
