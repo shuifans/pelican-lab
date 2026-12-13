@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { PELICAN_PROMPT, parsePelicanFilename, filterResults, readFilters, writeFilters, previewDocument, fetchOriginal } from '../docs/.vitepress/theme/pelican.mjs'
+import { PELICAN_PROMPT, parsePelicanFilename, filterResults, readFilters, writeFilters, previewDocument, fetchOriginal, modelFamily, MODEL_FAMILIES } from '../docs/.vitepress/theme/pelican.mjs'
 
 const sample = [
   { id: 'a', modelId: 'gpt6-sol', reasoningEffort: 'xhigh', importedAt: '2026-09-26T01:00:00Z' },
@@ -41,29 +41,86 @@ test('filename parser preserves model suffixes and rejects missing or unsupporte
 test('multi-select uses OR within dimensions, AND across dimensions and preserves repeated runs', () => {
   const before = structuredClone(sample)
   assert.deepEqual(filterResults(sample, { models: ['gpt6-sol'], efforts: ['medium'] }).map(result => result.id), ['d', 'b'])
+  assert.deepEqual(filterResults(sample, { models: ['gpt6-sol'], efforts: ['medium'], sort: 'model' }).map(result => result.id), ['d', 'b'])
   assert.equal(filterResults(sample, { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['medium', 'xhigh'] }).length, 4)
   assert.equal(filterResults(sample, { models: ['qwen3.8-max'], efforts: ['medium'] }).length, 0)
-  assert.deepEqual(filterResults(sample).map(result => result.id), ['d', 'b', 'a', 'c'])
+  // 默认档就是「最近收录」：最新收录的作品排最前。
+  assert.deepEqual(filterResults(sample).map(result => result.id), ['d', 'a', 'b', 'c'])
   assert.deepEqual(filterResults(sample, { sort: 'recent' }).map(result => result.id), ['d', 'a', 'b', 'c'])
+  // 「名称与 effort 升序」仍是显式可选档。
+  assert.deepEqual(filterResults(sample, { sort: 'model' }).map(result => result.id), ['d', 'b', 'a', 'c'])
   assert.deepEqual(sample, before)
 })
 
 test('shared filters survive reload with Pages base and preserve unrelated URL state', () => {
-  const next = writeFilters('https://example.com/pelican-lab/playground/pelican/?campaign=demo#works', { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['xhigh'], sort: 'recent' })
+  const next = writeFilters('https://example.com/pelican-lab/playground/pelican/?campaign=demo#works', { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['xhigh'], sort: 'model' })
   assert.ok(next.startsWith('/pelican-lab/playground/pelican/?'))
   const url = new URL(next, 'https://example.com')
   assert.equal(url.searchParams.get('campaign'), 'demo')
   assert.equal(url.hash, '#works')
-  assert.deepEqual(readFilters(url.search, sample), { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['xhigh'], sort: 'recent' })
-  assert.deepEqual(readFilters('?model=invalid,gpt6-sol,gpt6-sol&effort=invalid&sort=invalid', sample), { models: ['gpt6-sol'], efforts: [], sort: 'model' })
-  assert.equal(writeFilters(url.href, { models: [], efforts: [], sort: 'model' }), '/pelican-lab/playground/pelican/?campaign=demo#works')
+  assert.equal(url.searchParams.get('sort'), 'model')
+  assert.deepEqual(readFilters(url.search, sample), { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['xhigh'], sort: 'model' })
+  assert.deepEqual(readFilters('?model=invalid,gpt6-sol,gpt6-sol&effort=invalid&sort=invalid', sample), { models: ['gpt6-sol'], efforts: [], sort: 'recent' })
+  assert.equal(writeFilters(url.href, { models: [], efforts: [], sort: 'recent' }), '/pelican-lab/playground/pelican/?campaign=demo#works')
   assert.equal(
-    writeFilters('https://example.com/pelican-lab/?campaign=demo#works', { models: ['gpt6-sol'], efforts: [], sort: 'model' }),
+    writeFilters('https://example.com/pelican-lab/?campaign=demo#works', { models: ['gpt6-sol'], efforts: [], sort: 'recent' }),
     '/pelican-lab/?campaign=demo&model=gpt6-sol#works',
   )
 })
 
-test('default comparison order groups full model names and sorts effort from low to max across batches', () => {
+test('sort state round-trips only for explicit modes and defaults to recent', () => {
+  for (const mode of ['model', 'family']) {
+    const written = writeFilters('https://example.com/pelican-lab/benchmarks/pelican-2d/', { models: [], efforts: [], sort: mode })
+    assert.equal(new URL(written, 'https://example.com').searchParams.get('sort'), mode)
+    assert.equal(readFilters(new URL(written, 'https://example.com').search, sample).sort, mode)
+  }
+  // 默认排序不占 URL，旧链接里的 ?sort=recent 继续有效。
+  assert.equal(writeFilters('https://example.com/pelican-lab/benchmarks/pelican-2d/?sort=model', { models: [], efforts: [], sort: 'recent' }), '/pelican-lab/benchmarks/pelican-2d/')
+  assert.equal(readFilters('', sample).sort, 'recent')
+  assert.equal(readFilters('?sort=recent', sample).sort, 'recent')
+  assert.equal(readFilters('?sort=model', sample).sort, 'model')
+  assert.equal(readFilters('?sort=family', sample).sort, 'family')
+  assert.equal(readFilters('?sort=RECENT', sample).sort, 'recent')
+  assert.equal(readFilters('?sort=', sample).sort, 'recent')
+})
+
+test('family sort groups by fixed family order, newest first inside a family, others last', () => {
+  assert.deepEqual(MODEL_FAMILIES, ['claude', 'gpt', 'gemini', 'kimi', 'glm', 'minimax', 'qwen', 'step', 'mimo', 'others'])
+  assert.equal(modelFamily('qwenwork-pro-20261105'), 'qwen')
+  assert.equal(modelFamily('Claude-Opus5.5'), 'claude')
+  assert.equal(modelFamily('QODUCK'), 'others')
+  assert.equal(modelFamily('deepseek-v4.1-flash-1017'), 'others')
+  const familySample = [
+    { id: 'c1', modelId: 'claude-opus5.5', reasoningEffort: 'low', importedAt: '2026-09-10T00:00:00Z', modelLabel: 'GPT 名称不参与判定' },
+    { id: 'c2', modelId: 'claude-haiku5.5', reasoningEffort: 'low', importedAt: '2026-09-20T00:00:00Z', modelLabel: 'GPT 名称不参与判定' },
+    { id: 'g1', modelId: 'gpt6-sol', reasoningEffort: 'low', importedAt: '2026-09-05T00:00:00Z' },
+    { id: 'g2', modelId: 'gpt6-astra', reasoningEffort: 'low', importedAt: '2026-09-25T00:00:00Z' },
+    { id: 'ge1', modelId: 'gemini4-neon', reasoningEffort: 'low', importedAt: '2026-09-02T00:00:00Z' },
+    { id: 'k1', modelId: 'kimi-k3.1-pro', reasoningEffort: 'low', importedAt: '2026-09-03T00:00:00Z' },
+    { id: 'gl1', modelId: 'glm-5.4', reasoningEffort: 'low', importedAt: '2026-09-04T00:00:00Z' },
+    { id: 'm1', modelId: 'minimax-m4', reasoningEffort: 'low', importedAt: '2026-09-06T00:00:00Z' },
+    { id: 'q1', modelId: 'qwen4-max', reasoningEffort: 'low', importedAt: '2026-09-07T00:00:00Z' },
+    { id: 'q2', modelId: 'qwenwork-pro-20261105', reasoningEffort: 'low', importedAt: '2026-09-30T00:00:00Z' },
+    { id: 's1', modelId: 'step5-preview', reasoningEffort: 'low', importedAt: '2026-09-08T00:00:00Z' },
+    { id: 'mi1', modelId: 'mimo-v2.6-pro', reasoningEffort: 'low', importedAt: '2026-09-09T00:00:00Z' },
+    { id: 'o1', modelId: 'deepseek-v4.1-flash-1017', reasoningEffort: 'low', importedAt: '2026-10-01T00:00:00Z' },
+    { id: 'o2', modelId: 'qoduck', reasoningEffort: 'low', importedAt: '2026-09-01T00:00:00Z' },
+    { id: 'o3', modelId: 'grok4.7', reasoningEffort: 'low', importedAt: '2026-09-15T00:00:00Z' },
+    { id: 'o4', modelId: 'hy4', reasoningEffort: 'medium', importedAt: '2026-09-12T00:00:00Z' },
+    { id: 'o5', modelId: 'hy4', reasoningEffort: 'low', importedAt: '2026-09-12T00:00:00Z' },
+    { id: 'o6', modelId: 'hy4-flash', reasoningEffort: 'max', importedAt: '2026-09-12T00:00:00Z' },
+  ]
+  const before = structuredClone(familySample)
+  const ordered = filterResults(familySample, { sort: 'family' }).map(result => result.id)
+  assert.deepEqual(ordered, ['c2', 'c1', 'g2', 'g1', 'ge1', 'k1', 'gl1', 'm1', 'q2', 'q1', 's1', 'mi1', 'o1', 'o3', 'o5', 'o4', 'o6', 'o2'])
+  // 未命中任何族的模型整体排在最后，族内仍按收录时间倒序。
+  const othersStart = ordered.indexOf('o1')
+  assert.equal(ordered.slice(othersStart).length, familySample.filter(result => modelFamily(result.modelId) === 'others').length)
+  assert.ok(ordered.indexOf('q2') < ordered.indexOf('q1'))
+  assert.deepEqual(familySample, before)
+})
+
+test('name comparison order groups full model names and sorts effort from low to max across batches', () => {
   const models = ['gpt6.1-sol', 'gpt6-sol', 'gpt6-astra']
   const modelEfforts = [
     ['gpt6.1-sol', ['high', 'medium', 'xhigh']],
@@ -74,7 +131,7 @@ test('default comparison order groups full model names and sorts effort from low
     id: `${modelId}-${reasoningEffort}`, modelId, reasoningEffort,
     importedAt: index % 2 ? '2026-09-26T00:00:00Z' : '2026-09-30T00:00:00Z',
   })))
-  const results = filterResults(mixedBatches, { models })
+  const results = filterResults(mixedBatches, { models, sort: 'model' })
   assert.deepEqual(results.map(result => `${result.modelId}/${result.reasoningEffort}`), [
     'gpt6-astra/medium', 'gpt6-astra/high', 'gpt6-astra/xhigh',
     'gpt6-sol/medium', 'gpt6-sol/high', 'gpt6-sol/xhigh', 'gpt6-sol/max',
@@ -84,12 +141,12 @@ test('default comparison order groups full model names and sorts effort from low
     id: `${index}`, modelId: 'example-model', reasoningEffort,
     importedAt: `2026-10-0${index + 1}T00:00:00Z`,
   }))
-  assert.deepEqual(filterResults(unordered).map(result => result.reasoningEffort), ['low', 'medium', 'high', 'xhigh', 'max'])
+  assert.deepEqual(filterResults(unordered, { sort: 'model' }).map(result => result.reasoningEffort), ['low', 'medium', 'high', 'xhigh', 'max'])
   const withDefault = ['default', 'max', 'medium'].map((reasoningEffort, index) => ({
     id: `default-${index}`, modelId: 'example-model', reasoningEffort,
     importedAt: `2026-10-1${index}T00:00:00Z`,
   }))
-  assert.deepEqual(filterResults(withDefault).map(result => result.reasoningEffort), ['medium', 'max', 'default'])
+  assert.deepEqual(filterResults(withDefault, { sort: 'model' }).map(result => result.reasoningEffort), ['medium', 'max', 'default'])
 })
 
 test('preview policy precedes executable content while original output remains intact', () => {

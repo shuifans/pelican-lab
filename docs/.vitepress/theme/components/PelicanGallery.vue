@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
-import { EFFORT_ORDER, filterResults, readFilters, writeFilters } from '../pelican.mjs'
+import { DEFAULT_SORT, EFFORT_ORDER, filterResults, readFilters, writeFilters } from '../pelican.mjs'
 import { setArtworkAudioActive } from '../artworkAudio.js'
 import PelicanPreview from './PelicanPreview.vue'
 
@@ -35,7 +35,7 @@ const coverCards = computed(() => (props.cards ?? (previewKind.value === 'webgl'
 const hasResults = computed(() => catalog.results.length > 0)
 const models = ref<string[]>([])
 const efforts = ref<string[]>([])
-const sort = ref('model')
+const sort = ref(DEFAULT_SORT)
 const modelSearch = ref('')
 const visibleIds = ref(new Set<string>())
 const pageVisible = ref(false)
@@ -77,7 +77,6 @@ function isCardPlaying(id: string) { return !coverCards.value && pageVisible.val
 function applyFilters(next: { models?: string[]; efforts?: string[]; sort?: string }) {
   if (next.models) models.value = next.models
   if (next.efforts) efforts.value = next.efforts
-  if (next.models || next.efforts) sort.value = 'model'
   if (next.sort) sort.value = next.sort
   const url = writeFilters(window.location.href, { models: models.value, efforts: efforts.value, sort: sort.value })
   if (url !== location.pathname + location.search + location.hash) history.pushState(history.state, '', url)
@@ -91,7 +90,7 @@ function restoreFilters() {
   sort.value = state.sort
   nextTick(observeCards)
 }
-function clearFilters() { applyFilters({ models: [], efforts: [], sort: 'model' }); modelSearch.value = ''; if (modelMenu.value?.open) modelMenu.value.open = false }
+function clearFilters() { applyFilters({ models: [], efforts: [], sort: DEFAULT_SORT }); modelSearch.value = ''; if (modelMenu.value?.open) modelMenu.value.open = false }
 function selectFilteredModels() { applyFilters({ models: [...new Set([...models.value, ...modelOptions.value])] }) }
 function observeCards() {
   visibility?.disconnect()
@@ -272,7 +271,7 @@ onBeforeUnmount(() => {
             </div>
             <div class="model-footer">
               <button type="button" class="finish-selection" @click="modelMenu!.open = false">完成筛选</button>
-              <button type="button" class="clear-selection" :disabled="!hasFilters && sort === 'model'" @click="clearFilters">清除筛选</button>
+              <button type="button" class="clear-selection" :disabled="!hasFilters && sort === DEFAULT_SORT" @click="clearFilters">清除筛选</button>
             </div>
           </div>
         </details>
@@ -281,7 +280,7 @@ onBeforeUnmount(() => {
         <button type="button" :aria-pressed="!efforts.length" @click="applyFilters({ efforts: [] })">全部</button>
         <button v-for="effort in availableEfforts" :key="effort" type="button" :aria-pressed="efforts.includes(effort)" :title="`${effort} · ${effortCount(effort)} 个作品`" @click="applyFilters({ efforts: toggle(efforts, effort) })">{{ effort }}<small>{{ effortCount(effort) }}</small></button>
       </div></fieldset>
-      <label class="sort-control"><span class="sr-only">作品排序</span><select :value="sort" aria-label="作品排序" @change="applyFilters({ sort: ($event.target as HTMLSelectElement).value })"><option value="model">名称与 effort 升序</option><option value="recent">最近收录</option></select></label>
+      <label class="sort-control"><span class="sr-only">作品排序</span><select :value="sort" aria-label="作品排序" @change="applyFilters({ sort: ($event.target as HTMLSelectElement).value })"><option value="recent">最近收录</option><option value="model">名称与 effort 升序</option><option value="family">模型族</option></select></label>
     </section>
 
     <div v-if="hasResults" class="results-bar"><p role="status" aria-live="polite">显示 <strong>{{ shown.length }}</strong> / {{ catalog.results.length }} 个作品</p><span>趣味观察，不代表综合能力排名。</span></div>
