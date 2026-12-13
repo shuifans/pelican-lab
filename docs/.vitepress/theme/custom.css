@@ -147,6 +147,21 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
 .VPNavBarSocialLinks::before { display: none !important; }
 .VPFlyout .menu .VPMenu { border-radius: 18px; border-color: var(--coast-line); background: var(--coast-card); box-shadow: var(--coast-shadow); }
 .VPNavScreen { background: var(--coast-page); }
+
+/* 七个橘猫直达入口在桌面展开；空间不足时沿用 VitePress 的菜单。 */
+.VPNavBarMenu {
+  white-space: nowrap;
+}
+.VPNavBarMenu .VPNavBarMenuLink,
+.VPNavBarMenu > .VPFlyout > .button {
+  padding-inline: 9px;
+}
+@media (min-width: 768px) and (max-width: 999px) {
+  .VPNav .VPNavBarMenu,
+  .VPNav .VPNavBarExtra { display: none; }
+  .VPNav .VPNavBarHamburger { display: flex; }
+  .VPNav .VPNavScreen { display: block; }
+}
 /* Header links lead directly to the four main pages; the full tree stays on the left. */
 .VPLocalNav { border-bottom-color: var(--coast-line); }
 
