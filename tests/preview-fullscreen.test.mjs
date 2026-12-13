@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { PREVIEW_ESCAPE_MESSAGE, previewDocument } from '../docs/.vitepress/theme/pelican.mjs'
+import { PREVIEW_ESCAPE_MESSAGE, PREVIEW_RENDER_ERROR_MESSAGE, previewDocument } from '../docs/.vitepress/theme/pelican.mjs'
 import { FULLSCREEN_FALLBACK, FULLSCREEN_NATIVE, FULLSCREEN_OFF, fullscreenEmission, isCancelledEnter, resolveFullscreenState } from '../docs/.vitepress/theme/previewFullscreen.mjs'
 
 const preview = readFileSync('docs/.vitepress/theme/components/PelicanPreview.vue', 'utf8')
@@ -29,13 +29,14 @@ test('预览沙箱与 iframe 权限不变，切换全屏不重建 iframe', () =>
   assert.match(preview, /:allow="kind === 'webgl' \? 'fullscreen' : undefined"/)
   assert.match(preview, /:allowfullscreen="kind === 'webgl' \|\| undefined"/)
   assert.match(preview, /<iframe v-if="srcdoc" ref="frame" :key="source"/)
-  assert.match(preview, /:style="fit \|\| immersive \? undefined : frameStyle"/)
+  assert.match(preview, /:style="fixedViewport \? frameStyle : undefined"/)
 })
 
-test('全屏时 iframe 铺满真实屏幕，不带缩放变换', () => {
+test('普通作品全屏铺满；WebGL 保持固定绘图视口', () => {
   assert.match(preview, /\.pelican-preview\.is-fullscreen \{[^}]*position: fixed; inset: 0;[^}]*aspect-ratio: auto;[^}]*background: #000;/)
   assert.match(preview, /\.pelican-preview\.is-fullscreen\.is-fallback \{ width: 100vw; height: 100dvh; \}/)
-  assert.match(preview, /\.pelican-preview\.is-fullscreen iframe \{ inset: 0; width: 100%; height: 100%; transform: none; \}/)
+  assert.match(preview, /\.pelican-preview\.is-fullscreen:not\(\.fixed-viewport\) iframe \{ inset: 0; width: 100%; height: 100%; transform: none; \}/)
+  assert.match(previewScript, /props\.kind === 'webgl' \|\| !\(props\.fit \|\| immersive\.value\)/)
   assert.match(gallery, /\.detail-stage :deep\(\.pelican-preview\.is-fullscreen\) \{ max-height: none; \}/)
 })
 
@@ -87,9 +88,8 @@ test('状态归并永远执行，退出路径摘掉捕获阶段的 keydown 监�
 
 test('只接受兜底铺满期间、来自本 iframe 的 Esc 转发消息', () => {
   const message = body(previewScript, 'function onMessage(')
-  assert.match(message, /if \(!fallbackFullscreen\.value\) return/)
-  assert.match(message, /if \(event\.source !== frame\.value\?\.contentWindow\) return/)
-  assert.match(message, /if \(event\.data\?\.type !== PREVIEW_ESCAPE_MESSAGE\) return/)
+  assert.match(message, /event\.source !== frame\.value\.contentWindow \|\| event\.origin !== 'null'/)
+  assert.match(message, /if \(fallbackFullscreen\.value && event\.data\?\.type === PREVIEW_ESCAPE_MESSAGE\) exitFullscreen\(\)/)
   assert.match(message, /exitFullscreen\(\)/)
   assert.match(previewScript, /window\.addEventListener\('message', onMessage\)/)
   assert.match(previewUnmount, /window\.removeEventListener\('message', onMessage\)/)
@@ -100,14 +100,14 @@ test('只接受兜底铺满期间、来自本 iframe 的 Esc 转发消息', () =
   assert.match(escape, /exitFullscreen\(\)/)
 })
 
-test('触屏为主的设备在原生全屏下改用常驻退出按钮，不再显示 Esc 提示', () => {
+test('原生和兜底全屏均有退出按钮；触屏不显示 Esc 提示', () => {
   assert.match(previewScript, /pointerQuery = window\.matchMedia\('\(hover: none\) and \(pointer: coarse\)'\)/)
   assert.match(previewScript, /coarsePointer\.value = pointerQuery\.matches/)
   assert.match(previewScript, /pointerQuery\.addEventListener\?\.\('change', onPointerChange\)/)
   assert.match(previewUnmount, /pointerQuery\?\.removeEventListener\?\.\('change', onPointerChange\)/)
   assert.match(preview, /<p v-if="nativeFullscreen && hintVisible && !coarsePointer" class="fullscreen-hint" role="status">按 Esc 退出全屏<\/p>/)
-  assert.match(preview, /<button v-if="fallbackFullscreen \|\| \(nativeFullscreen && coarsePointer\)" type="button" class="fullscreen-exit" @click="exitFullscreen">退出全屏<\/button>/)
-  assert.match(preview, /\.fullscreen-hint \{ pointer-events: none; \}/)
+  assert.match(preview, /<button v-if="fallbackFullscreen \|\| nativeFullscreen" type="button" class="fullscreen-exit" @click="exitFullscreen">退出全屏<\/button>/)
+  assert.match(preview, /\.fullscreen-hint \{ pointer-events: none;/)
   assert.match(preview, /@media \(max-width: 699px\) \{ \.fullscreen-hint, \.fullscreen-exit \{ padding: 8px 13px; min-height: 44px; \} \}/)
 })
 
@@ -233,4 +233,16 @@ test('挂起的进入是否已被取消：只看令牌是否被后继操作顶�
   // 退出、卸载或换作品顶掉了令牌：进入作废。
   assert.equal(isCancelledEnter(3, 4), true)
   assert.equal(isCancelledEnter(1, 9), true)
+})
+
+test('详情预览监听真实的启动和 WebGL 故障，不放开沙箱或修改原文', () => {
+  const original = '<html><head></head><body><canvas></canvas></body></html>'
+  const monitored = previewDocument(original, { monitorRendering: true })
+  assert.ok(!previewDocument(original).includes(PREVIEW_RENDER_ERROR_MESSAGE))
+  assert.match(monitored, /webglcontextlost/)
+  assert.match(monitored, /graphicsRequested && !graphicsAvailable/)
+  assert.match(monitored, /connect-src 'none'/)
+  assert.ok(monitored.endsWith('</head><body><canvas></canvas></body></html>'))
+  assert.match(preview, /v-if="loading \|\| failed"/)
+  assert.match(gallery, /:poster="detail.thumbnailPath"/)
 })

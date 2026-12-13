@@ -64,13 +64,38 @@ export function writeFilters(url, state) {
 
 // The archive stays byte-for-byte intact. Only the sandboxed preview gets this policy.
 export const PREVIEW_ESCAPE_MESSAGE = 'pelican-preview-escape'
-export function previewDocument(html) {
+export const PREVIEW_RENDER_ERROR_MESSAGE = 'pelican-preview-render-error'
+export function previewDocument(html, { monitorRendering = false } = {}) {
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
   const meta = `<meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer">`
   // 兜底铺满时焦点可能留在 iframe 里，父文档收不到 keydown：只转发 Esc，不拦截作品自己的按键处理。
   const bridge = `<script>addEventListener('keydown', function (event) { if (event.key === 'Escape') parent.postMessage({ type: '${PREVIEW_ESCAPE_MESSAGE}' }, '*') }, true)</script>`
-  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, head => head + meta + bridge)
-  return `<!doctype html><head>${meta}${bridge}</head>${html}`
+  // iframe load only confirms document loading. Report startup exceptions and actual
+  // WebGL context failures without granting the artwork storage or network access.
+  const monitor = monitorRendering ? `<script>(() => {
+    const report = reason => parent.postMessage({ type: '${PREVIEW_RENDER_ERROR_MESSAGE}', reason }, '*');
+    let started = false;
+    let graphicsRequested = false;
+    let graphicsAvailable = false;
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+      if (!/^webgl2?$|^experimental-webgl$/.test(type)) return getContext.call(this, type, ...options);
+      graphicsRequested = true;
+      const context = getContext.call(this, type, ...options);
+      if (context) graphicsAvailable = true;
+      else if (started && !graphicsAvailable) setTimeout(() => { if (!graphicsAvailable) report('graphics') }, 0);
+      return context;
+    };
+    addEventListener('load', () => {
+      started = true;
+      if (graphicsRequested && !graphicsAvailable) report('graphics');
+    }, { once: true });
+    addEventListener('error', event => { if (!started && event instanceof ErrorEvent) report('script') });
+    addEventListener('unhandledrejection', () => { if (!started) report('script') });
+    addEventListener('webglcontextlost', () => report('graphics'), true);
+  })()</script>` : ''
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, head => head + meta + bridge + monitor)
+  return `<!doctype html><head>${meta}${bridge}${monitor}</head>${html}`
 }
 
 // `svg` is the recorded 2D rule; `webgl` and `html` accept any self-contained document.
