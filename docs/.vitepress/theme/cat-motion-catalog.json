@@ -11,6 +11,10 @@
     {
       "id": "batch-002",
       "label": "第二批 · 2026-12-12"
+    },
+    {
+      "id": "batch-003",
+      "label": "第三批 · 2026-12-13"
     }
   ],
   "results": [
@@ -102,6 +106,36 @@
         "browser": "Chrome headless",
         "timing": "点击画面 3 次开始播放，约 6 秒时截图；动画相位不固定",
         "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-003-qwen4-max-xhigh-f823c55cce",
+      "modelId": "qwen4-max",
+      "modelLabel": "qwen4-max",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-motion",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-003",
+      "runId": "f823c55cce",
+      "sourceFilename": "cat-yarn-motion-qwen4-max-xhigh.html",
+      "artifactPath": "/playground/cat-motion/assets/batch-003/batch-003-qwen4-max-xhigh-f823c55cce.html.txt",
+      "thumbnailPath": "/playground/cat-motion/assets/batch-003/batch-003-qwen4-max-xhigh-f823c55cce.webp",
+      "sha256": "f823c55cce12b26d534ec2741adc7b59a84db6af09013cdd67c71ee2a5a6c70b",
+      "importedAt": "2026-12-13T00:44:16.709Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "点击播放按钮后约 6 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-13"
       }
     }
   ]

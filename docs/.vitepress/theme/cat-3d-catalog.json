@@ -11,6 +11,10 @@
     {
       "id": "batch-002",
       "label": "第二批 · 2026-12-12"
+    },
+    {
+      "id": "batch-003",
+      "label": "第三批 · 2026-12-13"
     }
   ],
   "results": [
@@ -102,6 +106,36 @@
         "browser": "Chrome headless (SwiftShader)",
         "timing": "导航后点击画面 3 次并拖拽一次（视角旋转），约 6 秒后截图",
         "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-003-qwen4-max-xhigh-1dd5c92c69",
+      "modelId": "qwen4-max",
+      "modelLabel": "qwen4-max",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-003",
+      "runId": "1dd5c92c69",
+      "sourceFilename": "cat-yarn-3d-qwen4-max-xhigh.html",
+      "artifactPath": "/playground/cat-3d/assets/batch-003/batch-003-qwen4-max-xhigh-1dd5c92c69.html.txt",
+      "thumbnailPath": "/playground/cat-3d/assets/batch-003/batch-003-qwen4-max-xhigh-1dd5c92c69.webp",
+      "sha256": "1dd5c92c6998a62a53f1b17c0123ca6923b8905f52b17b9626ce2293f1ea6799",
+      "importedAt": "2026-12-13T00:44:16.625Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (SwiftShader)",
+        "timing": "导航后点击画面 3 次并拖拽一次（视角旋转），约 6 秒后截图",
+        "capturedOn": "2026-12-13"
       }
     }
   ]
