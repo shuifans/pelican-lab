@@ -21,7 +21,7 @@
     {
       "id": "batch-001-deepseek-flash-max-c8b7e91e60",
       "modelId": "deepseek-flash",
-      "modelLabel": "DeepSeek-Flash",
+      "modelLabel": "DeepSeek-v4.1-Flash-1017",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-3d",
       "promptVersion": "v1",

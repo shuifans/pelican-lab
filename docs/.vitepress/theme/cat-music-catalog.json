@@ -21,7 +21,7 @@
     {
       "id": "batch-001-deepseek-flash-max-99ba4bf03d",
       "modelId": "deepseek-flash",
-      "modelLabel": "DeepSeek-Flash",
+      "modelLabel": "DeepSeek-v4.1-Flash-1017",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-music",
       "promptVersion": "v1",

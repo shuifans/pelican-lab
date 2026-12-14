@@ -21,7 +21,7 @@
     {
       "id": "batch-001-deepseek-flash-max-b8b8a584a2",
       "modelId": "deepseek-flash",
-      "modelLabel": "DeepSeek-Flash",
+      "modelLabel": "DeepSeek-v4.1-Flash-1017",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-toybox",
       "promptVersion": "v1",
