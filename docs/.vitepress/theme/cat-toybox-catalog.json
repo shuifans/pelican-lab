@@ -15,6 +15,10 @@
     {
       "id": "batch-003",
       "label": "第三批 · 2026-12-13"
+    },
+    {
+      "id": "batch-004",
+      "label": "第四批 · 2026-12-14"
     }
   ],
   "results": [
@@ -136,6 +140,36 @@
         "browser": "Chrome headless",
         "timing": "点击抛掷按钮后在画面中点击 3 次并拖拽一次，约 6 秒后截图",
         "capturedOn": "2026-12-13"
+      }
+    },
+    {
+      "id": "batch-004-deepseek-flash-1214-max-82e8c524c5",
+      "modelId": "deepseek-flash-1214",
+      "modelLabel": "deepseek-flash-1214",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-toybox",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-004",
+      "runId": "82e8c524c5",
+      "sourceFilename": "cat-yarn-toybox-deepseek-flash-1214-max.html",
+      "artifactPath": "/playground/cat-toybox/assets/batch-004/batch-004-deepseek-flash-1214-max-82e8c524c5.html.txt",
+      "thumbnailPath": "/playground/cat-toybox/assets/batch-004/batch-004-deepseek-flash-1214-max-82e8c524c5.webp",
+      "sha256": "82e8c524c5212dad45fdce6b3e1fc23db5f633f9319d692e35471259a1d8533e",
+      "importedAt": "2026-12-14T15:22:45.722Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "导航后点击画面 3 次并拖拽一次（毛线球交互），约 6 秒后截图",
+        "capturedOn": "2026-12-14"
       }
     }
   ]

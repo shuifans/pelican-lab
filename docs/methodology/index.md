@@ -77,6 +77,8 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 第三批于 2026-12-13 收录，7 条赛道各 1 部，模型为 `qwen4-max`（reasoning effort = xhigh），封面同样为 1280 × 800 真实运行截图。含音频赛道在点击开始或播放后截取；部分作品内嵌的 SVG data URI 经人工复核为模型自写矢量图标，不含位图。
 
+第四批于 2026-12-14 收录，共 3 部：3D、3D Render 与 Toybox 各 1 部，模型为 `deepseek-flash-1214`（reasoning effort = max），封面均为 1280 × 800 真实运行截图。内嵌的 SVG data URI 经人工复核为模型自写矢量图标，不含位图。
+
 <BenchmarkLog />
 
 ## 相关

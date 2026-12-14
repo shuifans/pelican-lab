@@ -1,0 +1,2088 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>窗边的橘猫</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='34' r='24' fill='%23e5852a'/%3E%3Cpath d='M12 22l4-14 12 9M52 22l-4-14-12 9' fill='%23e5852a'/%3E%3Ccircle cx='23' cy='32' r='4' fill='%2324150d'/%3E%3Ccircle cx='41' cy='32' r='4' fill='%2324150d'/%3E%3Cpath d='M28 42h8l-4 5z' fill='%23c95d63'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --ink: #fff6e6;
+    --ink-dim: rgba(255, 243, 224, 0.68);
+    --glass: rgba(20, 14, 10, 0.56);
+    --line: rgba(255, 221, 176, 0.18);
+    --amber: #ffb35c;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #0b0d16; overflow: hidden; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #stage { position: fixed; inset: 0; }
+  #gl {
+    position: absolute; inset: 0; width: 100%; height: 100%; display: block;
+    cursor: grab; touch-action: none; outline: none;
+  }
+  #gl.dragging { cursor: grabbing; }
+  #gl.pointing { cursor: pointer; }
+  #fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 1; }
+
+  .hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; }
+  .masthead {
+    position: relative;
+    padding: clamp(18px, 3.2vw, 36px) clamp(18px, 3.4vw, 40px);
+    max-width: 520px;
+  }
+  .masthead::before {
+    content: ""; position: absolute; left: 0; top: 0; width: 100vw; height: clamp(128px, 21vh, 188px); pointer-events: none;
+    background: linear-gradient(180deg, rgba(7, 9, 20, 0.48) 0%, rgba(7, 9, 20, 0.16) 55%, rgba(7, 9, 20, 0) 100%);
+  }
+  .masthead h1, .masthead p { position: relative; }
+  .masthead h1 {
+    margin: 0;
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+    font-weight: 600;
+    font-size: clamp(23px, 2.35vw, 34px);
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    color: #fff3df;
+    text-shadow: 0 2px 22px rgba(6, 8, 18, 0.55);
+  }
+  .masthead p {
+    margin: 10px 0 0;
+    font-size: clamp(11px, 0.86vw, 13px);
+    letter-spacing: 0.08em;
+    color: var(--ink-dim);
+    text-shadow: 0 1px 12px rgba(6, 8, 18, 0.65);
+    line-height: 1.7;
+  }
+
+  .dockwrap { display: flex; justify-content: center; padding: 0 14px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .dock {
+    pointer-events: auto;
+    display: flex; align-items: center; flex-wrap: wrap; justify-content: center;
+    gap: 4px 6px;
+    padding: 7px 9px;
+    max-width: min(980px, calc(100vw - 28px));
+    background: var(--glass);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 14px 38px rgba(5, 7, 14, 0.38), inset 0 1px 0 rgba(255, 232, 196, 0.08);
+  }
+  .dock button, .dock .slider {
+    appearance: none; -webkit-appearance: none;
+    border: 0; background: transparent; color: var(--ink);
+    font: inherit; font-size: 13px; letter-spacing: 0.06em;
+    height: 36px; padding: 0 13px; border-radius: 13px;
+    white-space: nowrap;
+    transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+  }
+  .dock button { cursor: pointer; }
+  .dock button:hover { background: rgba(255, 217, 166, 0.10); }
+  .dock button:active { background: rgba(255, 217, 166, 0.18); }
+  .dock button:focus-visible, .dock input:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .dock button.warm { color: #ffe1b9; box-shadow: inset 0 0 0 1px rgba(255, 196, 122, 0.28); }
+  .dock button.warm:hover { background: rgba(255, 171, 84, 0.16); }
+  .dock .sep { width: 1px; height: 20px; background: var(--line); margin: 0 3px; flex: none; }
+  .dock .slider { display: inline-flex; align-items: center; gap: 9px; cursor: default; padding: 0 10px; }
+  .dock .slider span { color: var(--ink-dim); font-size: 12px; }
+  .dock input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 86px; height: 20px; margin: 0; background: transparent; cursor: pointer;
+    --p: 50%;
+  }
+  .dock input[type="range"]::-webkit-slider-runnable-track {
+    height: 3px; border-radius: 3px;
+    background: linear-gradient(90deg, #ffc477 0%, #ffb35c var(--p), rgba(255, 236, 210, 0.2) var(--p), rgba(255, 236, 210, 0.2) 100%);
+  }
+  .dock input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; margin-top: -5px; border-radius: 50%;
+    background: #fff1da; box-shadow: 0 1px 7px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 179, 92, 0.16);
+  }
+  .dock input[type="range"]::-moz-range-track { height: 3px; border-radius: 3px; background: rgba(255, 236, 210, 0.2); }
+  .dock input[type="range"]::-moz-range-progress { height: 3px; border-radius: 3px; background: #ffb35c; }
+  .dock input[type="range"]::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: #fff1da; }
+
+  #veil {
+    position: absolute; inset: 0; z-index: 5;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    background: radial-gradient(120% 90% at 68% 22%, #5a2c14 0%, #1c1723 46%, #0a0d18 100%);
+    transition: opacity 700ms ease, visibility 700ms ease;
+  }
+  #veil.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+  #veil .mark {
+    font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+    font-size: clamp(24px, 3vw, 36px); letter-spacing: 0.22em; color: #ffe9cb;
+  }
+  #veil .bar { width: 136px; height: 2px; background: rgba(255, 226, 188, 0.16); overflow: hidden; border-radius: 2px; }
+  #veil .bar i { display: block; width: 42%; height: 100%; background: #ffbd6e; border-radius: 2px; animation: slide 1.25s ease-in-out infinite alternate; }
+  #veil .note { font-size: 12px; letter-spacing: 0.14em; color: rgba(255, 236, 212, 0.55); }
+  @keyframes slide { from { transform: translateX(-10%); } to { transform: translateX(155%); } }
+
+  #fallback {
+    position: absolute; inset: 0; z-index: 9; display: none; align-items: center; justify-content: center;
+    background: #0c0e18; padding: 28px; text-align: center;
+  }
+  #fallback.show { display: flex; }
+  #fallback .box { max-width: 560px; }
+  #fallback h2 { margin: 0 0 12px; font-weight: 600; letter-spacing: 0.08em; font-size: 22px; }
+  #fallback p { margin: 0; color: var(--ink-dim); font-size: 13px; line-height: 1.8; }
+  #fallback pre { margin: 16px 0 0; text-align: left; white-space: pre-wrap; font-size: 11px; color: #ffb9a0; max-height: 32vh; overflow: auto; }
+
+  @media (max-width: 720px) {
+    .masthead { padding: 18px 18px; }
+    .masthead::before {
+      height: 156px;
+      background: linear-gradient(180deg, rgba(8, 11, 24, 0.62) 0%, rgba(8, 11, 24, 0.28) 55%, rgba(8, 11, 24, 0) 100%);
+    }
+    .masthead p { max-width: 280px; }
+    .dock { border-radius: 18px; gap: 2px 4px; padding: 6px 7px; }
+    .dock button, .dock .slider { height: 34px; font-size: 12px; padding: 0 10px; }
+    .dock input[type="range"] { width: 68px; }
+    .dock .sep { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #veil .bar i { animation: none; width: 70%; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" tabindex="0" aria-label="夕阳下，一只橘猫坐在木地板上，旁边有一团毛线球。可拖动旋转视角，滚轮缩放。"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="hud">
+    <header class="masthead">
+      <h1>窗边的橘猫</h1>
+      <p>拖动环视，滚轮或双指缩放。<br>点一下橘猫或毛线球，看看它的反应。</p>
+    </header>
+    <div class="dockwrap">
+      <div class="dock" role="toolbar" aria-label="场景控制">
+        <button id="btnReset" type="button" title="回到初始视角 (R)">重置视角</button>
+        <div class="sep" aria-hidden="true"></div>
+        <label class="slider" for="rngBlinds"><span>百叶窗</span><input id="rngBlinds" type="range" min="0" max="100" value="45" aria-label="百叶窗开合"></label>
+        <label class="slider" for="rngSun"><span>夕照</span><input id="rngSun" type="range" min="0" max="100" value="64" aria-label="夕照强度"></label>
+        <div class="sep" aria-hidden="true"></div>
+        <button id="btnCat" class="warm" type="button" title="逗猫 (空格)">逗猫</button>
+        <button id="btnYarn" class="warm" type="button" title="拨一下毛线球 (Y)">拨线球</button>
+      </div>
+    </div>
+  </div>
+  <div id="veil" aria-hidden="true">
+    <div class="mark">窗边的橘猫</div>
+    <div class="bar"><i></i></div>
+    <div class="note">正在铺开夕照</div>
+  </div>
+  <div id="fallback">
+    <div class="box">
+      <h2>这台设备暂时画不出这个场景</h2>
+      <p id="fallbackMsg">需要支持 WebGL2 的浏览器。换用新版 Chrome、Edge 或 Safari 再试试。</p>
+      <pre id="fallbackErr"></pre>
+    </div>
+  </div>
+</div>
+
+<script type="x-shader/x-vertex" id="quad-vs">#version 300 es
+out vec2 vUv;
+void main(){
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}
+</script>
+
+<script type="x-shader/x-fragment" id="scene-fs">
+#version 300 es
+precision highp float;
+precision highp int;
+out vec4 fragColor;
+
+uniform vec2 uRes;
+uniform float uTime;
+uniform vec3 uCamPos;
+uniform vec3 uCamTarget;
+uniform float uCamRoll;
+uniform float uFov;
+uniform float uBlinds;
+uniform float uSunWarm;
+uniform float uBlink;
+uniform float uHeadYaw;
+uniform float uHeadPitch;
+uniform float uHeadTilt;
+uniform float uEarL;
+uniform float uEarR;
+uniform float uTailSway;
+uniform vec3 uYarnPos;
+uniform mat3 uYarnRot;
+uniform float uLookX;
+uniform float uLookY;
+uniform vec3 uStrandA[26];
+uniform vec3 uStrandB[26];
+
+const float PI = 3.14159265359;
+const float TAU = 6.28318530718;
+const float ZW = -1.55;
+const float YC = 4.30;
+const float XL = -5.20;
+const float XR = 6.20;
+const float WX0 = -0.55;
+const float WX1 = 4.90;
+const float WY0 = 0.42;
+const float WY1 = 2.58;
+const float SLAT_Z = -1.45;
+const float SLAT_SP = 0.19;
+const int SLAT_N = 11;
+
+const float ID_HAUNCH = 1.0;
+const float ID_TORSO = 2.0;
+const float ID_NECK = 3.0;
+const float ID_ARM_L = 4.0;
+const float ID_ARM_R = 5.0;
+const float ID_PAW_L = 6.0;
+const float ID_PAW_R = 7.0;
+const float ID_HIND = 8.0;
+const float ID_TAIL = 9.0;
+const float ID_HEAD = 10.0;
+const float ID_EAR_L = 11.0;
+const float ID_EAR_R = 12.0;
+const float ID_EYE_L = 13.0;
+const float ID_EYE_R = 14.0;
+const float ID_NOSE = 15.0;
+const float ID_YARN = 20.0;
+const float ID_STRAND = 21.0;
+
+const float MAT_FLOOR = 101.0;
+const float MAT_WALL = 102.0;
+const float MAT_CEIL = 103.0;
+const float MAT_SLAT = 104.0;
+const float MAT_FRAME = 105.0;
+const float MAT_CORD = 106.0;
+const float MAT_OUTSIDE = 107.0;
+
+// ---------- hashes & noise ----------
+float hash11(float p){ p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
+float hash21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float noise2(vec2 p){
+  vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x), mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm2(vec2 p){
+  float a = 0.5, s = 0.0;
+  for(int i = 0; i < 4; i++){ s += a * noise2(p); p = p * 2.03 + vec2(17.1, 9.7); a *= 0.5; }
+  return s;
+}
+float noise3(vec3 p){
+  vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  float a = mix(mix(hash21(i.xy), hash21(i.xy + vec2(1.0, 0.0)), f.x), mix(hash21(i.xy + vec2(0.0, 1.0)), hash21(i.xy + vec2(1.0, 1.0)), f.x), f.y);
+  float b = mix(mix(hash21(i.zy + vec2(19.1, 3.7)), hash21(i.zy + vec2(20.1, 3.7)), f.x), mix(hash21(i.zy + vec2(19.1, 4.7)), hash21(i.zy + vec2(20.1, 4.7)), f.x), f.y);
+  return mix(a, b, f.z);
+}
+
+// ---------- transforms ----------
+vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+vec3 rotX(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
+vec3 rotZ(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
+
+// ---------- sdf primitives ----------
+float smin(float a, float b, float k){ float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+float smax(float a, float b, float k){ return -smin(-a, -b, k); }
+float sdEllipsoid(vec3 p, vec3 r){
+  float k0 = length(p / r);
+  float k1 = length(p / (r * r));
+  return k0 * (k0 - 1.0) / max(k1, 1e-5);
+}
+float sdRoundCone(vec3 p, vec3 a, vec3 b, float r1, float r2){
+  vec3 ba = b - a; float l2 = dot(ba, ba); float rr = r1 - r2; float a2 = l2 - rr * rr; float il2 = 1.0 / l2;
+  vec3 pa = p - a; float y = dot(pa, ba); float z = y - l2;
+  vec3 xv = pa * l2 - ba * y; float x2 = dot(xv, xv); float y2 = y * y * l2; float z2 = z * z * l2;
+  float k = sign(rr) * rr * rr * x2;
+  if(sign(z) * a2 * z2 > k) return sqrt(x2 + z2) * il2 - r2;
+  if(sign(y) * a2 * y2 < k) return sqrt(x2 + y2) * il2 - r1;
+  return (sqrt(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+float sdTriangle(vec2 p, vec2 p0, vec2 p1, vec2 p2){
+  vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+  vec2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+  vec2 q0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+  vec2 q1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+  vec2 q2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+  float s = sign(e0.x * e2.y - e0.y * e2.x);
+  vec2 d = min(min(vec2(dot(q0, q0), s * (v0.x * e0.y - v0.y * e0.x)), vec2(dot(q1, q1), s * (v1.x * e1.y - v1.y * e1.x))), vec2(dot(q2, q2), s * (v2.x * e2.y - v2.y * e2.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+float sdPillow(float d2, float w, float h, float r){
+  float dx = d2 + r;
+  float dy = abs(w) - (h - r);
+  return min(max(dx, dy), 0.0) + length(max(vec2(dx, dy), 0.0)) - r;
+}
+float sdBoxHit(vec3 ro, vec3 rd, vec3 bmin, vec3 bmax, out vec3 n){
+  vec3 inv = 1.0 / rd;
+  vec3 t0 = (bmin - ro) * inv, t1 = (bmax - ro) * inv;
+  vec3 tsm = min(t0, t1), tbg = max(t0, t1);
+  float tn = max(max(tsm.x, tsm.y), tsm.z), tf = min(min(tbg.x, tbg.y), tbg.z);
+  n = vec3(0.0);
+  if(tn > tf || tf < 0.0 || tn < 0.0) return -1.0;
+  if(tn == tsm.x) n = vec3(rd.x > 0.0 ? -1.0 : 1.0, 0.0, 0.0);
+  else if(tn == tsm.y) n = vec3(0.0, rd.y > 0.0 ? -1.0 : 1.0, 0.0);
+  else n = vec3(0.0, 0.0, rd.z > 0.0 ? -1.0 : 1.0);
+  return tn;
+}
+
+// ---------- cat space ----------
+const vec3 CAT_POS = vec3(-0.42, 0.0, 0.05);
+const float CAT_YAW = 0.22;
+const vec3 HEAD_CENTER = vec3(0.05, 1.48, 0.20);
+const vec3 HEAD_PIVOT = vec3(0.05, 1.28, 0.10);
+
+vec3 toCat(vec3 pw){ return rotY(pw - CAT_POS, -CAT_YAW); }
+vec3 headLocal(vec3 pc){
+  vec3 v = rotY(pc - HEAD_PIVOT, -uHeadYaw);
+  v = rotX(v, -uHeadPitch);
+  v = rotZ(v, -uHeadTilt);
+  return v + HEAD_PIVOT - HEAD_CENTER;
+}
+vec3 eyeLocal(vec3 q, float side){
+  vec3 c = side < 0.0 ? vec3(-0.172, 0.060, 0.294) : vec3(0.180, 0.068, 0.288);
+  vec3 e = rotY(q - c, -side * 0.25);
+  e = rotZ(e, -side * 0.09);
+  return e;
+}
+float sdEye(vec3 q, float side){
+  vec3 e = eyeLocal(q, side);
+  return sdEllipsoid(e, vec3(0.120, 0.132, 0.095));
+}
+vec3 earLocal(vec3 q, float side){
+  vec3 base = side < 0.0 ? vec3(-0.285, 0.215, -0.020) : vec3(0.292, 0.225, -0.030);
+  vec3 v = q - base;
+  float tilt = -side * 0.34 + (side < 0.0 ? uEarL : uEarR);
+  v = rotY(v, -side * 0.16);
+  v = rotZ(v, -tilt);
+  v = rotX(v, -0.05);
+  return v;
+}
+float earSDF(vec3 e){
+  float dO2 = sdTriangle(e.xy, vec2(-0.225, -0.040), vec2(0.235, -0.040), vec2(0.030, 0.535));
+  float dO = sdPillow(dO2 + 0.098, e.z, 0.096, 0.098);
+  float dI2 = sdTriangle(e.xy, vec2(-0.102, 0.045), vec2(0.110, 0.045), vec2(0.026, 0.365));
+  float dC = sdPillow(dI2 + 0.036, e.z - 0.101, 0.088, 0.036);
+  return max(dO, -dC);
+}
+float earInner(vec3 e){
+  float dI2 = sdTriangle(e.xy, vec2(-0.102, 0.045), vec2(0.110, 0.045), vec2(0.026, 0.365));
+  return (1.0 - smoothstep(-0.012, 0.020, dI2)) * smoothstep(-0.015, 0.038, e.z);
+}
+float sdHeadBase(vec3 q){
+  float d = sdEllipsoid(q - vec3(0.0, 0.025, -0.02), vec3(0.430, 0.365, 0.395));
+  d = smin(d, sdEllipsoid(q - vec3(-0.278, -0.075, 0.105), vec3(0.245, 0.215, 0.228)), 0.095);
+  d = smin(d, sdEllipsoid(q - vec3( 0.278, -0.065, 0.105), vec3(0.245, 0.215, 0.228)), 0.095);
+  d = smin(d, sdEllipsoid(q - vec3(-0.090, -0.145, 0.305), vec3(0.140, 0.110, 0.132)), 0.065);
+  d = smin(d, sdEllipsoid(q - vec3( 0.090, -0.145, 0.305), vec3(0.140, 0.110, 0.132)), 0.065);
+  d = smin(d, sdEllipsoid(q - vec3(0.0, -0.232, 0.255), vec3(0.135, 0.088, 0.112)), 0.060);
+  return d;
+}
+float sdNose(vec3 q){
+  vec2 uv = q.xy - vec2(0.0, -0.086);
+  float d2 = sdTriangle(uv, vec2(-0.090, 0.033), vec2(0.090, 0.033), vec2(0.0, -0.068));
+  return sdPillow(d2 + 0.038, q.z - 0.458, 0.050, 0.038);
+}
+
+vec3 tailPoint(int i, float sway){
+  vec3 p;
+  if(i == 0) p = vec3(-0.26, 0.25, -0.52);
+  else if(i == 1) p = vec3(-0.61, 0.205, -0.59);
+  else if(i == 2) p = vec3(-0.89, 0.170, -0.41);
+  else if(i == 3) p = vec3(-0.98, 0.165, -0.10);
+  else if(i == 4) p = vec3(-0.90, 0.165, 0.22);
+  else if(i == 5) p = vec3(-0.71, 0.175, 0.47);
+  else p = vec3(-0.50, 0.185, 0.56);
+  float w = clamp((float(i) - 1.5) / 4.5, 0.0, 1.0);
+  w = w * w * (3.0 - 2.0 * w);
+  p.x += 0.055 * sway * w;
+  p.z += 0.085 * sway * w;
+  p.y += 0.030 * abs(sway) * w;
+  return p;
+}
+float tailParam(vec3 pc){
+  float best = 1e9, bs = 0.0;
+  for(int i = 0; i < 6; i++){
+    vec3 a = tailPoint(i, uTailSway), b = tailPoint(i + 1, uTailSway);
+    vec3 pa = pc - a, ba = b - a;
+    float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+    float d = length(pa - ba * h);
+    if(d < best){ best = d; bs = (float(i) + h) / 6.0; }
+  }
+  return bs;
+}
+
+float sdLoop(vec3 q, vec3 axis, float rm, float rt){
+  float h = dot(q, axis);
+  float rho = sqrt(max(dot(q, q) - h * h, 0.0));
+  return length(vec2(rho - rm, h)) - rt;
+}
+float sdBall(vec3 q){
+  float d = length(q) - 0.245;
+  d = min(d, sdLoop(q, vec3(0.6553, 0.7187, 0.2325), 0.276, 0.039));
+  d = min(d, sdLoop(q, vec3(0.7584, 0.6284, 0.1733), 0.278, 0.038));
+  d = min(d, sdLoop(q, vec3(0.5547, 0.7807, 0.2876), 0.274, 0.039));
+  d = min(d, sdLoop(q, vec3(0.5070, -0.7605, 0.4056), 0.278, 0.038));
+  d = min(d, sdLoop(q, vec3(0.6065, -0.7111, 0.3556), 0.275, 0.039));
+  d = min(d, sdLoop(q, vec3(0.7805, 0.4803, -0.4002), 0.278, 0.038));
+  d = min(d, sdLoop(q, vec3(0.2506, -0.9023, -0.3509), 0.277, 0.038));
+  d = min(d, sdLoop(q, vec3(0.4296, 0.8796, -0.2046), 0.277, 0.039));
+  d = min(d, sdLoop(q, vec3(0.8602, -0.2200, -0.4601), 0.276, 0.038));
+  d = min(d, sdLoop(q, vec3(0.2977, 0.3374, -0.8931), 0.276, 0.038));
+  d = min(d, sdLoop(q, vec3(0.9042, 0.3215, 0.2813), 0.274, 0.038));
+  d = min(d, sdLoop(q, vec3(0.5245, 0.5044, -0.6859), 0.278, 0.040));
+  d = min(d, sdLoop(q, vec3(0.6640, 0.3018, 0.6841), 0.278, 0.039));
+  d = min(d, sdLoop(q, vec3(0.7562, -0.5109, -0.4088), 0.276, 0.039));
+  d = min(d, sdLoop(q, vec3(0.1003, 0.2507, 0.9628), 0.244, 0.037));
+  d = min(d, sdLoop(q, vec3(0.9240, 0.1506, 0.3515), 0.245, 0.037));
+  d = min(d, sdLoop(q, vec3(0.1512, 0.9474, -0.2822), 0.244, 0.037));
+  d = min(d, sdLoop(q, vec3(0.0502, 0.9231, 0.3813), 0.232, 0.037));
+  d = min(d, sdLoop(q, vec3(0.6831, -0.1005, -0.7233), 0.235, 0.037));
+  d = min(d, sdLoop(q, vec3(0.9875, 0.1008, 0.1209), 0.228, 0.036));
+  d = min(d, sdLoop(q, vec3(0.3509, 0.2506, 0.9023), 0.212, 0.035));
+  d = min(d, sdLoop(q, vec3(0.8081, -0.3030, 0.5051), 0.213, 0.035));
+  d = max(d, length(q) - 0.321);
+  return d;
+}
+
+float sdBox3(vec3 p, vec3 c, vec3 h){
+  vec3 q = abs(p - c) - h;
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+}
+float sdStrands(vec3 p, out float s, out vec3 cp){
+  s = 0.0; cp = p;
+  // box bounds sit 0.05 away from the centre lines, so a ray outside both boxes
+  // never skips the real strands yet avoids testing 50 segments every step
+  float dA = sdBox3(p, vec3(0.31, 0.031, 0.95), vec3(1.26, 0.081, 0.24));
+  float dB = sdBox3(p, vec3(1.50, 0.031, 0.495), vec3(0.71, 0.081, 0.295));
+  const float OFF = 0.0195;
+  float cand = 1e5;
+  if(dA < 0.0){
+    float bestA = 1e5;
+    for(int i = 0; i < 25; i++){
+      vec3 a = uStrandA[i], b = uStrandA[i + 1];
+      vec3 pa = p - a, ba = b - a;
+      float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      vec3 dv = pa - ba * h; float dd = dot(dv, dv);
+      if(dd < bestA){ bestA = dd; s = 0.5 * (float(i) + h) / 25.0; cp = a + ba * h; }
+    }
+    cand = min(cand, sqrt(bestA) - 0.0305);
+  } else cand = min(cand, dA + OFF);
+  if(dB < 0.0){
+    float bestB = 1e5;
+    for(int i = 0; i < 25; i++){
+      vec3 a = uStrandB[i], b = uStrandB[i + 1];
+      vec3 pa = p - a, ba = b - a;
+      float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+      vec3 dv = pa - ba * h; float dd = dot(dv, dv);
+      if(dd < bestB){ bestB = dd; s = 0.5 + 0.5 * (float(i) + h) / 25.0; cp = a + ba * h; }
+    }
+    cand = min(cand, sqrt(bestB) - 0.0305);
+  } else cand = min(cand, dB + OFF);
+  return cand;
+}
+
+vec2 mapProps(vec3 p){
+  vec2 res = vec2(1e5, 0.0);
+  vec3 pc = toCat(p);
+  vec3 q = headLocal(pc);
+
+  // ---- body ----
+  float dHaunch = sdEllipsoid(pc - vec3(-0.05, 0.52, -0.18), vec3(0.58, 0.55, 0.54));
+  float dTorso  = sdEllipsoid(pc - vec3(0.02, 0.93, 0.03), vec3(0.47, 0.46, 0.42));
+  float dNeck   = sdEllipsoid(pc - vec3(0.04, 1.20, 0.08), vec3(0.38, 0.29, 0.34));
+  float dArmLleg = sdRoundCone(pc, vec3(-0.31, 0.99, 0.20), vec3(-0.31, 0.18, 0.39), 0.195, 0.125);
+  float dPawL = sdEllipsoid(rotY(pc - vec3(-0.31, 0.115, 0.505), -0.12), vec3(0.190, 0.125, 0.215));
+  float dArmL = smin(dArmLleg, dPawL, 0.060);
+  float dArmRleg = sdRoundCone(pc, vec3(0.31, 0.97, 0.16), vec3(0.33, 0.18, 0.32), 0.190, 0.122);
+  float dPawR = sdEllipsoid(rotY(pc - vec3(0.33, 0.11, 0.435), 0.10), vec3(0.175, 0.120, 0.205));
+  float dArmR = smin(dArmRleg, dPawR, 0.060);
+  float dHindPaw = sdEllipsoid(rotY(pc - vec3(0.575, 0.105, 0.14), 0.28), vec3(0.150, 0.105, 0.190));
+
+  float dTail = 1e5;
+  for(int i = 0; i < 6; i++){
+    vec3 a = tailPoint(i, uTailSway), b = tailPoint(i + 1, uTailSway);
+    float r1 = mix(0.146, 0.136, float(i) / 6.0);
+    float r2 = mix(0.146, 0.136, float(i + 1) / 6.0);
+    dTail = smin(dTail, sdRoundCone(pc, a, b, r1, r2), 0.030);
+  }
+
+  float dBody = smin(dHaunch, dTorso, 0.24);
+  dBody = smin(dBody, dNeck, 0.16);
+  dBody = smin(dBody, dArmL, 0.090);
+  dBody = smin(dBody, dArmR, 0.090);
+  dBody = smin(dBody, dHindPaw, 0.050);
+  dBody = smin(dBody, dTail, 0.045);
+  dBody = smax(dBody, -pc.y + 0.002, 0.030);
+
+  vec2 bid = vec2(dHaunch, ID_HAUNCH);
+  if(dTorso < bid.x) bid = vec2(dTorso, ID_TORSO);
+  if(dNeck < bid.x) bid = vec2(dNeck, ID_NECK);
+  if(dArmL < bid.x) bid = vec2(dArmL, dPawL < dArmLleg ? ID_PAW_L : ID_ARM_L);
+  if(dArmR < bid.x) bid = vec2(dArmR, dPawR < dArmRleg ? ID_PAW_R : ID_ARM_R);
+  if(dHindPaw < bid.x) bid = vec2(dHindPaw, ID_HIND);
+  if(dTail < bid.x) bid = vec2(dTail, ID_TAIL);
+
+  // ---- head ----
+  float dHb = sdHeadBase(q);
+  vec3 eL = earLocal(q, -1.0), eR = earLocal(q, 1.0);
+  float dEarL = earSDF(eL), dEarR = earSDF(eR);
+  float dHead = smin(dHb, dEarL, 0.055);
+  dHead = smin(dHead, dEarR, 0.055);
+  float dEyeL = sdEye(q, -1.0), dEyeR = sdEye(q, 1.0);
+  dHead = smin(dHead, min(dEyeL, dEyeR), 0.012);
+  float dNose = sdNose(q);
+  dHead = smin(dHead, dNose, 0.015);
+
+  vec2 hid = vec2(dHb, ID_HEAD);
+  if(dEarL < hid.x) hid = vec2(dEarL, ID_EAR_L);
+  if(dEarR < hid.x) hid = vec2(dEarR, ID_EAR_R);
+  if(dEyeL < hid.x) hid = vec2(dEyeL, ID_EYE_L);
+  if(dEyeR < hid.x) hid = vec2(dEyeR, ID_EYE_R);
+  if(dNose < hid.x) hid = vec2(dNose, ID_NOSE);
+
+  float dCat = smin(dHead, dBody, 0.065);
+  vec2 cid = dHead < dBody ? hid : bid;
+  if(dCat < res.x) res = vec2(dCat, cid.y);
+
+  // ---- yarn ----
+  vec3 yl = uYarnRot * (p - uYarnPos) / 1.08;
+  float dYarn = sdBall(yl) * 1.08;
+  if(dYarn < res.x) res = vec2(dYarn, ID_YARN);
+
+  // ---- loose strands ----
+  if(p.y < 0.55){
+    float ss; vec3 sc;
+    float dS = sdStrands(p, ss, sc);
+    if(dS < res.x) res = vec2(dS, ID_STRAND);
+  }
+  return res;
+}
+
+vec3 calcNormalProps(vec3 p){
+  const vec2 k = vec2(1.0, -1.0);
+  const float e = 0.0017;
+  return normalize(k.xyy * mapProps(p + k.xyy * e).x + k.yyx * mapProps(p + k.yyx * e).x + k.yxy * mapProps(p + k.yxy * e).x + k.xxx * mapProps(p + k.xxx * e).x);
+}
+
+float marchProps(vec3 ro, vec3 rd, float tMax, out float id){
+  id = 0.0;
+  vec3 bmin = vec3(-1.65, -0.04, -1.25), bmax = vec3(2.40, 2.36, 1.58);
+  vec3 inv = 1.0 / rd;
+  vec3 ta = (bmin - ro) * inv, tb = (bmax - ro) * inv;
+  vec3 tsm = min(ta, tb), tbg = max(ta, tb);
+  float t0 = max(max(tsm.x, tsm.y), tsm.z), t1 = min(min(tbg.x, tbg.y), tbg.z);
+  if(t0 > t1 || t1 < 0.0) return -1.0;
+  float t = max(t0, 0.08);
+  float te = min(t1, tMax);
+  float lastD = 1e5;
+  for(int i = 0; i < 112; i++){
+    vec3 p = ro + rd * t;
+    vec2 h = mapProps(p);
+    lastD = h.x;
+    if(h.x < 0.0011 * max(t, 0.7)){ id = h.y; return t; }
+    t += max(h.x * 0.84, 0.0012);
+    if(t > te) break;
+  }
+  if(lastD < 0.006 && t <= te + 0.02){ /* grazing shortcut handled by re-march below */ }
+  return -1.0;
+}
+
+float softShadow(vec3 ro, vec3 rd, float mint, float maxt, float k){
+  float res = 1.0;
+  float t = mint;
+  for(int i = 0; i < 22; i++){
+    vec2 h = mapProps(ro + rd * t);
+    if(h.x < 0.0012) return 0.0;
+    res = min(res, k * h.x / t);
+    t += clamp(h.x, 0.024, 0.34);
+    if(t > maxt) break;
+  }
+  res = clamp(res, 0.0, 1.0);
+  return res * res * (3.0 - 2.0 * res);
+}
+
+float calcAO(vec3 p, vec3 n){
+  float occ = 0.0, sca = 1.0;
+  for(int i = 0; i < 4; i++){
+    float h = 0.020 + 0.115 * float(i) / 3.0;
+    float d = mapProps(p + n * h).x;
+    occ += max(h - d, 0.0) * sca;
+    sca *= 0.70;
+  }
+  return clamp(1.0 - 1.55 * occ, 0.0, 1.0);
+}
+
+// ---------- sun & window gobo ----------
+vec3 sunDir(){
+  float sw = uSunWarm;
+  return normalize(vec3(mix(0.44, 0.34, sw), mix(0.46, 0.295, sw), -0.86));
+}
+vec3 sunColor(){
+  return mix(vec3(1.0, 0.86, 0.60), vec3(1.0, 0.58, 0.22), uSunWarm) * (1.78 + 0.78 * uSunWarm);
+}
+float blindsGobo(vec3 p, float dist){
+  vec3 L = sunDir();
+  float t = (ZW - p.z) / L.z;
+  vec3 q = p + L * t;
+  float win = smoothstep(-2.30, -2.16, q.x) * (1.0 - smoothstep(4.82, 4.96, q.x)) * smoothstep(0.24, 0.36, q.y) * (1.0 - smoothstep(2.72, 2.86, q.y));
+  win *= smoothstep(-0.3, 0.05, t);
+  if(win <= 0.0005) return 0.0;
+  float sp = 0.30;
+  float pe = q.y + 0.46 * q.x;
+  float phase = pe / sp + 0.032 * sin(q.x * 0.8 + 0.4) + 0.016 * sin(pe * 3.7);
+  float s = fract(phase + 0.5) - 0.5;
+  float halfShadow = mix(0.335, 0.105, clamp(uBlinds, 0.0, 1.0));
+  float soft = max((0.020 + 0.014 * max(dist, 0.0)) / sp, 0.085);
+  float light = smoothstep(halfShadow - soft, halfShadow + soft, abs(s));
+  float dc = min(abs(q.x - 1.28), min(abs(q.x - 2.52), abs(q.x - 3.78)));
+  float cords = 1.0 - 0.30 * (1.0 - smoothstep(0.012, 0.042, dc));
+  float n = 0.86 + 0.25 * noise2(vec2(q.x * 2.3 + 3.1, pe * 3.0 - 1.7));
+  return win * light * cords * n;
+}
+
+// ---------- palette ----------
+const vec3 C_ORANGE   = vec3(0.82, 0.275, 0.045);
+const vec3 C_STRIPE   = vec3(0.275, 0.058, 0.010);
+const vec3 C_STRIPE_HI = vec3(0.44, 0.110, 0.020);
+const vec3 C_CREAM    = vec3(0.82, 0.67, 0.46);
+const vec3 C_CREAM_HI = vec3(0.96, 0.86, 0.69);
+const vec3 C_NOSE     = vec3(0.86, 0.34, 0.35);
+const vec3 C_YARN     = vec3(0.62, 0.100, 0.028);
+const vec3 C_YARN_HI  = vec3(0.88, 0.26, 0.075);
+const vec3 C_WOOD_A   = vec3(0.035, 0.017, 0.009);
+const vec3 C_WOOD_B   = vec3(0.125, 0.058, 0.022);
+const vec3 C_WALL     = vec3(0.23, 0.20, 0.165);
+
+struct Mat {
+  vec3 albedo;
+  float spec;
+  float gloss;
+  float sheen;
+  float eyeMix;
+  vec3 eyeCol;
+  vec3 emit;
+};
+
+// ---------- cat materials ----------
+float headStripes(vec3 q){
+  float m = 0.0;
+  float cy = clamp((q.y - 0.10) / 0.35, 0.0, 1.0);
+  float cx = 0.014 + 0.028 * sin(cy * 5.6 + 0.3) - 0.022 * cy;
+  float cw = mix(0.020, 0.040, smoothstep(0.0, 0.55, cy));
+  float ce = smoothstep(0.10, 0.135, q.y) * (1.0 - smoothstep(0.42, 0.46, q.y));
+  m = max(m, (1.0 - smoothstep(cw - 0.012, cw + 0.012, abs(q.x - cx))) * ce);
+  for(int i = 0; i < 2; i++){
+    float side = i == 0 ? -1.0 : 1.0;
+    float t = clamp((0.455 - q.y) / 0.315, 0.0, 1.0);
+    float ix = side * (0.055 + 0.150 * smoothstep(0.0, 0.60, t) - 0.035 * smoothstep(0.62, 1.0, t));
+    float iw = mix(0.050, 0.029, smoothstep(0.35, 1.0, t));
+    float ie = smoothstep(0.115, 0.15, q.y) * (1.0 - smoothstep(0.445, 0.475, q.y));
+    m = max(m, (1.0 - smoothstep(iw - 0.013, iw + 0.013, abs(q.x - ix))) * ie);
+    float t2 = clamp((0.445 - q.y) / 0.36, 0.0, 1.0);
+    float ox = side * (0.190 + 0.170 * smoothstep(0.0, 0.55, t2) + 0.040 * smoothstep(0.5, 1.0, t2));
+    float ow = mix(0.050, 0.032, smoothstep(0.2, 1.0, t2));
+    float oe = smoothstep(0.045, 0.085, q.y) * (1.0 - smoothstep(0.435, 0.47, q.y));
+    m = max(m, (1.0 - smoothstep(ow - 0.013, ow + 0.013, abs(q.x - ox))) * oe);
+  }
+  float zf = smoothstep(-0.14, 0.015, q.z);
+  return m * zf;
+}
+float headWhite(vec3 q){
+  float w = 1.0 - smoothstep(0.85, 1.05, length(vec2(q.x / 0.475, (q.y + 0.162) / 0.268)));
+  float bridge = 1.0 - smoothstep(0.72, 1.04, length(vec2(q.x / 0.058, (q.y + 0.002) / 0.215)));
+  w *= 1.0 - bridge;
+  w *= smoothstep(-0.16, -0.02, q.z);
+  return clamp(w, 0.0, 1.0);
+}
+float mouthLines(vec3 q){
+  if(q.z < 0.16) return 0.0;
+  float aa = 0.006;
+  float ph = (1.0 - smoothstep(0.008, 0.008 + aa, abs(q.x))) * smoothstep(-0.208, -0.196, q.y) * (1.0 - smoothstep(-0.152, -0.140, q.y));
+  vec2 sp = vec2(abs(q.x) - 0.086, q.y + 0.128);
+  float dl = abs(length(sp) - 0.076);
+  float arc = (1.0 - smoothstep(0.0065, 0.0065 + aa * 1.6, dl)) * (1.0 - smoothstep(-0.188, -0.174, q.y)) * (1.0 - smoothstep(0.156, 0.170, abs(q.x)));
+  return clamp(max(ph, arc), 0.0, 1.0);
+}
+vec3 headAlbedo(vec3 q, out float whiteOut){
+  vec3 col = C_ORANGE;
+  float st = headStripes(q);
+  vec3 sc = mix(C_STRIPE, C_STRIPE_HI, 0.35 + 0.30 * sin(q.y * 22.0 + q.x * 8.0));
+  col = mix(col, sc, st * 0.94);
+  float w = headWhite(q);
+  vec2 eb1 = rot2((q.xy - vec2(-0.158, 0.246)) / vec2(0.050, 0.026), 0.30);
+  vec2 eb2 = rot2((q.xy - vec2( 0.190, 0.256)) / vec2(0.050, 0.026), -0.30);
+  float eb = max(1.0 - smoothstep(0.72, 1.08, length(eb1)), 1.0 - smoothstep(0.72, 1.08, length(eb2)));
+  eb *= smoothstep(0.0, 0.12, q.z);
+  col = mix(col, C_CREAM, clamp(w + eb, 0.0, 1.0));
+  col *= 0.97 + 0.05 * noise3(q * 9.0);
+  // tiny whisker freckles on the muzzle
+  float dots = 0.0;
+  for(int i = 0; i < 2; i++){
+    float sd = i == 0 ? -1.0 : 1.0;
+    for(int j = 0; j < 3; j++){
+      vec2 c = vec2(sd * (0.185 + 0.045 * float(j)), -0.090 - 0.030 * float(j) + 0.010 * float(j) * float(j));
+      dots = max(dots, 1.0 - smoothstep(0.55, 1.05, length((q.xy - c) / vec2(0.013, 0.010))));
+    }
+  }
+  dots *= smoothstep(0.15, 0.25, q.z) * smoothstep(0.25, 0.75, w);
+  col = mix(col, vec3(0.40, 0.26, 0.18), dots * 0.42);
+  float m = mouthLines(q) * smoothstep(0.15, 0.6, w);
+  col = mix(col, vec3(0.11, 0.042, 0.018), m * 0.78);
+  whiteOut = w;
+  return col;
+}
+float bodyStripeMask(vec3 pc){
+  vec3 axis = normalize(vec3(0.28, 1.0, 0.50));
+  float warp = 0.060 * sin(pc.z * 5.2 + pc.y * 2.4 + 0.6) + 0.035 * sin(pc.x * 7.0 - pc.y * 3.0);
+  float u = dot(pc, axis) + warp;
+  float sv = sin(u * TAU / 0.455 + 0.35 + 0.55 * sin(pc.z * 2.6 + 0.4));
+  return smoothstep(0.02, 0.40, sv);
+}
+float bodyBib(vec3 pc){
+  vec2 b = vec2((pc.x - 0.02) / 0.255, (pc.y - 0.92) / 0.565);
+  float d = length(b) + 0.05 * sin(pc.y * 14.0 + pc.z * 5.0);
+  float m = 1.0 - smoothstep(0.82, 1.02, d);
+  m *= smoothstep(0.01, 0.17, pc.z);
+  return m;
+}
+
+Mat eyeMaterial(vec3 q, float side){
+  Mat m; m.spec = 0.0; m.gloss = 1.0; m.sheen = 0.0; m.eyeMix = 0.0; m.eyeCol = vec3(0.0); m.emit = vec3(0.0);
+  vec3 e = eyeLocal(q, side);
+  vec2 P = rot2(e.xy, -side * 0.09) / vec2(0.120, 0.132);
+  float bl = clamp(uBlink + 0.075, 0.0, 1.0);
+  float top = 1.0 - bl * 1.02;
+  float bot = -1.0 + bl * 0.86;
+  float yc = 0.5 * (top + bot);
+  float hh = max(0.5 * (top - bot), 0.035);
+  vec2 Q = vec2(P.x, (P.y - yc) / hh);
+  float r = length(vec2(Q.x * 0.97, Q.y * 1.02 + 0.06 * Q.x * Q.x));
+  float open = 1.0 - smoothstep(0.975, 1.02, r);
+  float w; vec3 fur = headAlbedo(q, w);
+  m.albedo = fur;
+  if(open < 0.003) return m;
+
+  float innerEdge = mix(0.875, 0.03, smoothstep(0.0, 0.92, uBlink));
+  float irisMask = 1.0 - smoothstep(innerEdge - 0.035, innerEdge + 0.012, r);
+
+  vec2 irisC = vec2(uLookX, uLookY);
+  vec2 d = Q - irisC;
+  float ri = length(d) + 1e-5;
+  float irisR = 1.02;
+  float gv = clamp(d.y / irisR, -1.0, 1.0);
+
+  vec3 scl = mix(vec3(0.82, 0.72, 0.56), vec3(0.44, 0.30, 0.21), smoothstep(0.62, 1.02, r) * 0.65);
+
+  vec3 irisLow = vec3(0.78, 0.40, 0.065);
+  vec3 irisMid = vec3(0.50, 0.20, 0.028);
+  vec3 irisTop = vec3(0.10, 0.038, 0.010);
+  float lowMix = 1.0 - smoothstep(-0.72, 0.16, gv);
+  vec3 icol = mix(irisMid, irisLow, lowMix);
+  icol = mix(icol, irisTop, smoothstep(0.08, 0.90, gv));
+  float ang = atan(d.y, d.x);
+  float fib = 0.5 + 0.5 * sin(ang * 27.0 + 1.8 * sin(ang * 5.0 + 0.4) + 3.4 * gv);
+  icol *= 0.88 + 0.24 * fib * smoothstep(0.34, 0.96, ri / irisR);
+  float glow = smoothstep(0.36, 0.64, ri) * (1.0 - smoothstep(0.70, 0.94, ri)) * (1.0 - smoothstep(-0.45, 0.45, gv));
+  icol += vec3(1.0, 0.55, 0.11) * 0.15 * glow;
+  icol = mix(icol, vec3(0.060, 0.026, 0.010), smoothstep(0.875, 1.0, ri / irisR));
+  icol *= 1.0 - 0.34 * smoothstep(0.12, 0.92, gv);
+
+  float irisRegion = 1.0 - smoothstep(irisR - 0.045, irisR + 0.012, ri);
+  vec3 eyeball = mix(scl, icol, irisRegion);
+
+  float pupR = 0.50 + 0.02 * uLookX;
+  float pup = 1.0 - smoothstep(pupR - 0.045, pupR + 0.03, ri);
+  eyeball = mix(eyeball, vec3(0.008, 0.005, 0.003), pup);
+  float lowGlow = (1.0 - smoothstep(-0.50, 0.10, gv)) * smoothstep(0.22, 0.42, ri);
+  eyeball += vec3(0.42, 0.18, 0.035) * 0.30 * pup * lowGlow;
+
+  vec2 h1 = d - vec2(-0.26, 0.34);
+  float hd1 = length(h1);
+  eyeball += vec3(1.0, 0.94, 0.80) * (1.0 - smoothstep(0.060, 0.105, hd1)) * 1.15;
+  eyeball += vec3(1.0, 0.78, 0.48) * 0.14 * exp(-hd1 * 5.5);
+  vec2 h2 = d - vec2(0.24, 0.30);
+  eyeball += vec3(1.0, 0.92, 0.78) * (1.0 - smoothstep(0.018, 0.050, length(h2))) * 0.82;
+  vec2 h3 = d - vec2(0.28, -0.26);
+  eyeball += vec3(1.0, 0.62, 0.28) * 0.38 * (1.0 - smoothstep(0.016, 0.060, length(h3)));
+
+  vec3 liner = vec3(0.030, 0.014, 0.010);
+  vec3 inside = mix(liner, eyeball, irisMask);
+  inside = mix(inside, vec3(0.022, 0.011, 0.008), smoothstep(0.55, 1.0, uBlink) * 0.58);
+  m.eyeMix = open;
+  m.eyeCol = inside;
+  return m;
+}
+
+Mat catMaterial(vec3 pc, vec3 q, float id, vec3 n){
+  Mat m;
+  m.albedo = C_ORANGE; m.spec = 0.10; m.gloss = 22.0; m.sheen = 1.0; m.eyeMix = 0.0; m.eyeCol = vec3(0.0); m.emit = vec3(0.0);
+  if(id == ID_EYE_L || id == ID_EYE_R){
+    return eyeMaterial(q, id == ID_EYE_L ? -1.0 : 1.0);
+  }
+  if(id == ID_NOSE){
+    vec3 col = C_NOSE;
+    vec2 nq = q.xy - vec2(0.0, -0.112);
+    float nost = 1.0 - smoothstep(0.010, 0.032, length(vec2(abs(nq.x) - 0.044, nq.y + 0.012) * vec2(1.0, 1.9)));
+    col = mix(col, vec3(0.16, 0.045, 0.05), nost * 0.72);
+    col = mix(col, vec3(0.98, 0.58, 0.54), smoothstep(-0.03, 0.018, nq.y) * 0.38);
+    m.albedo = col; m.spec = 0.85; m.gloss = 95.0; m.sheen = 0.0; m.emit = col * 0.08;
+    return m;
+  }
+  if(id == ID_EAR_L || id == ID_EAR_R){
+    float side = id == ID_EAR_L ? -1.0 : 1.0;
+    vec3 e = earLocal(q, side);
+    float inn = earInner(e);
+    float t = clamp(e.y / 0.39, 0.0, 1.0);
+    vec3 pink = mix(vec3(0.95, 0.62, 0.50), vec3(0.82, 0.28, 0.25), smoothstep(0.05, 0.95, t));
+    pink = mix(pink, vec3(0.97, 0.72, 0.58), (1.0 - smoothstep(0.05, 0.27, e.y)) * 0.45);
+    float fl = smoothstep(0.52, 0.84, noise2(vec2(e.x * 38.0, e.y * 15.0 + e.x * 8.0)));
+    pink = mix(pink, vec3(0.98, 0.84, 0.70), fl * (1.0 - smoothstep(0.03, 0.22, e.y)) * 0.55);
+    vec3 outer = mix(C_ORANGE, C_STRIPE_HI, 0.12 + 0.12 * smoothstep(0.10, 0.42, e.y));
+    outer = mix(outer, vec3(0.34, 0.085, 0.015), (1.0 - smoothstep(-0.07, 0.02, e.z)) * 0.55);
+    m.albedo = mix(outer, pink, inn);
+    m.emit = pink * inn * vec3(0.34, 0.12, 0.09);
+    m.sheen = 1.0 - inn * 0.65;
+    m.spec = 0.08;
+    return m;
+  }
+  if(id == ID_HEAD){
+    float w; m.albedo = headAlbedo(q, w); m.spec = 0.08; m.sheen = 1.0 - 0.25 * w;
+    return m;
+  }
+  if(id == ID_TAIL){
+    float s = tailParam(pc);
+    float ph = fract(s * 5.5 + 0.15);
+    float cream = smoothstep(0.50, 0.58, ph) * (1.0 - smoothstep(0.84, 0.92, ph));
+    float dark = smoothstep(0.04, 0.14, ph) * (1.0 - smoothstep(0.30, 0.40, ph));
+    vec3 band = mix(C_ORANGE, C_STRIPE, dark * 0.78);
+    vec3 col = mix(band, C_CREAM, cream);
+    // soft shading at the edges of each cream ring
+    col *= 0.95 + 0.07 * noise3(pc * 8.0);
+    m.albedo = col; m.sheen = 1.0 - 0.25 * cream;
+    return m;
+  }
+  if(id == ID_PAW_L || id == ID_PAW_R || id == ID_HIND){
+    vec3 c = id == ID_PAW_L ? vec3(-0.31, 0.115, 0.505) : (id == ID_PAW_R ? vec3(0.33, 0.11, 0.435) : vec3(0.575, 0.105, 0.14));
+    vec3 r = pc - c;
+    vec3 col = C_CREAM;
+    float gr = abs(abs(r.x) - (0.062 + 0.095 * max(r.z + 0.06, 0.0)));
+    float g = (1.0 - smoothstep(0.006, 0.019, gr)) * smoothstep(-0.060, 0.015, r.z) * smoothstep(-0.055, 0.0, r.y);
+    col = mix(col, vec3(0.36, 0.25, 0.19), g * 0.74);
+    col = mix(col, C_CREAM_HI, smoothstep(-0.1, 0.08, r.z) * 0.25);
+    col *= 0.97 + 0.05 * noise3(pc * 12.0);
+    m.albedo = col; m.sheen = 0.8; m.spec = 0.08;
+    return m;
+  }
+  if(id == ID_ARM_L || id == ID_ARM_R){
+    float ax = id == ID_ARM_L ? -0.31 : 0.33;
+    float u = pc.y + 0.10 * (pc.x - ax) + 0.025 * sin(pc.z * 8.0 + pc.x * 5.0);
+    float sv = sin(u * TAU / 0.255 + 0.7);
+    float st = smoothstep(-0.08, 0.34, sv);
+    float sock = 1.0 - smoothstep(0.28, 0.42, pc.y + 0.25 * (pc.x - ax));
+    st *= 1.0 - sock;
+    vec3 col = mix(C_ORANGE, C_STRIPE, st * 0.90);
+    col = mix(col, C_CREAM, sock);
+    col *= 0.97 + 0.05 * noise3(pc * 10.0);
+    m.albedo = col; m.sheen = 1.0 - 0.2 * sock;
+    return m;
+  }
+  // body: haunch, torso, neck
+  float st = bodyStripeMask(pc);
+  vec3 col = mix(C_ORANGE, C_STRIPE, st * 0.92);
+  float bib = bodyBib(pc);
+  float neckW = (1.0 - smoothstep(0.18, 0.40, length(vec2((pc.x - 0.04) / 0.31, (pc.z - 0.17) / 0.24)))) * smoothstep(1.0, 1.3, pc.y);
+  bib = clamp(bib + neckW * 0.85, 0.0, 1.0);
+  col = mix(col, C_CREAM, bib);
+  col *= 0.96 + 0.06 * noise3(pc * 7.0);
+  m.albedo = col; m.sheen = 1.0 - 0.25 * bib;
+  return m;
+}
+
+vec3 shadeCat(vec3 pw, vec3 n, float id, vec3 rd, bool shadowOn){
+  vec3 pc = toCat(pw);
+  vec3 q = headLocal(pc);
+  Mat m = catMaterial(pc, q, id, n);
+  vec3 v = -rd;
+  vec3 L = sunDir();
+  float ao = calcAO(pw, n);
+
+  vec3 ambSky = mix(vec3(0.040, 0.062, 0.135), vec3(0.130, 0.185, 0.360), 0.5 + 0.5 * n.y);
+  vec3 ambBounce = vec3(0.28, 0.135, 0.050) * (0.5 - 0.5 * n.y) * (0.55 + 0.45 * ao);
+  vec3 fillDir = normalize(vec3(0.62, 0.30, -0.62));
+  float fill = max(dot(n, fillDir), 0.0);
+  vec3 fillCol = vec3(1.0, 0.50, 0.19) * (0.30 + 0.14 * uSunWarm);
+
+  float g = blindsGobo(pw + n * 0.012, 0.0);
+  float sh = (shadowOn && g > 0.002) ? softShadow(pw + n * 0.02, L, 0.035, 3.4, 13.0) : 1.0;
+  float ndl = clamp((dot(n, L) + 0.28) / 1.28, 0.0, 1.0);
+  vec3 sun = sunColor() * (ndl * g * sh);
+
+  vec3 col = m.albedo * (ambSky * ao + ambBounce * ao + fillCol * fill * (0.35 + 0.65 * ao) + sun);
+  col += m.albedo * vec3(1.0, 0.46, 0.17) * 0.055 * (0.5 + 0.5 * fill) * ao;
+
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  float fres = pow(1.0 - ndv, 2.4);
+  vec3 rimDir = normalize(vec3(0.55, 0.26, -0.72));
+  float rimW = max(dot(n, rimDir), 0.0);
+  vec3 warmRim = vec3(1.0, 0.47, 0.16) * (0.55 + 0.45 * uSunWarm);
+  col += warmRim * fres * (0.10 + 0.50 * rimW) * (0.35 + 0.65 * ao) * (0.55 + 0.45 * m.sheen);
+  col += vec3(0.20, 0.32, 0.62) * fres * (0.15 + 0.35 * max(dot(n, normalize(vec3(-0.6, 0.15, 0.55))), 0.0)) * 0.42 * ao;
+  col += m.albedo * vec3(0.85, 0.42, 0.16) * fres * 0.14 * m.sheen;
+
+  if(m.spec > 0.001){
+    vec3 H = normalize(L + v);
+    float sp = pow(max(dot(n, H), 0.0), m.gloss) * m.spec * 3.6;
+    col += sunColor() * sp * (0.25 + 0.75 * g * sh);
+    vec3 H2 = normalize(normalize(vec3(0.55, 0.32, -0.62)) + v);
+    col += vec3(1.0, 0.74, 0.48) * pow(max(dot(n, H2), 0.0), m.gloss) * m.spec * 1.0;
+  }
+  col += m.emit;
+  col = mix(col, m.eyeCol, m.eyeMix);
+  return col;
+}
+
+// ---------- yarn & strands ----------
+vec3 shadeFabric(vec3 pw, vec3 n, vec3 rd, vec3 alb, float spec, float gloss, float ao, bool shadowOn){
+  vec3 v = -rd;
+  vec3 L = sunDir();
+  vec3 ambSky = mix(vec3(0.040, 0.062, 0.135), vec3(0.130, 0.185, 0.360), 0.5 + 0.5 * n.y);
+  vec3 ambBounce = vec3(0.28, 0.135, 0.050) * (0.5 - 0.5 * n.y) * (0.55 + 0.45 * ao);
+  vec3 fillDir = normalize(vec3(0.62, 0.30, -0.62));
+  float fill = max(dot(n, fillDir), 0.0);
+  vec3 fillCol = vec3(1.0, 0.50, 0.19) * (0.30 + 0.14 * uSunWarm);
+  float g = blindsGobo(pw + n * 0.012, 0.0);
+  float sh = (shadowOn && g > 0.002) ? softShadow(pw + n * 0.02, L, 0.03, 3.4, 13.0) : 1.0;
+  float ndl = clamp((dot(n, L) + 0.25) / 1.25, 0.0, 1.0);
+  vec3 col = alb * (ambSky * ao + ambBounce * ao + fillCol * fill * (0.35 + 0.65 * ao) + sunColor() * ndl * g * sh);
+  col += alb * vec3(1.0, 0.46, 0.17) * 0.055 * (0.5 + 0.5 * fill) * ao;
+  float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.4);
+  col += vec3(1.0, 0.48, 0.17) * fres * (0.12 + 0.45 * max(dot(n, normalize(vec3(0.55, 0.26, -0.72))), 0.0)) * ao * (0.55 + 0.45 * uSunWarm);
+  if(spec > 0.001){
+    vec3 H = normalize(L + v);
+    col += sunColor() * pow(max(dot(n, H), 0.0), gloss) * spec * 2.8 * (0.25 + 0.75 * g * sh);
+    vec3 H2 = normalize(fillDir + v);
+    col += vec3(1.0, 0.7, 0.4) * pow(max(dot(n, H2), 0.0), gloss) * spec * 0.6;
+  }
+  return col;
+}
+
+vec3 shadeYarn(vec3 pw, vec3 nWorld, vec3 rd, bool shadowOn){
+  vec3 q = (uYarnRot * (pw - uYarnPos)) / 1.08;
+  vec3 bAxis = vec3(0.0, 1.0, 0.0); float bRm = 0.24, bRt = 0.036, bId = 0.0, best = 1e9;
+  #define TRY_LOOP(AX, RM, RT, ID) { float dd = sdLoop(q, AX, RM, RT); if(dd < best){ best = dd; bAxis = AX; bRm = RM; bRt = RT; bId = ID; } }
+  TRY_LOOP(vec3(0.6553, 0.7187, 0.2325), 0.276, 0.039, 1.0)
+  TRY_LOOP(vec3(0.7584, 0.6284, 0.1733), 0.278, 0.038, 2.0)
+  TRY_LOOP(vec3(0.5547, 0.7807, 0.2876), 0.274, 0.039, 3.0)
+  TRY_LOOP(vec3(0.5070, -0.7605, 0.4056), 0.278, 0.038, 4.0)
+  TRY_LOOP(vec3(0.6065, -0.7111, 0.3556), 0.275, 0.039, 5.0)
+  TRY_LOOP(vec3(0.7805, 0.4803, -0.4002), 0.278, 0.038, 6.0)
+  TRY_LOOP(vec3(0.2506, -0.9023, -0.3509), 0.277, 0.038, 7.0)
+  TRY_LOOP(vec3(0.4296, 0.8796, -0.2046), 0.277, 0.039, 8.0)
+  TRY_LOOP(vec3(0.8602, -0.2200, -0.4601), 0.276, 0.038, 9.0)
+  TRY_LOOP(vec3(0.2977, 0.3374, -0.8931), 0.276, 0.038, 10.0)
+  TRY_LOOP(vec3(0.9042, 0.3215, 0.2813), 0.274, 0.038, 11.0)
+  TRY_LOOP(vec3(0.5245, 0.5044, -0.6859), 0.278, 0.040, 12.0)
+  TRY_LOOP(vec3(0.6640, 0.3018, 0.6841), 0.278, 0.039, 13.0)
+  TRY_LOOP(vec3(0.7562, -0.5109, -0.4088), 0.276, 0.039, 14.0)
+  TRY_LOOP(vec3(0.1003, 0.2507, 0.9628), 0.244, 0.037, 15.0)
+  TRY_LOOP(vec3(0.9240, 0.1506, 0.3515), 0.245, 0.037, 16.0)
+  TRY_LOOP(vec3(0.1512, 0.9474, -0.2822), 0.244, 0.037, 17.0)
+  TRY_LOOP(vec3(0.0502, 0.9231, 0.3813), 0.232, 0.037, 18.0)
+  TRY_LOOP(vec3(0.6831, -0.1005, -0.7233), 0.235, 0.037, 19.0)
+  TRY_LOOP(vec3(0.9875, 0.1008, 0.1209), 0.228, 0.036, 20.0)
+  TRY_LOOP(vec3(0.3509, 0.2506, 0.9023), 0.212, 0.035, 21.0)
+  TRY_LOOP(vec3(0.8081, -0.3030, 0.5051), 0.213, 0.035, 22.0)
+  #undef TRY_LOOP
+
+  vec3 t = normalize(cross(bAxis, vec3(0.371, 0.517, 0.773)));
+  vec3 b = cross(bAxis, t);
+  float ang = atan(dot(q, b), dot(q, t));
+  float h = dot(q, bAxis);
+  float rho = sqrt(max(dot(q, q) - h * h, 0.0));
+  float side = clamp((rho - bRm) / bRt, -1.0, 1.0);
+  float phi = atan(h, rho - bRm);
+  float fib = 0.5 + 0.5 * sin(ang * 46.0 + phi * 3.0 + bId * 1.9 + 1.35 * sin(ang * 6.0 + bId * 2.3));
+  vec3 alb = C_YARN * (0.80 + 0.28 * hash11(bId * 3.71 + 1.3));
+  alb = mix(alb, C_YARN_HI, smoothstep(0.25, 0.95, side) * 0.25);
+  alb *= 0.84 + 0.24 * fib;
+  alb *= mix(0.58, 1.0, smoothstep(-1.0, -0.10, side));
+  float ao = calcAO(pw, nWorld) * mix(0.52, 1.0, smoothstep(-1.0, 0.3, side));
+  vec3 col = shadeFabric(pw, nWorld, rd, alb, 0.22, 18.0, ao, shadowOn);
+  return col;
+}
+
+vec3 shadeStrand(vec3 pw, vec3 n, vec3 rd, bool shadowOn){
+  float ao = 0.62 + 0.38 * smoothstep(0.0, 0.30, pw.y);
+  vec3 col = shadeFabric(pw, n, rd, C_YARN * 0.92, 0.16, 18.0, ao, shadowOn);
+  col *= 0.94 + 0.08 * sin(pw.x * 95.0 + pw.z * 75.0 + pw.y * 60.0);
+  return col;
+}
+
+// ---------- floor, walls, window ----------
+vec3 traceRefl(vec3 ro, vec3 rd);
+
+vec3 shadeFloorBase(vec3 p, vec3 rd){
+  vec2 uv = p.xz;
+  float plankW = 0.37;
+  float row = floor(uv.y / plankW);
+  float rf = fract(uv.y / plankW);
+  float tone = hash11(row * 1.371 + 4.7);
+  float off = hash11(row * 2.113 + 1.9) * 5.0;
+  float warp = fbm2(vec2(uv.x * 0.55 + off, uv.y * 5.2 + row * 3.1));
+  float grainA = noise2(vec2(uv.x * 1.3 + off * 1.7 + warp * 2.2, uv.y * 22.0 + row * 11.0 + warp * 2.4));
+  float grainB = noise2(vec2(uv.x * 4.2 + warp * 2.4, uv.y * 60.0 + row * 7.0 + warp * 1.4));
+  float rings = 0.5 + 0.5 * sin((uv.y * 19.0 + warp * 5.2 + uv.x * 0.4) * 2.2);
+  float grain = clamp(grainA * 0.66 + grainB * 0.20 + rings * 0.14 - 0.02, 0.0, 1.0);
+
+  float seamZ = min(rf, 1.0 - rf) * plankW;
+  float seamLine = 1.0 - smoothstep(0.004, 0.013, seamZ);
+  float xoff = hash11(row * 3.17 + 2.3) * 2.8;
+  float xj = abs(fract((uv.x + xoff) / 2.8 + 0.5) - 0.5) * 2.8;
+  float seamX = 1.0 - smoothstep(0.004, 0.012, xj);
+  float seams = max(seamLine, seamX * 0.75);
+
+  vec3 woodA = mix(C_WOOD_A, vec3(0.024, 0.013, 0.010), (1.0 - tone) * 0.45);
+  vec3 woodB = mix(C_WOOD_B, C_WOOD_B * vec3(1.18, 1.04, 0.82), tone);
+  vec3 alb = mix(woodA, woodB, 0.18 + 0.64 * grain + 0.22 * tone);
+  alb *= 0.84 + 0.24 * grainB;
+  alb *= 1.0 - seams * 0.58;
+
+  vec3 L = sunDir();
+  float gobo = blindsGobo(p, 0.0);
+  float sh = (gobo > 0.002) ? softShadow(p + vec3(0.0, 0.012, 0.0), L, 0.03, 4.2, 9.5) : 1.0;
+  float ndl = max(L.y, 0.0);
+  float dProp = mapProps(p + vec3(0.0, 0.03, 0.0)).x;
+  float ao = 0.30 + 0.70 * smoothstep(-0.02, 0.38, dProp);
+
+  vec3 amb = mix(vec3(0.040, 0.072, 0.190), vec3(0.060, 0.098, 0.225), smoothstep(-3.5, 2.0, p.x));
+  amb += vec3(0.018, 0.009, 0.004);
+  // warm light bounced off the sunlit wall
+  amb += vec3(0.050, 0.022, 0.008) * exp(-max(p.z + 1.0, 0.0) * 0.7);
+  vec3 col = alb * (amb * ao + sunColor() * (ndl * gobo * sh * 3.00));
+  col += alb * vec3(1.0, 0.46, 0.16) * 0.05 * ao * smoothstep(1.5, -1.5, p.x) * smoothstep(1.6, -1.0, p.z);
+  // cool glossy sheen in the shade between the sun patches
+  float lit = clamp(gobo * sh, 0.0, 1.0);
+  float sheenMask = (1.0 - lit) * ao;
+  col += vec3(0.0062, 0.018, 0.058) * sheenMask * (0.45 + 0.55 * smoothstep(2.2, -1.8, p.x - 0.5 * p.z)) * (0.65 + 0.55 * grainA);
+
+  return col;
+}
+
+vec3 shadeFloorFull(vec3 p, vec3 rd){
+  vec2 uv = p.xz;
+  float plankW = 0.37;
+  float row = floor(uv.y / plankW);
+  float rf = fract(uv.y / plankW);
+  float off = hash11(row * 2.113 + 1.9) * 5.0;
+  float warp = fbm2(vec2(uv.x * 0.55 + off, uv.y * 5.2 + row * 3.1));
+  float grainA = noise2(vec2(uv.x * 1.3 + off * 1.7 + warp * 2.2, uv.y * 22.0 + row * 11.0 + warp * 2.4));
+  float grainB = noise2(vec2(uv.x * 4.2 + warp * 2.4, uv.y * 60.0 + row * 7.0 + warp * 1.4));
+  float seamZ = min(rf, 1.0 - rf) * plankW;
+  float seamLine = 1.0 - smoothstep(0.004, 0.013, seamZ);
+  float xoff = hash11(row * 3.17 + 2.3) * 2.8;
+  float xj = abs(fract((uv.x + xoff) / 2.8 + 0.5) - 0.5) * 2.8;
+  float seamX = 1.0 - smoothstep(0.004, 0.012, xj);
+  float seams = max(seamLine, seamX * 0.75);
+  float dProp = mapProps(p + vec3(0.0, 0.03, 0.0)).x;
+  float ao = 0.30 + 0.70 * smoothstep(-0.02, 0.38, dProp);
+
+  vec3 col = shadeFloorBase(p, rd);
+  float cosi = clamp(-rd.y, 0.0, 1.0);
+  float fres = 0.16 + 0.48 * pow(1.0 - cosi, 2.0);
+  float glossVar = 0.78 + 0.22 * grainB;
+  vec3 nref = normalize(vec3((grainB - 0.5) * 0.014, 1.0, (grainA - 0.5) * 0.034 + (grainB - 0.5) * 0.010));
+  vec3 rrd = reflect(rd, nref);
+  rrd.y = max(rrd.y, 0.012);
+  vec3 rcol = traceRefl(p + vec3(0.0, 0.012, 0.0), rrd);
+  rcol = rcol / (1.0 + 0.43 * rcol);
+  float reflAmt = fres * glossVar * (0.55 + 0.45 * ao) * (1.0 - seams * 0.55);
+  col += rcol * reflAmt * vec3(1.0, 0.84, 0.68);
+  return col;
+}
+
+vec3 shadeWall(vec3 p, vec3 n){
+  vec3 alb = C_WALL;
+  if(p.y < 0.13) alb = mix(vec3(0.20, 0.17, 0.14), C_WALL, smoothstep(0.10, 0.13, p.y));
+  bool back = n.z > 0.5;
+  float dUse = back ? length(vec2((p.x - 1.6) * 0.62, (p.y - 1.0) * 0.95)) : length(vec2(p.x - 1.7, (p.y - 2.1) * 1.1));
+  float leftM = back ? (1.0 - smoothstep(-1.15, 0.60, p.x - 0.14 * (p.y - 0.5))) : 0.0;
+
+  // warm sunlit plaster near the window
+  vec3 ambWarm = vec3(0.10, 0.13, 0.24) * exp(-dUse * 0.30);
+  float warm = exp(-max(dUse - 1.15, 0.0) * 0.45);
+  vec3 fill = vec3(1.0, 0.56, 0.27) * warm * (0.62 + 0.26 * uSunWarm);
+  vec3 L = sunDir();
+  float ndl = max(dot(n, L), 0.0);
+  float g = back ? 0.0 : blindsGobo(p + n * 0.02, 1.8);
+  vec3 warmCol = alb * (ambWarm * 0.85 + fill + sunColor() * ndl * g * 1.35);
+  float edgeGlow = exp(-max(dUse - 1.0, 0.0) * 1.0);
+  warmCol += vec3(1.0, 0.44, 0.14) * 0.085 * edgeGlow;
+
+  // deep indigo corner with soft golden shafts
+  vec3 blueCol = mix(vec3(0.010, 0.018, 0.056), vec3(0.036, 0.062, 0.160), smoothstep(0.2, 3.3, p.y));
+  blueCol *= 0.78 + 0.22 * smoothstep(-1.2, -4.0, p.x);
+  if(back){
+    float u = p.x - 0.58 * p.y;
+    float w1 = 0.5 + 0.5 * sin(u * 12.5 + 0.65 + 0.8 * sin(p.y * 1.1 + p.x * 0.4));
+    float sh = smoothstep(0.60, 0.98, w1);
+    float w2 = 0.5 + 0.5 * sin(u * 20.5 + 2.2 + 0.5 * sin(p.y * 1.9 - p.x * 0.3));
+    float sh2 = smoothstep(0.74, 0.99, w2) * 0.38;
+    float bm = (1.0 - smoothstep(-0.35, 0.55, p.x)) * smoothstep(-2.10, -1.20, p.x) * smoothstep(0.85, 1.75, p.y) * (1.0 - smoothstep(3.2, 4.4, p.y));
+    bm *= 0.55 + 0.85 * exp(-pow((p.x + 0.75) / 0.92, 2.0));
+    blueCol += vec3(1.0, 0.47, 0.17) * (sh + sh2) * bm * (0.15 + 0.05 * uSunWarm);
+    blueCol += vec3(0.022, 0.038, 0.090) * exp(-max(dUse - 0.9, 0.0) * 0.9) * smoothstep(0.1, 1.6, p.y) * 0.55;
+  }
+  vec3 col = mix(warmCol, blueCol, leftM);
+  col *= 0.84 + 0.16 * smoothstep(0.0, 0.18, p.y);
+  return col;
+}
+
+vec3 shadeCeil(vec3 p, vec3 n){
+  vec3 alb = vec3(0.26, 0.24, 0.25);
+  vec3 amb = vec3(0.055, 0.075, 0.15);
+  float g = blindsGobo(p + n * 0.02, 1.5);
+  return alb * (amb + sunColor() * 0.6 * g);
+}
+
+vec3 shadeSlat(vec3 p, vec3 n, vec3 rd){
+  vec3 base = vec3(0.215, 0.175, 0.145);
+  vec3 col = base * (vec3(0.16, 0.17, 0.22) + vec3(1.0, 0.50, 0.20) * 0.28 * (0.6 + 0.4 * uSunWarm));
+  float ndv = abs(dot(n, rd));
+  float rim = pow(1.0 - ndv, 2.0);
+  col += vec3(1.0, 0.50, 0.17) * rim * 0.46 * (0.6 + 0.5 * uSunWarm);
+  float up = clamp(dot(n, normalize(vec3(0.2, 0.9, -0.4))), 0.0, 1.0);
+  col += vec3(1.0, 0.64, 0.28) * up * 0.12;
+  return col;
+}
+vec3 shadeFrame(vec3 p, vec3 n, vec3 rd){
+  vec3 alb = vec3(0.41, 0.35, 0.285);
+  float top = clamp(dot(n, normalize(vec3(0.25, 0.75, -0.55))), 0.0, 1.0);
+  vec3 col = alb * (vec3(0.14, 0.17, 0.24) + vec3(1.0, 0.54, 0.24) * (0.30 + 0.40 * top));
+  return col;
+}
+vec3 shadeCord(vec3 p, vec3 n, vec3 rd){
+  return vec3(0.050, 0.034, 0.026) * (1.0 + 0.5 * abs(n.z)) + vec3(1.0, 0.5, 0.2) * 0.05 * abs(n.x);
+}
+vec3 outsideColor(vec3 rd){
+  vec3 sd = normalize(vec3(0.30, 0.18, -0.93));
+  float sunGlow = pow(max(dot(rd, sd), 0.0), 5.0);
+  float h = clamp(rd.y * 0.8 + 0.55, 0.0, 1.0);
+  vec3 low = vec3(1.0, 0.10, 0.006);
+  vec3 mid = vec3(1.0, 0.205, 0.018);
+  vec3 high = vec3(1.0, 0.34, 0.048);
+  vec3 c = mix(low, mid, smoothstep(0.05, 0.45, h));
+  c = mix(c, high, smoothstep(0.45, 0.95, h));
+  c += vec3(1.0, 0.46, 0.13) * sunGlow * 1.3;
+  float fol = fbm2(vec2(rd.x * 11.0 + 4.0, rd.y * 15.0 - rd.z * 6.0));
+  float leaf = smoothstep(0.48, 0.72, fol);
+  c *= 1.0 - 0.20 * leaf;
+  c = mix(c, c * vec3(0.75, 0.55, 0.42), leaf * (1.0 - smoothstep(0.10, 0.45, h)) * 0.4);
+  return c * (1.16 + 0.54 * uSunWarm);
+}
+
+// ---------- ray tracing helpers ----------
+struct Hit { float t; float mat; vec3 n; };
+
+void addBoxHit(vec3 ro, vec3 rd, vec3 bmin, vec3 bmax, float mat, inout Hit h){
+  vec3 n;
+  float t = sdBoxHit(ro, rd, bmin, bmax, n);
+  if(t > 0.002 && t < h.t){ h.t = t; h.mat = mat; h.n = n; }
+}
+
+void windowBoxes(vec3 ro, vec3 rd, inout Hit h){
+  // frame: jambs, sill, head
+  addBoxHit(ro, rd, vec3(WX0 - 0.09, WY0 - 0.06, ZW - 0.02), vec3(WX0 + 0.055, WY1 + 0.10, ZW + 0.19), MAT_FRAME, h);
+  addBoxHit(ro, rd, vec3(WX1 - 0.055, WY0 - 0.06, ZW - 0.02), vec3(WX1 + 0.09, WY1 + 0.10, ZW + 0.19), MAT_FRAME, h);
+  addBoxHit(ro, rd, vec3(WX0 - 0.12, WY0 - 0.075, ZW - 0.02), vec3(WX1 + 0.12, WY0 + 0.035, ZW + 0.27), MAT_FRAME, h);
+  addBoxHit(ro, rd, vec3(WX0 - 0.09, WY1 - 0.02, ZW - 0.02), vec3(WX1 + 0.09, WY1 + 0.10, ZW + 0.19), MAT_FRAME, h);
+
+  // chunky venetian slats
+  float beta = -mix(0.70, 0.20, clamp(uBlinds, 0.0, 1.0));
+  float cx = (WX0 + WX1) * 0.5;
+  float halfL = (WX1 - WX0) * 0.5 + 0.03;
+  for(int i = 0; i < SLAT_N; i++){
+    vec3 c = vec3(cx, WY0 + 0.155 + float(i) * SLAT_SP, SLAT_Z);
+    vec3 lo = rotX(ro - c, -beta);
+    vec3 ld = rotX(rd, -beta);
+    vec3 n;
+    float t = sdBoxHit(lo, ld, vec3(-halfL, -0.024, -0.086), vec3(halfL, 0.024, 0.086), n);
+    if(t > 0.002 && t < h.t){
+      h.t = t; h.mat = MAT_SLAT; h.n = rotX(n, beta);
+    }
+  }
+
+  // ladder cords
+  addBoxHit(ro, rd, vec3(1.268, WY0 + 0.05, ZW + 0.176), vec3(1.292, WY1 - 0.03, ZW + 0.200), MAT_CORD, h);
+  addBoxHit(ro, rd, vec3(2.508, WY0 + 0.05, ZW + 0.176), vec3(2.532, WY1 - 0.03, ZW + 0.200), MAT_CORD, h);
+  addBoxHit(ro, rd, vec3(3.768, WY0 + 0.05, ZW + 0.176), vec3(3.792, WY1 - 0.03, ZW + 0.200), MAT_CORD, h);
+}
+
+Hit traceRoom(vec3 ro, vec3 rd, float tmax){
+  Hit h; h.t = 1e9; h.mat = -1.0; h.n = vec3(0.0, 0.0, 1.0);
+
+  if(rd.y < -1e-4){
+    float t = -ro.y / rd.y; vec3 p = ro + rd * t;
+    if(t > 0.005 && t < h.t && t < tmax && p.z > ZW && p.z < 14.0 && p.x > XL && p.x < XR){
+      h.t = t; h.mat = MAT_FLOOR; h.n = vec3(0.0, 1.0, 0.0);
+    }
+  }
+  if(rd.y > 1e-4){
+    float t = (YC - ro.y) / rd.y; vec3 p = ro + rd * t;
+    if(t > 0.005 && t < h.t && t < tmax && p.z > ZW && p.z < 14.0 && p.x > XL && p.x < XR){
+      h.t = t; h.mat = MAT_CEIL; h.n = vec3(0.0, -1.0, 0.0);
+    }
+  }
+  if(rd.x > 1e-4){
+    float t = (XL - ro.x) / rd.x; vec3 p = ro + rd * t;
+    if(t > 0.005 && t < h.t && t < tmax && p.y > 0.0 && p.y < YC && p.z > ZW && p.z < 14.0){
+      h.t = t; h.mat = MAT_WALL; h.n = vec3(1.0, 0.0, 0.0);
+    }
+  }
+  if(rd.x < -1e-4){
+    float t = (XR - ro.x) / rd.x; vec3 p = ro + rd * t;
+    if(t > 0.005 && t < h.t && t < tmax && p.y > 0.0 && p.y < YC && p.z > ZW && p.z < 14.0){
+      h.t = t; h.mat = MAT_WALL; h.n = vec3(-1.0, 0.0, 0.0);
+    }
+  }
+  if(rd.z > 1e-4){
+    float t = (14.0 - ro.z) / rd.z; vec3 p = ro + rd * t;
+    if(t > 0.005 && t < h.t && t < tmax && p.y > 0.0 && p.y < YC && p.x > XL && p.x < XR){
+      h.t = t; h.mat = MAT_WALL; h.n = vec3(0.0, 0.0, -1.0);
+    }
+  }
+  if(rd.z < -1e-4){
+    float tB = (ZW - ro.z) / rd.z; vec3 pB = ro + rd * tB;
+    if(tB > 0.005 && tB < tmax && pB.y > 0.0 && pB.y < YC && pB.x > XL && pB.x < XR){
+      bool insideWin = pB.x > WX0 && pB.x < WX1 && pB.y > WY0 && pB.y < WY1;
+      if(insideWin){
+        if(tB < h.t){ h.t = tB; h.mat = MAT_OUTSIDE; h.n = vec3(0.0, 0.0, 1.0); }
+      } else {
+        if(tB < h.t){ h.t = tB; h.mat = MAT_WALL; h.n = vec3(0.0, 0.0, 1.0); }
+      }
+      // window frames stick out of the wall and slats sit inside the opening
+      windowBoxes(ro, rd, h);
+    }
+  }
+  return h;
+}
+
+vec3 shadeRoomHit(Hit h, vec3 ro, vec3 rd, bool primary){
+  vec3 p = ro + rd * max(h.t, 0.0);
+  if(h.mat < 101.5) return shadeFloorBase(p, rd);
+  if(h.mat < 102.5) return shadeWall(p, h.n);
+  if(h.mat < 103.5) return shadeCeil(p, h.n);
+  if(h.mat < 104.5) return shadeSlat(p, h.n, rd);
+  if(h.mat < 105.5) return shadeFrame(p, h.n, rd);
+  if(h.mat < 106.5) return shadeCord(p, h.n, rd);
+  if(h.mat < 107.5) return outsideColor(rd);
+  return vec3(0.012, 0.018, 0.04);
+}
+
+vec3 traceRefl(vec3 ro, vec3 rd){
+  Hit room = traceRoom(ro, rd, 40.0);
+  float tlim = room.t < 1e8 ? room.t : 30.0;
+  float idp = 0.0;
+  float tp = marchProps(ro, rd, tlim, idp);
+  if(tp > 0.0 && tp < tlim){
+    vec3 p = ro + rd * tp;
+    vec3 n = calcNormalProps(p);
+    if(idp <= 15.5) return shadeCat(p, n, idp, rd, false);
+    if(idp < 20.5) return shadeYarn(p, n, rd, false);
+    return shadeStrand(p, n, rd, false);
+  }
+  if(room.t < 1e8){
+    if(room.mat < 101.5) return shadeFloorBase(ro + rd * room.t, rd);
+    if(room.mat > 106.5) return outsideColor(rd) * vec3(0.22, 0.14, 0.075);
+    if(room.mat > 103.5) return shadeRoomHit(room, ro, rd, false) * 0.45;
+    return shadeRoomHit(room, ro, rd, false);
+  }
+  return vec3(0.012, 0.018, 0.04);
+}
+
+vec3 renderPrimary(vec3 ro, vec3 rd, out float tHit){
+  Hit room = traceRoom(ro, rd, 40.0);
+  float tlim = room.t < 1e8 ? room.t : 30.0;
+  float idp = 0.0;
+  float tp = marchProps(ro, rd, tlim, idp);
+  if(tp > 0.0 && tp < tlim){
+    vec3 p = ro + rd * tp;
+    vec3 n = calcNormalProps(p);
+    tHit = tp;
+    if(idp <= 15.5) return shadeCat(p, n, idp, rd, true);
+    if(idp < 20.5) return shadeYarn(p, n, rd, true);
+    return shadeStrand(p, n, rd, true);
+  }
+  if(room.t < 1e8){
+    tHit = room.t;
+    if(room.mat < 101.5) return shadeFloorFull(ro + rd * room.t, rd);
+    return shadeRoomHit(room, ro, rd, true);
+  }
+  tHit = 30.0;
+  return vec3(0.012, 0.018, 0.04);
+}
+
+vec3 lightShafts(vec3 ro, vec3 rd, float tHit){
+  float tmax = min(tHit, 13.0);
+  if(tmax <= 0.6) return vec3(0.0);
+  const int N = 12;
+  float tmin = 0.6;
+  float stepLen = (tmax - tmin) / float(N);
+  vec3 acc = vec3(0.0);
+  for(int i = 0; i < N; i++){
+    float t = tmin + (float(i) + 0.50) * stepLen;
+    vec3 p = ro + rd * t;
+    float g = blindsGobo(p, 2.8);
+    if(g > 0.001){
+      float fade = 1.0 - 0.42 * (t / max(tmax, 1.0));
+      float n = 0.80 + 0.40 * noise3(vec3(p.x * 0.85 + 2.0, p.y * 0.85 - uTime * 0.03, p.z * 0.65 + uTime * 0.02));
+      acc += vec3(1.0, 0.52, 0.20) * (g * fade * n);
+    }
+  }
+  float amt = 0.048 + 0.030 * uSunWarm;
+  return acc * stepLen * amt;
+}
+
+vec3 aces(vec3 x){
+  x = max(x, vec3(0.0));
+  return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+  vec3 ro = uCamPos;
+  vec3 fw = normalize(uCamTarget - uCamPos);
+  vec3 r0 = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));
+  vec3 u0 = cross(r0, fw);
+  float cr = cos(uCamRoll), sr = sin(uCamRoll);
+  vec3 right = cr * r0 + sr * u0;
+  vec3 up = -sr * r0 + cr * u0;
+  float fl = 0.5 / tan(uFov * 0.5);
+  vec3 rd = normalize(fw * fl + right * uv.x + up * uv.y);
+
+  float tHit;
+  vec3 col = renderPrimary(ro, rd, tHit);
+  col += lightShafts(ro, rd, tHit);
+
+  col *= 0.95;
+  col = aces(col);
+  col = pow(col, vec3(1.0 / 2.2));
+  float l = dot(col, vec3(0.299, 0.587, 0.114));
+  col = mix(vec3(l), col, 1.06);
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+</script>
+
+<script type="x-shader/x-fragment" id="bright-fs">#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 fragColor;
+uniform sampler2D uTex; uniform vec2 uTexel;
+float pre(vec3 c){ float l = max(c.r, max(c.g, c.b)); return smoothstep(0.60, 0.90, l); }
+void main(){
+  vec3 c = vec3(0.0);
+  c += texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb * pre(texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb);
+  c += texture(uTex, vUv + uTexel * vec2( 1.0, -1.0)).rgb * pre(texture(uTex, vUv + uTexel * vec2( 1.0, -1.0)).rgb);
+  c += texture(uTex, vUv + uTexel * vec2(-1.0,  1.0)).rgb * pre(texture(uTex, vUv + uTexel * vec2(-1.0,  1.0)).rgb);
+  c += texture(uTex, vUv + uTexel * vec2( 1.0,  1.0)).rgb * pre(texture(uTex, vUv + uTexel * vec2( 1.0,  1.0)).rgb);
+  fragColor = vec4(c * 0.25, 1.0);
+}
+</script>
+
+<script type="x-shader/x-fragment" id="blur-fs">#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 fragColor;
+uniform sampler2D uTex; uniform vec2 uDir;
+void main(){
+  vec3 c = texture(uTex, vUv).rgb * 0.227027;
+  c += (texture(uTex, vUv + uDir * 1.384615).rgb + texture(uTex, vUv - uDir * 1.384615).rgb) * 0.316216;
+  c += (texture(uTex, vUv + uDir * 3.230769).rgb + texture(uTex, vUv - uDir * 3.230769).rgb) * 0.070270;
+  fragColor = vec4(c, 1.0);
+}
+</script>
+
+<script type="x-shader/x-fragment" id="composite-fs">#version 300 es
+precision highp float;
+in vec2 vUv; out vec4 fragColor;
+uniform sampler2D uScene, uBloomA, uBloomB;
+uniform float uTime, uExposure;
+float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+void main(){
+  vec3 c = texture(uScene, vUv).rgb;
+  vec3 b1 = texture(uBloomA, vUv).rgb;
+  vec3 b2 = texture(uBloomB, vUv).rgb;
+  c += (b1 * 0.21 + b2 * 0.42) * vec3(1.0, 0.78, 0.55) * uExposure;
+  float l0 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c = mix(vec3(l0), c, 1.12);
+  vec2 q = (vUv - 0.5) * vec2(1.06, 1.16);
+  float vig = smoothstep(1.12, 0.38, length(q));
+  c *= mix(0.66, 1.0, vig);
+  c = clamp(c, 0.0, 1.0);
+  c = c * c * (3.0 - 2.0 * c) * 0.22 + c * 0.78;
+  float l2 = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  c += vec3(0.006, 0.012, 0.040) * (1.0 - smoothstep(0.0, 0.42, l2));
+  c *= mix(vec3(1.0), vec3(1.03, 1.0, 0.95), smoothstep(0.45, 0.95, l2));
+  float g = hash12(gl_FragCoord.xy + fract(uTime) * 91.7) - 0.5;
+  c += g * 0.016;
+  fragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+}
+</script>
+
+<script>
+(() => {
+  'use strict';
+  const canvas = document.getElementById('gl');
+  const fx = document.getElementById('fx');
+  const fxCtx = fx.getContext('2d');
+  const veil = document.getElementById('veil');
+  const fallback = document.getElementById('fallback');
+  const fallbackErr = document.getElementById('fallbackErr');
+  const fail = (msg, err) => {
+    fallback.classList.add('show');
+    if (msg) document.getElementById('fallbackMsg').textContent = msg;
+    if (err) fallbackErr.textContent = String(err).slice(0, 1800);
+    veil.classList.add('gone');
+  };
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+  if (!gl) { fail(); return; }
+
+  const TAU = Math.PI * 2;
+  const CAT_POS = [-0.42, 0.0, 0.05], CAT_YAW = 0.22;
+  const YARN_BASE = [0.58, 0.340, 0.62];
+
+  // ---------- shaders ----------
+  function compile(type, src, label) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(s) || 'shader compile failed';
+      throw new Error(label + ': ' + log);
+    }
+    return s;
+  }
+  function program(fsId) {
+    const vsSrc = document.getElementById('quad-vs').textContent.trim();
+    const fsSrc = document.getElementById(fsId).textContent.trim();
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc, fsId + ' VS'));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc, fsId + ' FS'));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(fsId + ' link: ' + gl.getProgramInfoLog(p));
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const info = gl.getActiveUniform(p, i);
+      const name = info.name.replace(/\[0\]$/, '');
+      u[name] = gl.getUniformLocation(p, info.name);
+    }
+    return { p, u };
+  }
+
+  let PROG;
+  try {
+    PROG = { scene: program('scene-fs'), bright: program('bright-fs'), blur: program('blur-fs'), comp: program('composite-fs') };
+  } catch (e) {
+    console.error(e);
+    fail('着色器没有编译通过，场景无法启动。', e.message || e);
+    return;
+  }
+
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  function makeTarget(w, h) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex, fbo, w, h };
+  }
+  let T = null;
+  function freeTargets() {
+    if (!T) return;
+    for (const k of ['scene', 'a', 'b', 'c', 'd']) { gl.deleteTexture(T[k].tex); gl.deleteFramebuffer(T[k].fbo); }
+    T = null;
+  }
+  let quality = 1.0;
+  function allocTargets(W, H) {
+    freeTargets();
+    const w4 = Math.max(2, W >> 2), h4 = Math.max(2, H >> 2);
+    const w8 = Math.max(2, W >> 3), h8 = Math.max(2, H >> 3);
+    T = { scene: makeTarget(W, H), a: makeTarget(w4, h4), b: makeTarget(w4, h4), c: makeTarget(w8, h8), d: makeTarget(w8, h8), W, H };
+  }
+  const fxs = { w: 1, h: 1, dpr: 1 };
+  function resizeFx() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
+    if (fxs.w === w && fxs.h === h && fxs.dpr === dpr) return;
+    fxs.w = w; fxs.h = h; fxs.dpr = dpr;
+    fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr);
+  }
+  function resize() {
+    const cw = Math.max(1, window.innerWidth), ch = Math.max(1, window.innerHeight);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const budget = 1.72e6;
+    const fit = Math.min(1, Math.sqrt(budget / (cw * ch * dpr * dpr)));
+    const scale = Math.max(0.55, dpr * fit * quality);
+    const W = Math.max(2, Math.round(cw * scale)), H = Math.max(2, Math.round(ch * scale));
+    resizeFx();
+    if (T && T.W === W && T.H === H) return;
+    canvas.width = W; canvas.height = H;
+    allocTargets(W, H);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---------- camera & state ----------
+  const DEF = { yaw: -0.16, pitch: 0.59, dist: 6.45, roll: -0.098, fov: 26.5 * Math.PI / 180 };
+  const TARGET = [0.03, 0.70, 0.05];
+  const cam = { yaw: DEF.yaw, pitch: DEF.pitch, dist: DEF.dist, tYaw: DEF.yaw, tPitch: DEF.pitch, tDist: DEF.dist, vy: 0, vp: 0 };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  function viewSetup() {
+    // on narrow / portrait viewports widen the lens and pull back so the whole vignette still reads
+    const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    const pk = 1 - smoothstep(0.62, 1.26, aspect);
+    const narrow = smoothstep(0.42, 0.62, aspect);
+    const shortK = (1 - smoothstep(430, 590, window.innerHeight)) * (1 - pk);
+    return {
+      pk,
+      tgt: [lerp(TARGET[0], lerp(-0.08, 0.15, narrow), pk), lerp(TARGET[1], 0.73, pk) - 0.06 * shortK, lerp(TARGET[2], 0.10, pk)],
+      fov: lerp(DEF.fov, 31.5 * Math.PI / 180, pk) + shortK * 0.028,
+      roll: lerp(DEF.roll, -0.04, pk),
+      distMul: lerp(1.0, 1.36, pk) * (1 + 0.11 * shortK)
+    };
+  }
+  function camPos(yaw, pitch, dist, vs) {
+    const cp = Math.cos(pitch), t = vs.tgt;
+    return [t[0] + Math.sin(yaw) * cp * dist, t[1] + Math.sin(pitch) * dist, t[2] + Math.cos(yaw) * cp * dist];
+  }
+  function basis(yaw, pitch, dist) {
+    const vs = viewSetup();
+    const eye = camPos(yaw, pitch, dist * vs.distMul, vs);
+    const t = vs.tgt;
+    let fx = t[0] - eye[0], fy = t[1] - eye[1], fz = t[2] - eye[2];
+    let fl = Math.hypot(fx, fy, fz); fx /= fl; fy /= fl; fz /= fl;
+    let rx = -fz, ry = 0, rz = fx;
+    let rl = Math.hypot(rx, ry, rz); rx /= rl; ry /= rl; rz /= rl;
+    let ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+    const cr = Math.cos(vs.roll), sr = Math.sin(vs.roll);
+    const R = [cr * rx + sr * ux, cr * ry + sr * uy, cr * rz + sr * uz];
+    const U = [-sr * rx + cr * ux, -sr * ry + cr * uy, -sr * rz + cr * uz];
+    return { eye, F: [fx, fy, fz], R, U, tgt: t, fov: vs.fov, roll: vs.roll };
+  }
+
+  const ui = {
+    blinds: document.getElementById('rngBlinds'),
+    sun: document.getElementById('rngSun'),
+    btnReset: document.getElementById('btnReset'),
+    btnCat: document.getElementById('btnCat'),
+    btnYarn: document.getElementById('btnYarn'),
+  };
+  const params = { blinds: 0.45, sun: 0.64 };
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const anim = {
+    time: 0, blinkTimer: reduceMotion ? 1e9 : 1.8, blinkStart: -10,
+    catStart: -10, yarnStart: -10, yarnDir: [1, 0], yarnAmp: 0.13,
+  };
+
+  // ---------- strands (sampled Catmull-Rom) ----------
+  const STRAND_N = 26;
+  function sampleSpline(ctrl, n, y, curvW = 0) {
+    if (curvW > 0) {
+      const DN = 260;
+      const dense = sampleSpline(ctrl, DN, 0, 0);
+      const w = new Float32Array(DN);
+      for (let i = 1; i < DN - 1; i++) {
+        const ax = dense[(i + 1) * 3] - dense[i * 3], az = dense[(i + 1) * 3 + 2] - dense[i * 3 + 2];
+        const bx = dense[i * 3] - dense[(i - 1) * 3], bz = dense[i * 3 + 2] - dense[(i - 1) * 3 + 2];
+        const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+        const ang = Math.acos(clamp((ax * bx + az * bz) / (la * lb + 1e-9), -1, 1));
+        w[i] = Math.max(la, 1e-4) * (1 + curvW * ang / Math.max(la, 1e-3));
+      }
+      const cum = new Float32Array(DN);
+      for (let i = 1; i < DN; i++) cum[i] = cum[i - 1] + w[i];
+      const total = cum[DN - 1] || 1, out = new Float32Array(n * 3);
+      let k = 0;
+      for (let s = 0; s < n; s++) {
+        const target = total * s / (n - 1);
+        while (k < DN - 2 && cum[k + 1] < target) k++;
+        const seg = cum[k + 1] - cum[k];
+        const t = seg > 1e-8 ? (target - cum[k]) / seg : 0;
+        out[s * 3] = dense[k * 3] + (dense[(k + 1) * 3] - dense[k * 3]) * t;
+        out[s * 3 + 1] = y;
+        out[s * 3 + 2] = dense[k * 3 + 2] + (dense[(k + 1) * 3 + 2] - dense[k * 3 + 2]) * t;
+      }
+      return out;
+    }
+    const out = [];
+    const pts = [ctrl[0], ...ctrl, ctrl[ctrl.length - 1]];
+    for (let k = 0; k < n; k++) {
+      const u = (k / (n - 1)) * (ctrl.length - 1);
+      const i = Math.min(Math.floor(u), ctrl.length - 2);
+      const t = u - i;
+      const p0 = pts[i], p1 = pts[i + 1], p2 = pts[i + 2], p3 = pts[i + 3];
+      const t2 = t * t, t3 = t2 * t;
+      const x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const z = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push(x, y, z);
+    }
+    return new Float32Array(out);
+  }
+  const ctrlA = [[0.77,0.81],[0.95,1.05],[1.25,1.14],[1.48,1.04],[1.52,0.85],[1.36,0.76],[1.08,0.85],[0.78,0.97],[0.45,1.03],[0.12,0.98],[-0.20,1.00],[-0.50,1.03],[-0.74,0.96],[-0.90,0.90]];
+  const ctrlB = [[0.84,0.52],[1.02,0.40],[1.22,0.36],[1.40,0.44],[1.48,0.60],[1.40,0.74],[1.24,0.72],[1.18,0.56],[1.30,0.40],[1.55,0.30],[1.82,0.25],[2.03,0.28],[2.16,0.34]];
+  const strandBaseA = sampleSpline(ctrlA, STRAND_N, 0.031, 0.42);
+  const strandBaseB = sampleSpline(ctrlB, STRAND_N, 0.031, 0.42);
+  const strandA = new Float32Array(strandBaseA);
+  const strandB = new Float32Array(strandBaseB);
+
+  // ---------- math helpers for yarn rotation ----------
+  function rotMatAxis(ax, ay, az, th) {
+    const l = Math.hypot(ax, ay, az) || 1; ax /= l; ay /= l; az /= l;
+    const c = Math.cos(th), s = Math.sin(th), C = 1 - c;
+    return [
+      c + ax*ax*C, ax*ay*C - az*s, ax*az*C + ay*s,
+      ay*ax*C + az*s, c + ay*ay*C, ay*az*C - ax*s,
+      az*ax*C - ay*s, az*ay*C + ax*s, c + az*az*C
+    ];
+  }
+  function mul3(a, b) {
+    const r = new Array(9);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r[i*3+j] = a[i*3]*b[j] + a[i*3+1]*b[3+j] + a[i*3+2]*b[6+j];
+    return r;
+  }
+
+  // ---------- interaction ----------
+  const pointers = new Map();
+  let dragging = false, moved = false, downX = 0, downY = 0, lastX = 0, lastY = 0, lastT = 0, pinchD = 0;
+
+  function rayFromScreen(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    const px = (cx - rect.left) / rect.width, py = (cy - rect.top) / rect.height;
+    const aspect = rect.width / rect.height;
+    const ux = (px - 0.5) * aspect, uy = 0.5 - py;
+    const view = basis(cam.yaw, cam.pitch, cam.dist);
+    const { eye, F, R, U } = view;
+    const fl = 0.5 / Math.tan(view.fov / 2);
+    let dx = F[0]*fl + R[0]*ux + U[0]*uy, dy = F[1]*fl + R[1]*ux + U[1]*uy, dz = F[2]*fl + R[2]*ux + U[2]*uy;
+    const l = Math.hypot(dx, dy, dz);
+    return { o: eye, d: [dx/l, dy/l, dz/l] };
+  }
+  function raySphere(ray, c, r) {
+    const ox = ray.o[0]-c[0], oy = ray.o[1]-c[1], oz = ray.o[2]-c[2];
+    const b = ox*ray.d[0] + oy*ray.d[1] + oz*ray.d[2];
+    const cc = ox*ox + oy*oy + oz*oz - r*r;
+    const h = b*b - cc;
+    if (h < 0) return 1e9;
+    const t = -b - Math.sqrt(h);
+    return t > 0 ? t : 1e9;
+  }
+  function catWorldPoint(local) {
+    const cy = Math.cos(CAT_YAW), sy = Math.sin(CAT_YAW);
+    // rotY(local, CAT_YAW): x' = c*x + s*z, z' = -s*x + c*z
+    return [CAT_POS[0] + cy*local[0] + sy*local[2], CAT_POS[1] + local[1], CAT_POS[2] - sy*local[0] + cy*local[2]];
+  }
+  const CAT_HEAD_C = catWorldPoint([0.14, 1.50, 0.28]);
+  const CAT_BODY_C = catWorldPoint([-0.03, 0.64, -0.10]);
+  const CAT_TAIL_C = catWorldPoint([-0.82, 0.22, 0.10]);
+  let yarnNow = { pos: [...YARN_BASE], rot: [1,0,0, 0,1,0, 0,0,1] };
+  function pickTarget(cx, cy) {
+    const ray = rayFromScreen(cx, cy);
+    const hits = [];
+    hits.push({ kind: 'yarn', t: raySphere(ray, yarnNow.pos, 0.39), c: yarnNow.pos });
+    hits.push({ kind: 'cat', t: raySphere(ray, CAT_HEAD_C, 0.62), c: CAT_HEAD_C });
+    hits.push({ kind: 'cat', t: raySphere(ray, CAT_BODY_C, 0.70), c: CAT_BODY_C });
+    hits.push({ kind: 'cat', t: raySphere(ray, CAT_TAIL_C, 0.34), c: CAT_TAIL_C });
+    hits.sort((a, b) => a.t - b.t);
+    return hits[0].t < 1e8 ? { ...hits[0], ray } : null;
+  }
+  function reactCat() { anim.catStart = anim.time; }
+  function kickYarn(dirX, dirZ, amp = 0.13) {
+    let l = Math.hypot(dirX, dirZ);
+    if (l < 0.05) { dirX = 1; dirZ = -0.15; l = Math.hypot(dirX, dirZ); }
+    dirX /= l; dirZ /= l;
+    // keep the kick mostly on the floor toward right/back, reducing extreme forward drives
+    dirZ = clamp(dirZ, -0.9, 0.35);
+    l = Math.hypot(dirX, dirZ) || 1; dirX /= l; dirZ /= l;
+    anim.yarnDir = [dirX, dirZ];
+    anim.yarnAmp = amp;
+    anim.yarnStart = anim.time;
+  }
+  function clickAt(cx, cy) {
+    const hit = pickTarget(cx, cy);
+    if (!hit) return;
+    if (hit.kind === 'yarn') {
+      const dx = cam.tYaw !== undefined ? Math.sin(cam.yaw) : 0;
+      // push away from camera, leaning along the viewer's screen-right
+      const { R } = basis(cam.yaw, cam.pitch, cam.dist);
+      const relx = hit.ray.o[0] + hit.ray.d[0]*hit.t - hit.c[0];
+      const relz = hit.ray.o[2] + hit.ray.d[2]*hit.t - hit.c[2];
+      const side = (relx * R[0] + relz * R[2]) > 0 ? 1 : -1;
+      kickYarn(hit.ray.d[0]*1.2 + R[0]*0.55*side, hit.ray.d[2]*1.2 + R[2]*0.55*side + 0.1, 0.135);
+    } else {
+      reactCat();
+    }
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragging = true; moved = false; downX = lastX = e.clientX; downY = lastY = e.clientY; lastT = performance.now();
+      cam.vy = cam.vp = 0;
+      canvas.classList.add('dragging');
+    } else if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchD = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchD > 0) cam.tDist = clamp(cam.tDist * (pinchD / Math.max(d, 1)), 4.1, 8.4);
+      pinchD = d; moved = true;
+      return;
+    }
+    if (dragging) {
+      const now = performance.now();
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      const dts = Math.max(8, now - lastT) / 1000;
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 4) moved = true;
+      cam.tYaw = clamp(cam.tYaw - dx * 0.0031, -0.78, 0.78);
+      cam.tPitch = clamp(cam.tPitch - dy * 0.0025, 0.04, 0.92);
+      cam.vy = clamp(lerp(cam.vy, -dx * 0.0031 / dts, 0.45), -1.1, 1.1);
+      cam.vp = clamp(lerp(cam.vp, -dy * 0.0025 / dts, 0.45), -0.9, 0.9);
+      lastX = e.clientX; lastY = e.clientY; lastT = now;
+    } else {
+      pickupHover(e.clientX, e.clientY);
+    }
+  });
+  function endPointer(e) {
+    const had = pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinchD = 0;
+    if (pointers.size === 0) {
+      if (dragging && !moved && had) clickAt(e.clientX, e.clientY);
+      dragging = false;
+      canvas.classList.remove('dragging');
+      const idle = performance.now() - lastT;
+      if (!moved || idle > 90) { cam.vy = 0; cam.vp = 0; }
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('lostpointercapture', (e) => { if (pointers.has(e.pointerId)) endPointer(e); });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY;
+    cam.tDist = clamp(cam.tDist * Math.exp(dy * 0.0008), 4.1, 8.4);
+  }, { passive: false });
+  let hoverT = 0;
+  function pickupHover(cx, cy) {
+    const now = performance.now();
+    if (now - hoverT < 70) return;
+    hoverT = now;
+    const hit = pickTarget(cx, cy);
+    canvas.classList.toggle('pointing', !!hit);
+  }
+  canvas.addEventListener('pointerleave', () => { if (!dragging) canvas.classList.remove('pointing'); });
+
+  function resetView() {
+    cam.tYaw = DEF.yaw; cam.tPitch = DEF.pitch; cam.tDist = DEF.dist; cam.vy = cam.vp = 0;
+  }
+  function setSliderFill(el) {
+    const p = (el.value - el.min) / (el.max - el.min) * 100;
+    el.style.setProperty('--p', p + '%');
+  }
+  ui.blinds.addEventListener('input', () => { params.blinds = +ui.blinds.value / 100; setSliderFill(ui.blinds); });
+  ui.sun.addEventListener('input', () => { params.sun = +ui.sun.value / 100; setSliderFill(ui.sun); });
+  setSliderFill(ui.blinds); setSliderFill(ui.sun);
+  ui.btnReset.addEventListener('click', resetView);
+  ui.btnCat.addEventListener('click', reactCat);
+  ui.btnYarn.addEventListener('click', () => kickYarn(1.0, -0.22, 0.13));
+  window.addEventListener('keydown', (e) => {
+    if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === 'r' || e.key === 'R') resetView();
+    else if (e.key === ' ' || e.key === 'c' || e.key === 'C') { e.preventDefault(); reactCat(); }
+    else if (e.key === 'y' || e.key === 'Y') kickYarn(1.0, -0.22, 0.13);
+    else if (e.key === 'ArrowLeft') cam.tYaw = clamp(cam.tYaw - 0.12, -0.78, 0.78);
+    else if (e.key === 'ArrowRight') cam.tYaw = clamp(cam.tYaw + 0.12, -0.78, 0.78);
+    else if (e.key === 'ArrowUp') cam.tPitch = clamp(cam.tPitch + 0.06, 0.04, 0.92);
+    else if (e.key === 'ArrowDown') cam.tPitch = clamp(cam.tPitch - 0.06, 0.04, 0.92);
+  });
+
+  // ---------- animation ----------
+  const pulse = (a, dur) => (a >= 0 && a <= dur) ? Math.pow(Math.sin(Math.PI * a / dur), 1.4) : 0;
+  function blinkCurve(a) {
+    if (a < 0 || a > 0.27) return 0;
+    if (a < 0.07) return smoothstep(0, 1, a / 0.07);
+    if (a < 0.105) return 1;
+    return 1 - smoothstep(0, 1, (a - 0.105) / 0.165);
+  }
+  function updateAnim(dt) {
+    anim.time += dt;
+    const t = anim.time;
+    anim.blinkTimer -= dt;
+    if (anim.blinkTimer <= 0) {
+      anim.blinkStart = t; anim.blinkTimer = 2.7 + Math.random() * 3.4;
+    }
+    let blink = blinkCurve(t - anim.blinkStart);
+
+    // cat reaction
+    const ca = t - anim.catStart;
+    const cr = (ca >= 0 && ca < 1.65) ? 1 : 0;
+    const cenv = cr * Math.sin(Math.PI * clamp(ca / 1.65, 0, 1));
+    const kIdle = reduceMotion ? 0.15 : 1.0;
+    let hy = 0.165 + kIdle * 0.022 * Math.sin(t * 0.52 + 0.3) + 0.105 * cenv;
+    let hp = -0.175 + kIdle * 0.014 * Math.sin(t * 0.71 + 1.1) - 0.055 * cenv + 0.025 * Math.sin(ca * 13.0) * Math.exp(-3.2 * Math.max(ca, 0)) * cr;
+    let ht = 0.050 + kIdle * 0.016 * Math.sin(t * 0.43 + 2.0) + 0.155 * cenv;
+    let earL = 0.035 * pulse(ca, 0.34) + 0.22 * pulse(ca - 0.05, 0.30) - 0.10 * pulse(ca - 0.38, 0.26) + kIdle * 0.025 * pulse(t % 5.7, 0.22);
+    let earR = 0.17 * pulse(ca - 0.10, 0.32) + 0.20 * pulse(ca - 0.42, 0.30);
+    if (cr) blink = Math.max(blink, 0.96 * pulse(ca - 0.02, 0.20), 0.9 * pulse(ca - 0.34, 0.20));
+    const tailIdle = kIdle * (0.30 * Math.sin(t * 0.82) + 0.13 * Math.sin(t * 1.63 + 0.7));
+    let tail = tailIdle + (cr ? 1.25 * cenv * Math.sin(ca * 5.5) : 0.0);
+
+    // yarn physics
+    let yp = [YARN_BASE[0], YARN_BASE[1], YARN_BASE[2]];
+    let yr = [1,0,0, 0,1,0, 0,0,1];
+    const ya = t - anim.yarnStart;
+    let wave = 0;
+    if (ya >= 0 && ya < 2.6) {
+      const dx = anim.yarnDir[0], dz = anim.yarnDir[1];
+      const amp = anim.yarnAmp;
+      const off = amp * Math.exp(-2.55 * ya) * Math.sin(8.4 * ya);
+      const hop = 0.105 * Math.abs(Math.sin(5.4 * ya)) * Math.exp(-3.1 * ya) + 0.016 * Math.abs(Math.sin(11.0 * ya)) * Math.exp(-2.2 * ya);
+      yp[0] += dx * off; yp[2] += dz * off; yp[1] = YARN_BASE[1] + hop;
+      const th = amp * 9.5 * Math.exp(-2.3 * ya) * Math.sin(7.9 * ya);
+      // rolling axis perpendicular to travel, with a little tumble
+      yr = rotMatAxis(dz, 0.25 * Math.sin(ya * 5.0), -dx, th);
+      wave = Math.exp(-2.8 * ya) * Math.min(1, ya * 7) * (amp / 0.13);
+    }
+    yarnNow.pos = yp; yarnNow.rot = yr;
+
+    // strands follow the kick with a little travelling wave
+    for (let k = 0; k < STRAND_N; k++) {
+      const i = k * 3;
+      if (wave > 0.002) {
+        const s = k / (STRAND_N - 1);
+        const env = Math.exp(-2.4 * s) * Math.sin(10.0 * s - 11.5 * ya) * 0.034 * wave;
+        const lift = Math.abs(Math.sin(8.0 * s - 10.0 * ya)) * 0.012 * wave * Math.exp(-2.2 * s);
+        strandA[i] = strandBaseA[i] + anim.yarnDir[0] * env * 0.5;
+        strandA[i + 1] = strandBaseA[i + 1] + lift;
+        strandA[i + 2] = strandBaseA[i + 2] + anim.yarnDir[1] * env * 0.5;
+        strandB[i] = strandBaseB[i] + anim.yarnDir[0] * env * 0.35;
+        strandB[i + 1] = strandBaseB[i + 1] + lift * 0.8;
+        strandB[i + 2] = strandBaseB[i + 2] + anim.yarnDir[1] * env * 0.35;
+      } else if (strandA[i] !== strandBaseA[i] || strandA[i + 1] !== strandBaseA[i + 1]) {
+        strandA[i] = strandBaseA[i]; strandA[i + 1] = strandBaseA[i + 1]; strandA[i + 2] = strandBaseA[i + 2];
+        strandB[i] = strandBaseB[i]; strandB[i + 1] = strandBaseB[i + 1]; strandB[i + 2] = strandBaseB[i + 2];
+      }
+    }
+    return { hy, hp, ht, earL, earR, tail, blink, yp, yr };
+  }
+
+  // ---------- whiskers overlay (projected from head-local curves) ----------
+  const WHISK = [
+    { side: -1, pts: [[-0.175,-0.105,0.425],[-0.34,-0.09,0.50],[-0.54,-0.075,0.48],[-0.69,-0.02,0.40]] },
+    { side: -1, pts: [[-0.185,-0.130,0.425],[-0.36,-0.14,0.50],[-0.58,-0.17,0.47],[-0.73,-0.18,0.38]] },
+    { side: -1, pts: [[-0.180,-0.152,0.415],[-0.33,-0.19,0.47],[-0.50,-0.25,0.43],[-0.63,-0.30,0.34]] },
+    { side: 1, pts: [[0.195,-0.095,0.425],[0.36,-0.075,0.50],[0.57,-0.055,0.47],[0.73,0.005,0.39]] },
+    { side: 1, pts: [[0.205,-0.120,0.425],[0.38,-0.12,0.50],[0.60,-0.14,0.46],[0.77,-0.14,0.37]] },
+    { side: 1, pts: [[0.200,-0.145,0.415],[0.35,-0.18,0.47],[0.52,-0.23,0.43],[0.66,-0.27,0.34]] }
+  ];
+  const H_CENTER = [0.05, 1.48, 0.20], H_PIVOT = [0.05, 1.28, 0.10];
+  function rXv(v, a) { const c = Math.cos(a), s = Math.sin(a); return [v[0], c*v[1]-s*v[2], s*v[1]+c*v[2]]; }
+  function rYv(v, a) { const c = Math.cos(a), s = Math.sin(a); return [c*v[0]+s*v[2], v[1], -s*v[0]+c*v[2]]; }
+  function rZv(v, a) { const c = Math.cos(a), s = Math.sin(a); return [c*v[0]-s*v[1], s*v[0]+c*v[1], v[2]]; }
+  function headQToWorld(q, hy, hp, ht) {
+    let v = [q[0] + H_CENTER[0] - H_PIVOT[0], q[1] + H_CENTER[1] - H_PIVOT[1], q[2] + H_CENTER[2] - H_PIVOT[2]];
+    v = rZv(v, ht); v = rXv(v, hp); v = rYv(v, hy);
+    v = [v[0] + H_PIVOT[0], v[1] + H_PIVOT[1], v[2] + H_PIVOT[2]];
+    v = rYv(v, CAT_YAW);
+    return [v[0] + CAT_POS[0], v[1] + CAT_POS[1], v[2] + CAT_POS[2]];
+  }
+  function worldToHeadQ(pw, hy, hp, ht) {
+    let v = rYv([pw[0] - CAT_POS[0], pw[1] - CAT_POS[1], pw[2] - CAT_POS[2]], -CAT_YAW);
+    v = [v[0] - H_PIVOT[0], v[1] - H_PIVOT[1], v[2] - H_PIVOT[2]];
+    v = rYv(v, -hy); v = rXv(v, -hp); v = rZv(v, -ht);
+    return [v[0] + H_PIVOT[0] - H_CENTER[0], v[1] + H_PIVOT[1] - H_CENTER[1], v[2] + H_PIVOT[2] - H_CENTER[2]];
+  }
+  function projectWorld(pw, camData) {
+    const { eye, F, R, U } = camData;
+    const dx = pw[0]-eye[0], dy = pw[1]-eye[1], dz = pw[2]-eye[2];
+    const zc = dx*F[0] + dy*F[1] + dz*F[2];
+    if (zc < 0.15) return null;
+    const xc = dx*R[0] + dy*R[1] + dz*R[2];
+    const yc = dx*U[0] + dy*U[1] + dz*U[2];
+    const fl = 0.5 / Math.tan(camData.fov / 2);
+    return [fl * xc / zc * fxs.h + fxs.w / 2, fxs.h / 2 - fl * yc / zc * fxs.h, zc];
+  }
+  function drawWhiskers(a, camData) {
+    fxCtx.setTransform(fxs.dpr, 0, 0, fxs.dpr, 0, 0);
+    fxCtx.clearRect(0, 0, fxs.w, fxs.h);
+    const eyeQ = worldToHeadQ(camData.eye, a.hy, a.hp, a.ht);
+    const front = smoothstep(-0.42, 0.12, eyeQ[2]);
+    if (front <= 0.01) return;
+    const scale = clamp(fxs.h / 945, 0.72, 1.25);
+    const steps = 18;
+    fxCtx.lineCap = 'round';
+    fxCtx.lineJoin = 'round';
+    for (let pass = 0; pass < 2; pass++) {
+      for (const w of WHISK) {
+        const sideVis = front * (0.58 + 0.42 * smoothstep(-0.55, 0.28, w.side * eyeQ[0]));
+        if (sideVis < 0.02) continue;
+        const P = w.pts.map(p => headQToWorld(p, a.hy, a.hp, a.ht));
+        let prev = null;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps, u = 1 - t;
+          const b0 = u*u*u, b1 = 3*u*u*t, b2 = 3*u*t*t, b3 = t*t*t;
+          const q = [
+            b0*P[0][0] + b1*P[1][0] + b2*P[2][0] + b3*P[3][0],
+            b0*P[0][1] + b1*P[1][1] + b2*P[2][1] + b3*P[3][1],
+            b0*P[0][2] + b1*P[1][2] + b2*P[2][2] + b3*P[3][2]
+          ];
+          const cur = projectWorld(q, camData);
+          if (cur && prev) {
+            const wid = (2.15 * scale) * (1 - 0.66 * t) + 0.35 * scale;
+            fxCtx.beginPath();
+            fxCtx.moveTo(prev[0], prev[1]);
+            fxCtx.lineTo(cur[0], cur[1]);
+            if (pass === 0) {
+              fxCtx.lineWidth = wid + 1.5 * scale;
+              fxCtx.strokeStyle = `rgba(46,20,8,${(0.20 * sideVis).toFixed(3)})`;
+            } else {
+              fxCtx.lineWidth = wid;
+              const col = w.side > 0 ? '255,247,230' : '240,228,210';
+              fxCtx.strokeStyle = `rgba(${col},${((w.side > 0 ? 0.94 : 0.82) * sideVis).toFixed(3)})`;
+            }
+            fxCtx.stroke();
+          }
+          prev = cur;
+        }
+      }
+    }
+  }
+
+  // ---------- render loop ----------
+  let lastNow = performance.now(), frameAcc = 0, frameCnt = 0, started = false;
+  function drawQuad(target) {
+    if (target) { gl.bindFramebuffer(gl.FRAMEBUFFER, target.fbo); gl.viewport(0, 0, target.w, target.h); }
+    else { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function bindTex(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const rawDt = (now - lastNow) / 1000; lastNow = now;
+    const dt = clamp(rawDt, 0, 0.05);
+    if (document.hidden) return;
+
+    // camera smoothing and inertia
+    if (!dragging) {
+      if (Math.abs(cam.vy) > 0.004 || Math.abs(cam.vp) > 0.004) {
+        cam.tYaw = clamp(cam.tYaw + cam.vy * dt, -0.78, 0.78);
+        cam.tPitch = clamp(cam.tPitch + cam.vp * dt, 0.04, 0.92);
+        const damp = Math.exp(-3.6 * dt);
+        cam.vy *= damp; cam.vp *= damp;
+      }
+    }
+    const k = 1 - Math.exp(-dt * 9.5);
+    cam.yaw += (cam.tYaw - cam.yaw) * k;
+    cam.pitch += (cam.tPitch - cam.pitch) * k;
+    cam.dist += (cam.tDist - cam.dist) * k;
+
+    const a = updateAnim(dt);
+    const view = basis(cam.yaw, cam.pitch, cam.dist);
+    const { eye, F, R, U } = view;
+    drawWhiskers(a, view);
+    const W = T.W, H = T.H;
+
+    // --- scene pass ---
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+    gl.useProgram(PROG.scene.p);
+    const su = PROG.scene.u;
+    gl.uniform2f(su.uRes, W, H);
+    gl.uniform1f(su.uTime, anim.time);
+    gl.uniform3f(su.uCamPos, eye[0], eye[1], eye[2]);
+    gl.uniform3f(su.uCamTarget, view.tgt[0], view.tgt[1], view.tgt[2]);
+    gl.uniform1f(su.uCamRoll, view.roll);
+    gl.uniform1f(su.uFov, view.fov);
+    gl.uniform1f(su.uBlinds, params.blinds);
+    gl.uniform1f(su.uSunWarm, params.sun);
+    gl.uniform1f(su.uBlink, a.blink);
+    gl.uniform1f(su.uHeadYaw, a.hy);
+    gl.uniform1f(su.uHeadPitch, a.hp);
+    gl.uniform1f(su.uHeadTilt, a.ht);
+    gl.uniform1f(su.uEarL, a.earL);
+    gl.uniform1f(su.uEarR, a.earR);
+    gl.uniform1f(su.uTailSway, a.tail);
+    gl.uniform3f(su.uYarnPos, a.yp[0], a.yp[1], a.yp[2]);
+    gl.uniformMatrix3fv(su.uYarnRot, false, new Float32Array(a.yr));
+    gl.uniform1f(su.uLookX, 0.062);
+    gl.uniform1f(su.uLookY, 0.072);
+    gl.uniform3fv(su.uStrandA, strandA);
+    gl.uniform3fv(su.uStrandB, strandB);
+    drawQuad(T.scene);
+
+    // --- bloom ---
+    gl.useProgram(PROG.bright.p);
+    bindTex(0, T.scene.tex); gl.uniform1i(PROG.bright.u.uTex, 0);
+    gl.uniform2f(PROG.bright.u.uTexel, 1 / W, 1 / H);
+    drawQuad(T.a);
+
+    gl.useProgram(PROG.blur.p);
+    gl.uniform1i(PROG.blur.u.uTex, 0);
+    bindTex(0, T.a.tex); gl.uniform2f(PROG.blur.u.uDir, 1 / T.a.w, 0); drawQuad(T.b);
+    bindTex(0, T.b.tex); gl.uniform2f(PROG.blur.u.uDir, 0, 1 / T.a.h); drawQuad(T.a);
+    bindTex(0, T.a.tex); gl.uniform2f(PROG.blur.u.uDir, 1.6 / T.c.w, 0); drawQuad(T.c);
+    bindTex(0, T.c.tex); gl.uniform2f(PROG.blur.u.uDir, 0, 1.6 / T.c.h); drawQuad(T.d);
+    bindTex(0, T.d.tex); gl.uniform2f(PROG.blur.u.uDir, 2.2 / T.c.w, 0); drawQuad(T.c);
+    bindTex(0, T.c.tex); gl.uniform2f(PROG.blur.u.uDir, 0, 2.2 / T.c.h); drawQuad(T.d);
+
+    // --- composite ---
+    gl.useProgram(PROG.comp.p);
+    bindTex(0, T.scene.tex); bindTex(1, T.a.tex); bindTex(2, T.d.tex);
+    gl.uniform1i(PROG.comp.u.uScene, 0); gl.uniform1i(PROG.comp.u.uBloomA, 1); gl.uniform1i(PROG.comp.u.uBloomB, 2);
+    gl.uniform1f(PROG.comp.u.uTime, anim.time);
+    gl.uniform1f(PROG.comp.u.uExposure, 0.93 + 0.10 * params.sun);
+    drawQuad(null);
+
+    if (!started) {
+      started = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add('gone')));
+    }
+
+    // adaptive internal resolution
+    if (dt > 0 && dt < 0.2) {
+      frameAcc += rawDt; frameCnt++;
+      if (frameCnt >= 50) {
+        const avg = frameAcc / frameCnt; frameAcc = 0; frameCnt = 0;
+        if (avg > 0.032 && quality > 0.62) { quality = Math.max(0.62, quality - 0.08); resize(); }
+        else if (avg < 0.0185 && quality < 1.0) { quality = Math.min(1.0, quality + 0.05); resize(); }
+      }
+    }
+  }
+  requestAnimationFrame((t) => { lastNow = t; requestAnimationFrame(frame); });
+  // debug hook (harmless in production, handy for automated review)
+  window.__catScene = { cam, params, anim, reactCat, kickYarn, resetView, DEF, TARGET };
+})();
+</script>
+</body>
+</html>

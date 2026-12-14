@@ -15,6 +15,10 @@
     {
       "id": "batch-003",
       "label": "第三批 · 2026-12-13"
+    },
+    {
+      "id": "batch-004",
+      "label": "第四批 · 2026-12-14"
     }
   ],
   "results": [
@@ -136,6 +140,36 @@
         "browser": "Chrome headless (SwiftShader)",
         "timing": "导航后点击画面 3 次并拖拽一次（视角旋转），约 6 秒后截图",
         "capturedOn": "2026-12-13"
+      }
+    },
+    {
+      "id": "batch-004-deepseek-flash-1214-max-8a68da406b",
+      "modelId": "deepseek-flash-1214",
+      "modelLabel": "deepseek-flash-1214",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-004",
+      "runId": "8a68da406b",
+      "sourceFilename": "cat-yarn-3d-deepseek-flash-1214-max.html",
+      "artifactPath": "/playground/cat-3d/assets/batch-004/batch-004-deepseek-flash-1214-max-8a68da406b.html.txt",
+      "thumbnailPath": "/playground/cat-3d/assets/batch-004/batch-004-deepseek-flash-1214-max-8a68da406b.webp",
+      "sha256": "8a68da406b59bb1408bbd32cace75dd57706841aa73f9ea65854803447a33699",
+      "importedAt": "2026-12-14T15:22:45.535Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (SwiftShader)",
+        "timing": "导航后点击画面 3 次并拖拽一次（视角旋转），约 6 秒后截图",
+        "capturedOn": "2026-12-14"
       }
     }
   ]
