@@ -92,3 +92,11 @@ test('gallery consumes a dataset prop instead of a hardcoded catalog and pages p
   assert.match(page3d, /:dataset="catalog"/)
   assert.match(page3d, /kind="webgl"/)
 })
+
+test('presentation separates five featured cat tracks, two extras and two historical tracks', async () => {
+  const { CAT_FEATURED, CAT_EXTRA, PELICAN_HISTORY } = await import('../docs/.vitepress/theme/benchmark-registry.mjs')
+  assert.deepEqual(CAT_FEATURED.map(track => track.id), ['cat-2d', 'cat-3d', 'cat-motion', 'cat-game', 'cat-render'])
+  assert.deepEqual(CAT_EXTRA.map(track => track.id), ['cat-toybox', 'cat-music'])
+  assert.deepEqual(PELICAN_HISTORY.map(track => track.id), ['pelican-2d', 'pelican-3d'])
+  assert.deepEqual([...CAT_FEATURED, ...CAT_EXTRA, ...PELICAN_HISTORY].map(t => t.id).sort(), BENCHMARKS.map(t => t.id).sort())
+})

@@ -1,5 +1,5 @@
 import { defineConfig } from 'vitepress'
-import { BENCHMARKS, SERIES } from './theme/benchmark-registry.mjs'
+import { CAT_FEATURED, CAT_EXTRA, PELICAN_HISTORY, SERIES } from './theme/benchmark-registry.mjs'
 
 // GitHub Pages 项目站点部署时需要设置仓库名作为 base。
 // 本地开发默认 '/'；CI 构建时通过环境变量注入，例如 /pelican-lab/
@@ -9,11 +9,11 @@ const base = (process.env.VITEPRESS_BASE || '/').replace(/([^/])$/, '$1/')
 const catNavLabels: Record<string, string> = {
   'cat-2d': '橘猫 2D',
   'cat-3d': '橘猫 3D',
-  'cat-motion': 'Motion',
-  'cat-game': 'Mini-Game',
+  'cat-motion': '橘猫 Motion',
+  'cat-game': '橘猫 Game',
   'cat-toybox': 'Toybox',
   'cat-music': 'Music Toy',
-  'cat-render': '3D Render',
+  'cat-render': '橘猫 Render',
 }
 
 export default defineConfig({
@@ -60,15 +60,23 @@ export default defineConfig({
     siteTitle: 'Pelican Lab',
 
     nav: [
-      ...BENCHMARKS.filter(benchmark => benchmark.series === 'cat').map(benchmark => ({
+      ...CAT_FEATURED.map(benchmark => ({
         text: catNavLabels[benchmark.id] ?? benchmark.title,
         link: benchmark.route,
         activeMatch: `^${benchmark.route.slice(0, -1)}(?:/|$)`,
       })),
       {
+        text: '更多橘猫',
+        activeMatch: '^/benchmarks/cat-(?:toybox|music)(?:/|$)',
+        items: CAT_EXTRA.map(benchmark => ({
+          text: catNavLabels[benchmark.id] ?? benchmark.title,
+          link: benchmark.route,
+        })),
+      },
+      {
         text: SERIES.find(series => series.id === 'pelican')!.title,
         activeMatch: '^/benchmarks/pelican-(?:2d|3d)(?:/|$)',
-        items: BENCHMARKS.filter(benchmark => benchmark.series === 'pelican').map(benchmark => ({
+        items: PELICAN_HISTORY.map(benchmark => ({
           text: benchmark.title,
           link: benchmark.route,
         })),

@@ -3,13 +3,13 @@ export const SERIES = [
     id: 'cat',
     title: '橘猫与毛线球',
     english: 'ORANGE CAT & YARN BALL',
-    summary: '核心三轨覆盖 2D 动画、3D 交互场景与 30 秒短片，扩展四轨覆盖迷你游戏、物理玩具、音乐互动与看图复刻的光影渲染。',
+    summary: '从一句话的 2D、3D 开放题开始，再看短片、可玩游戏和参考图复刻。',
   },
   {
     id: 'pelican',
     title: '鹈鹕骑车',
     english: 'PELICAN ON A BICYCLE',
-    summary: '原有 2D 动画与 3D 场景两条赛道，题目、收录记录与原始文件保持不变。',
+    summary: '保留原有 2D 与 3D 的题目、作品和收录记录。',
   },
 ]
 
@@ -158,3 +158,9 @@ export const BENCHMARKS = [
     audio: false,
   },
 ]
+
+// Presentation only: registry order, prompts, and published routes stay unchanged.
+const selectTracks = ids => ids.map(id => BENCHMARKS.find(track => track.id === id))
+export const CAT_FEATURED = selectTracks(['cat-2d', 'cat-3d', 'cat-motion', 'cat-game', 'cat-render'])
+export const CAT_EXTRA = selectTracks(['cat-toybox', 'cat-music'])
+export const PELICAN_HISTORY = BENCHMARKS.filter(track => track.series === 'pelican')

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { withBase } from 'vitepress'
-import { BENCHMARKS, SERIES } from '../benchmark-registry.mjs'
+import { BENCHMARKS, CAT_FEATURED, CAT_EXTRA, PELICAN_HISTORY, SERIES } from '../benchmark-registry.mjs'
 import catalog2d from '../pelican-catalog.json'
 import catalog3d from '../pelican-3d-catalog.json'
 import cat2d from '../cat-2d-catalog.json'
@@ -35,7 +35,13 @@ const cards = computed(() => BENCHMARKS.map(benchmark => {
     latest,
   }
 }))
-const groups = computed(() => SERIES.map(series => ({ ...series, cards: cards.value.filter(card => card.series === series.id) })))
+const catSeries = SERIES.find(series => series.id === 'cat')!
+const byTrack = (tracks: typeof BENCHMARKS) => tracks.map(track => cards.value.find(card => card.id === track.id)!)
+const featured = computed(() => byTrack(CAT_FEATURED))
+const disclosures = computed(() => [
+  { title: '更多橘猫', hint: '物理互动与音乐玩具', entries: byTrack(CAT_EXTRA) },
+  { title: '鹈鹕骑车', hint: '历史测试 · 2D 与 3D', entries: byTrack(PELICAN_HISTORY) },
+])
 const totalResults = computed(() => cards.value.reduce((total, card) => total + card.count, 0))
 
 onMounted(() => {
@@ -57,20 +63,20 @@ onMounted(() => {
       <p class="index-meta">{{ BENCHMARKS.length }} 个测试集 <span>·</span> {{ totalResults }} 个已收录作品 <span>·</span> <a :href="withBase('/methodology/')">记录说明</a></p>
     </header>
 
-    <section v-for="group in groups" :key="group.id" class="series" :aria-labelledby="`series-${group.id}`">
+    <section class="series" aria-labelledby="series-cat">
       <header class="series-heading">
-        <p class="eyebrow">{{ group.english }}</p>
-        <h2 :id="`series-${group.id}`">{{ group.title }}</h2>
-        <p class="series-note">{{ group.summary }}</p>
+        <p class="eyebrow">{{ catSeries.english }}</p>
+        <h2 id="series-cat">{{ catSeries.title }}</h2>
+        <p class="series-note">{{ catSeries.summary }}</p>
       </header>
 
       <div class="benchmark-grid">
-        <article v-for="card in group.cards" :key="card.id" class="benchmark-card">
+        <article v-for="card in featured" :key="card.id" class="benchmark-card">
           <a class="card-link" :href="withBase(card.route)" :aria-label="`${card.title}：${card.count} 个作品`">
             <div class="card-visual" :class="{ 'is-empty': !card.count }">
               <img v-if="card.latest" :src="withBase(card.latest.thumbnailPath)" :alt="`${card.latest.modelLabel} · ${card.latest.reasoningEffort} 的作品截图`" width="1280" height="800" loading="eager" decoding="async" />
               <div v-else class="track-mark" :class="{ 'is-long': card.mark.length > 2 }" aria-hidden="true"><span>{{ card.mark }}</span><small>{{ card.markNote }}</small></div>
-              <div class="card-chips"><span class="card-type">{{ card.type }}</span><span v-if="card.group" class="card-group">{{ card.group }}</span></div>
+              <div class="card-chips"><span class="card-type">{{ card.type }}</span><span v-if="card.id === 'cat-2d' || card.id === 'cat-3d'" class="card-group">常跑</span></div>
             </div>
             <div class="card-body">
               <p class="card-kicker">{{ card.english }}</p>
@@ -86,6 +92,17 @@ onMounted(() => {
           </a>
         </article>
       </div>
+    </section>
+
+    <section class="archive-links" aria-label="专项与历史测试">
+      <details v-for="group in disclosures" :key="group.title">
+        <summary><span>{{ group.title }}</span><small>{{ group.hint }}</small></summary>
+        <ul>
+          <li v-for="entry in group.entries" :key="entry.id">
+            <a :href="withBase(entry.route)">{{ entry.title }} <small>{{ entry.count }} 个作品</small></a>
+          </li>
+        </ul>
+      </details>
     </section>
 
     <footer class="index-footer">
@@ -108,8 +125,9 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 .series-heading .eyebrow { margin: 0; }
 .series-heading h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: .02em; line-height: 1.4; }
 .series-note { max-width: 720px; margin: 4px 0 0; color: var(--coast-muted); font-size: 13px; line-height: 1.9; }
-.benchmark-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.benchmark-card { min-width: 0; }
+.benchmark-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+.benchmark-card { min-width: 0; grid-column: span 2; }
+.benchmark-card:nth-child(-n+2) { grid-column: span 3; }
 .card-link { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--coast-line); border-radius: 16px; background: var(--coast-card); overflow: hidden; color: inherit; text-decoration: none; transition: border-color .18s, transform .18s; }
 .card-link:hover { border-color: var(--coast-accent); transform: translateY(-2px); }
 .card-link:focus-visible { outline: 3px solid var(--coast-focus); outline-offset: 4px; }
@@ -131,6 +149,14 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 .card-stats dt { color: var(--coast-muted); font-size: 10px; }
 .card-stats dd { margin: 0; font-size: 14px; font-weight: 550; }
 .card-action { display: inline-flex; align-items: center; gap: 8px; margin-top: auto; color: var(--coast-accent); font-size: 12px; font-weight: 550; }
+.archive-links { display: grid; gap: 12px; margin-top: 28px; }
+.archive-links details { border: 1px solid var(--coast-line); border-radius: 12px; background: var(--coast-card); }
+.archive-links summary { cursor: pointer; padding: 14px 16px; font-weight: 600; }
+.archive-links summary small { margin-left: 12px; font-weight: 400; }
+.archive-links small { color: var(--coast-muted); font-size: 12px; }
+.archive-links ul { display: flex; gap: 8px 24px; flex-wrap: wrap; list-style: none; padding: 0 16px 14px; margin: 0; }
+.archive-links a { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; color: var(--coast-accent); text-decoration: underline; text-underline-offset: 3px; }
+.archive-links :is(summary, a):focus-visible { outline: 2px solid var(--coast-focus); outline-offset: 3px; }
 .index-footer { display: flex; justify-content: space-between; gap: 24px; margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--coast-line); color: var(--coast-muted); font-size: 12px; line-height: 1.9; }
 .index-footer p { margin: 0; }
 .index-footer p:first-child { color: var(--coast-ink); font-size: 14px; }
@@ -139,6 +165,7 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 @media (max-width: 760px) {
   .benchmark-index { padding: 28px 20px 44px; }
   .benchmark-grid { grid-template-columns: 1fr; gap: 16px; }
+  .benchmark-card, .benchmark-card:nth-child(-n+2) { grid-column: auto; }
   .index-intro { font-size: 14px; }
   .series { margin-top: 36px; }
   .series-heading h2 { font-size: 22px; }
