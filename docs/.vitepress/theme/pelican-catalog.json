@@ -98,6 +98,10 @@
     {
       "id": "batch-025",
       "label": "第二十五批"
+    },
+    {
+      "id": "batch-026",
+      "label": "第二十六批"
     }
   ],
   "results": [
@@ -1783,6 +1787,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
         "capturedOn": "2026-12-12"
+      }
+    },
+    {
+      "id": "batch-026-deepseek-v4.1-flash-1214-max-79811f4b4d",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "reasoningEffort": "max",
+      "modelLabel": "deepseek-v4.1-flash-1214",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-026",
+      "runId": "79811f4b4d",
+      "sourceFilename": "pelican-bicycle-deepseek-v4.1-flash-1214-max.html",
+      "artifactPath": "/playground/pelican/assets/batch-026/batch-026-deepseek-v4.1-flash-1214-max-79811f4b4d.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-026/batch-026-deepseek-v4.1-flash-1214-max-79811f4b4d.webp",
+      "sha256": "79811f4b4dd9f916cc022f53deaf9aeb46b28e78ed355a8e8c0aee07c401b41a",
+      "importedAt": "2026-12-15T06:35:19.375Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chromium (Google Chrome)",
+        "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
+        "capturedOn": "2026-12-15"
       }
     }
   ]
