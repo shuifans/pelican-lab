@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { DEFAULT_SORT, EFFORT_ORDER, filterResults, readFilters, writeFilters } from '../pelican.mjs'
 import { setArtworkAudioActive } from '../artworkAudio.js'
+import { copyBenchmarkPrompt, copyReferenceImage } from '../prompt-clipboard.mjs'
 import PelicanPreview from './PelicanPreview.vue'
 
 type Result = {
@@ -42,8 +43,12 @@ const pageVisible = ref(false)
 const detail = ref<Result | null>(null)
 const fitWindow = ref(false)
 const announcement = ref('')
-const copyLabel = ref('复制提示词')
-const copyEnLabel = ref('复制英文')
+const promptCopyText = catalog.referenceImage ? '复制提示词＋参考图' : '复制提示词'
+const promptEnCopyText = catalog.referenceImage ? '复制英文＋参考图' : '复制英文'
+const copyLabel = ref(promptCopyText)
+const copyEnLabel = ref(promptEnCopyText)
+const copyImageLabel = ref('仅复制图')
+const copyBusy = ref(false)
 const downloadBusy = ref(false)
 const grid = ref<HTMLElement>()
 const modelMenu = ref<HTMLDetailsElement>()
@@ -169,19 +174,41 @@ function sameModel() {
   closeDetail()
   applyFilters({ models: [model], efforts: [] })
 }
+function referenceUrl() {
+  return catalog.referenceImage ? new URL(withBase(catalog.referenceImage), window.location.href).href : undefined
+}
 async function copy(text: string, label: typeof copyLabel) {
+  if (copyBusy.value) return
+  copyBusy.value = true
   try {
-    await navigator.clipboard.writeText(text)
-    label.value = '已复制'
-    announce('提示词已复制')
+    const format = await copyBenchmarkPrompt(text, referenceUrl())
+    label.value = format === 'rich' ? '已复制图文' : format === 'link' ? '已复制文字和链接' : '已复制'
+    announce(format === 'rich' ? '提示词和参考图已复制' : format === 'link' ? '无法写入图片，已复制提示词和参考图链接' : '提示词已复制')
   } catch { announce('复制未成功，请选中提示词手动复制') }
+  finally { copyBusy.value = false }
 }
 function copyPrompt() { return copy(catalog.prompt, copyLabel) }
 function copyPromptEn() { return catalog.promptEn ? copy(catalog.promptEn, copyEnLabel) : undefined }
+async function copyImage() {
+  const url = referenceUrl()
+  if (!url || copyBusy.value) return
+  copyBusy.value = true
+  try {
+    await copyReferenceImage(url)
+    copyImageLabel.value = '已复制参考图'
+    announce('参考图已复制')
+  } catch { announce('无法复制参考图，请打开原图手动复制或下载') }
+  finally { copyBusy.value = false }
+}
 function announce(message: string) {
   announcement.value = message
   clearTimeout(noticeTimer)
-  noticeTimer = setTimeout(() => { announcement.value = ''; copyLabel.value = '复制提示词'; copyEnLabel.value = '复制英文' }, 4000)
+  noticeTimer = setTimeout(() => {
+    announcement.value = ''
+    copyLabel.value = promptCopyText
+    copyEnLabel.value = promptEnCopyText
+    copyImageLabel.value = '仅复制图'
+  }, 4000)
 }
 async function downloadOriginal() {
   const result = detail.value
@@ -250,9 +277,10 @@ onBeforeUnmount(() => {
         <p v-if="catalog.promptEn" class="prompt-en" lang="en">{{ catalog.promptEn }}</p>
       </div>
       <a v-if="catalog.referenceImage" class="prompt-reference" :href="withBase(catalog.referenceImage)" target="_blank" rel="noreferrer" title="打开参考图原图"><img :src="withBase(catalog.referenceImage)" alt="本题参考图" loading="lazy" decoding="async" /><span>参考图</span></a>
-      <div class="prompt-actions">
-        <button class="quiet-button copy-button" type="button" @click="copyPrompt"><span class="copy-icon" aria-hidden="true"></span>{{ copyLabel }}</button>
-        <button v-if="catalog.promptEn" class="quiet-button copy-button" type="button" @click="copyPromptEn"><span class="copy-icon" aria-hidden="true"></span>{{ copyEnLabel }}</button>
+      <div class="prompt-actions" :class="{ 'with-reference': catalog.referenceImage }">
+        <button class="quiet-button copy-button" type="button" :disabled="copyBusy" @click="copyPrompt"><span class="copy-icon" aria-hidden="true"></span>{{ copyLabel }}</button>
+        <button v-if="catalog.promptEn" class="quiet-button copy-button" type="button" :disabled="copyBusy" @click="copyPromptEn"><span class="copy-icon" aria-hidden="true"></span>{{ copyEnLabel }}</button>
+        <button v-if="catalog.referenceImage" class="quiet-button copy-button" type="button" :disabled="copyBusy" @click="copyImage">{{ copyImageLabel }}</button>
       </div>
     </section>
 
@@ -295,10 +323,10 @@ onBeforeUnmount(() => {
       </article>
     </div>
     <section v-else-if="hasResults" class="empty-state"><h2>没有符合条件的作品</h2><p>试试其他模型或 effort，新的作品也会持续加入。</p><button class="primary-button" type="button" @click="clearFilters">查看全部作品</button></section>
-    <section v-else class="empty-state"><h2>待收录首个作品</h2><p>这条赛道还没有收录任何作品。复制上方提示词跑出第一个结果，按记录说明入库后即可在这里查看。</p><button class="primary-button" type="button" @click="copyPrompt">复制提示词</button></section>
+    <section v-else class="empty-state"><h2>待收录首个作品</h2><p>这条赛道还没有收录任何作品。复制上方提示词跑出第一个结果，按记录说明入库后即可在这里查看。</p><button class="primary-button" type="button" :disabled="copyBusy" @click="copyPrompt">复制提示词</button></section>
 
     <footer class="collection-footer"><p>同一条提示词，各自的想象力。</p><p>模型与 effort 按收录文件标注；同名档位不代表相同计算预算。<br />最近收录 {{ lastImported }} <span>·</span> {{ coverCards ? '列表只显示真实截图，点击作品后在详情中运行。' : '动画自动播放，点击作品即可放大查看。' }}</p></footer>
-    <p v-if="announcement" class="gallery-notice" role="status">{{ announcement }}</p>
+    <p v-if="announcement &amp;&amp; !detail" class="gallery-notice" role="status">{{ announcement }}</p>
 
     <dialog ref="dialog" class="pelican-dialog" aria-labelledby="detail-title" @cancel="onCancel" @close="onClose" @click="($event.target === dialog) && closeDetail()">
       <div v-if="detail" class="detail-content">
@@ -306,7 +334,8 @@ onBeforeUnmount(() => {
         <p v-if="audio" class="detail-audio-hint">点击画面或播放按钮解锁作品声音</p>
         <div class="detail-stage"><PelicanPreview v-if="pageVisible" ref="preview" :key="detail.id" :source="detail.previewArtifactPath || detail.artifactPath" :viewport="detail.previewViewport" :poster="detail.thumbnailPath" :kind="previewKind" :title="`${detail.modelLabel} ${detail.reasoningEffort} 完整原始作品`" :fit="fitWindow" @fullscreenchange="onPreviewFullscreen" /></div>
         <div class="detail-toolbar"><div><button class="quiet-button" type="button" :aria-pressed="fitWindow" :disabled="fullscreenActive" @click="fitWindow = !fitWindow">{{ fitWindow ? '恢复完整画面' : '适应窗口' }}</button><button ref="fullscreenButton" class="quiet-button" type="button" :aria-pressed="fullscreenActive" @click="toggleFullscreen">{{ fullscreenActive ? '退出全屏' : '全屏' }}</button></div><div><button class="quiet-button" type="button" :disabled="detailIndex <= 0" @click="stepDetail(-1)">上一个</button><button class="quiet-button" type="button" :disabled="detailIndex >= shown.length - 1" @click="stepDetail(1)">下一个</button></div></div>
-        <div class="detail-info"><p>{{ catalog.prompt }}</p><div><span>{{ batchLabel(detail.batchId) }} <span>·</span> {{ detail.promptVersion }} <span>·</span> 收录于 {{ detail.importedAt.slice(0, 10) }}</span><div class="detail-actions"><button type="button" @click="copyPrompt">{{ copyLabel }}</button><button type="button" @click="sameModel">只看该模型</button><button type="button" :disabled="downloadBusy" @click="downloadOriginal">{{ downloadBusy ? '准备下载…' : '下载原始 HTML' }}</button></div></div></div>
+        <p v-if="announcement" class="gallery-notice" role="status">{{ announcement }}</p>
+        <div class="detail-info"><p>{{ catalog.prompt }}</p><div><span>{{ batchLabel(detail.batchId) }} <span>·</span> {{ detail.promptVersion }} <span>·</span> 收录于 {{ detail.importedAt.slice(0, 10) }}</span><div class="detail-actions"><button type="button" :disabled="copyBusy" @click="copyPrompt">{{ copyLabel }}</button><button type="button" @click="sameModel">只看该模型</button><button type="button" :disabled="downloadBusy" @click="downloadOriginal">{{ downloadBusy ? '准备下载…' : '下载原始 HTML' }}</button></div></div></div>
       </div>
     </dialog>
   </main>
@@ -328,6 +357,7 @@ h1 { margin: 0 0 18px; font-size: clamp(30px, 3.8vw, 56px); font-weight: 600; le
 .prompt-text p { margin: 0; font-size: 15px; line-height: 1.8; user-select: text; }
 .prompt-text .prompt-en { margin-top: 6px; color: var(--coast-muted); font-size: 13px; }
 .prompt-actions { display: flex; flex: none; gap: 10px; }
+.prompt-actions.with-reference { flex-wrap: wrap; max-width: 270px; }
 .prompt-reference { flex: none; display: block; width: 132px; overflow: hidden; border: 1px solid var(--coast-line); border-radius: 10px; color: var(--coast-muted); font-size: 10px; text-align: center; text-decoration: none; }
 .prompt-reference img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .prompt-reference span { display: block; padding: 3px 0 4px; }
@@ -424,7 +454,7 @@ summary::-webkit-details-marker { display: none; }
 @media (max-width: 699px) {
   .effort-options small { display: none; }
   .pelican-gallery { padding: 26px 18px 36px; }.gallery-heading { padding: 0 2px 22px; }h1 { font-size: 32px; max-width: 12em; line-height: 1.45; margin-bottom: 12px; }.eyebrow { font-size: 10px; margin-bottom: 10px; }.heading-foot p { font-size: 12px; }.heading-foot p span { padding: 0 3px; }
-  .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-text { order: 2; flex-basis: 100%; }.prompt-text p { font-size: 14px; }.prompt-text .prompt-en { font-size: 12px; }.prompt-actions { order: 1; margin-left: auto; gap: 8px; }.prompt-reference { width: 104px; }.copy-button { font-size: 12px; min-height: 36px; padding: 6px 11px; }
+  .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-text { order: 2; flex-basis: 100%; }.prompt-text p { font-size: 14px; }.prompt-text .prompt-en { font-size: 12px; }.prompt-actions { order: 1; margin-left: auto; gap: 8px; }.prompt-reference { width: 104px; }.prompt-actions.with-reference { order: 3; max-width: 100%; margin-left: 0; }.copy-button { font-size: 12px; min-height: 36px; padding: 6px 11px; }
   .filter-bar { padding: 14px; gap: 15px; }.model-control { flex: 1; min-width: 0; }.model-menu { flex: 1; min-width: 0; }.model-menu summary { width: 100%; gap: 8px; }.model-options { left: -44px; }.effort-control { order: 3; flex-basis: 100%; }.effort-options { gap: 5px; }.effort-options button { padding: 8px 11px; font-size: 12px; min-height: 40px; }.sort-control select { font-size: 12px; padding-right: 6px; }.results-bar { flex-wrap: wrap; gap: 6px; font-size: 11px; padding: 13px 1px; }.results-bar > span { flex-basis: 100%; }
   .pelican-grid { grid-template-columns: 1fr; gap: 16px; }.card-caption { padding: 10px 7px 4px; }.card-caption h2 { font-size: 16px; }.card-caption > button { min-height: 40px; font-size: 12px; }.collection-footer { display: block; margin-top: 28px; }.collection-footer p:last-child { text-align: left; margin-top: 9px; font-size: 11px; }
   .pelican-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }.detail-heading { padding: 13px 16px; }.detail-heading h2 { font-size: 18px; gap: 8px; }.detail-audio-hint { padding: 8px 16px; }.detail-toolbar { flex-wrap: wrap; padding: 13px 16px; gap: 10px; }.detail-toolbar > div { flex: 1; justify-content: space-between; }.detail-toolbar .quiet-button, .detail-toolbar .primary-button { padding: 8px 13px; min-height: 44px; }.detail-info { padding: 3px 16px 25px; }.detail-info > div { gap: 14px; }.detail-actions { width: 100%; gap: 16px; }.detail-actions button { min-height: 44px; }
