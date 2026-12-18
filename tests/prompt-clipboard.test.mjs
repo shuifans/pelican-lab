@@ -48,5 +48,6 @@ test('gallery uses a plain-text copy action and a distinct reference-image actio
   assert.match(gallery, /await copyReferenceImage\(url\)/)
   assert.equal((gallery.match(/@click="copyPrompt"/g) ?? []).length, 3)
   assert.equal((gallery.match(/@click="copyImage"/g) ?? []).length, 2)
-  assert.doesNotMatch(gallery, /复制提示词＋参考图|已复制图文/)
+  assert.ok(gallery.includes('return copy(catalog.prompt, copyLabel)'))
+  assert.doesNotMatch(gallery, /复制提示词＋参考图|已复制图文|提示词复制语言|promptLanguage/)
 })

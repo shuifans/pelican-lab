@@ -43,9 +43,6 @@ const pageVisible = ref(false)
 const detail = ref<Result | null>(null)
 const fitWindow = ref(false)
 const announcement = ref('')
-const promptLanguage = ref<'zh' | 'en'>('zh')
-const selectedPrompt = computed(() => catalog.referenceImage && promptLanguage.value === 'en' && catalog.promptEn
-  ? catalog.promptEn : catalog.prompt)
 const copyLabel = ref('复制提示词')
 const copyEnLabel = ref('复制英文')
 const copyImageLabel = ref('复制参考图')
@@ -188,7 +185,7 @@ async function copy(text: string, label: typeof copyLabel) {
   } catch { announce('复制未成功，请选中提示词手动复制') }
   finally { copyBusy.value = false }
 }
-function copyPrompt() { return copy(selectedPrompt.value, copyLabel) }
+function copyPrompt() { return copy(catalog.prompt, copyLabel) }
 function copyPromptEn() { return catalog.promptEn ? copy(catalog.promptEn, copyEnLabel) : undefined }
 async function copyImage() {
   const url = referenceUrl()
@@ -279,7 +276,6 @@ onBeforeUnmount(() => {
       </div>
       <a v-if="catalog.referenceImage" class="prompt-reference" :href="withBase(catalog.referenceImage)" target="_blank" rel="noreferrer" title="打开参考图原图"><img :src="withBase(catalog.referenceImage)" alt="本题参考图" loading="lazy" decoding="async" /><span>参考图</span></a>
       <div class="prompt-actions" :class="{ 'with-reference': catalog.referenceImage }">
-        <select v-if="catalog.referenceImage &amp;&amp; catalog.promptEn" v-model="promptLanguage" class="prompt-language" aria-label="提示词复制语言" :disabled="copyBusy" @change="copyLabel = '复制提示词'"><option value="zh">中文</option><option value="en">English</option></select>
         <button class="quiet-button copy-button" type="button" :disabled="copyBusy" @click="copyPrompt"><span class="copy-icon" aria-hidden="true"></span>{{ copyLabel }}</button>
         <button v-if="catalog.promptEn &amp;&amp; !catalog.referenceImage" class="quiet-button copy-button" type="button" :disabled="copyBusy" @click="copyPromptEn"><span class="copy-icon" aria-hidden="true"></span>{{ copyEnLabel }}</button>
         <button v-if="catalog.referenceImage" class="quiet-button copy-button" type="button" :disabled="copyBusy" @click="copyImage">{{ copyImageLabel }}</button>
@@ -337,7 +333,7 @@ onBeforeUnmount(() => {
         <div class="detail-stage"><PelicanPreview v-if="pageVisible" ref="preview" :key="detail.id" :source="detail.previewArtifactPath || detail.artifactPath" :viewport="detail.previewViewport" :poster="detail.thumbnailPath" :kind="previewKind" :title="`${detail.modelLabel} ${detail.reasoningEffort} 完整原始作品`" :fit="fitWindow" @fullscreenchange="onPreviewFullscreen" /></div>
         <div class="detail-toolbar"><div><button class="quiet-button" type="button" :aria-pressed="fitWindow" :disabled="fullscreenActive" @click="fitWindow = !fitWindow">{{ fitWindow ? '恢复完整画面' : '适应窗口' }}</button><button ref="fullscreenButton" class="quiet-button" type="button" :aria-pressed="fullscreenActive" @click="toggleFullscreen">{{ fullscreenActive ? '退出全屏' : '全屏' }}</button></div><div><button class="quiet-button" type="button" :disabled="detailIndex <= 0" @click="stepDetail(-1)">上一个</button><button class="quiet-button" type="button" :disabled="detailIndex >= shown.length - 1" @click="stepDetail(1)">下一个</button></div></div>
         <p v-if="announcement" class="gallery-notice" role="status">{{ announcement }}</p>
-        <div class="detail-info"><p>{{ selectedPrompt }}</p><div><span>{{ batchLabel(detail.batchId) }} <span>·</span> {{ detail.promptVersion }} <span>·</span> 收录于 {{ detail.importedAt.slice(0, 10) }}</span><div class="detail-actions"><select v-if="catalog.referenceImage &amp;&amp; catalog.promptEn" v-model="promptLanguage" class="prompt-language" aria-label="提示词复制语言" :disabled="copyBusy" @change="copyLabel = '复制提示词'"><option value="zh">中文</option><option value="en">English</option></select><button type="button" :disabled="copyBusy" @click="copyPrompt">{{ copyLabel }}</button><button v-if="catalog.referenceImage" type="button" :disabled="copyBusy" @click="copyImage">{{ copyImageLabel }}</button><button type="button" @click="sameModel">只看该模型</button><button type="button" :disabled="downloadBusy" @click="downloadOriginal">{{ downloadBusy ? '准备下载…' : '下载原始 HTML' }}</button></div></div></div>
+        <div class="detail-info"><p>{{ catalog.prompt }}</p><div><span>{{ batchLabel(detail.batchId) }} <span>·</span> {{ detail.promptVersion }} <span>·</span> 收录于 {{ detail.importedAt.slice(0, 10) }}</span><div class="detail-actions"><button type="button" :disabled="copyBusy" @click="copyPrompt">{{ copyLabel }}</button><button v-if="catalog.referenceImage" type="button" :disabled="copyBusy" @click="copyImage">{{ copyImageLabel }}</button><button type="button" @click="sameModel">只看该模型</button><button type="button" :disabled="downloadBusy" @click="downloadOriginal">{{ downloadBusy ? '准备下载…' : '下载原始 HTML' }}</button></div></div></div>
       </div>
     </dialog>
   </main>
@@ -360,7 +356,6 @@ h1 { margin: 0 0 18px; font-size: clamp(30px, 3.8vw, 56px); font-weight: 600; le
 .prompt-text .prompt-en { margin-top: 6px; color: var(--coast-muted); font-size: 13px; }
 .prompt-actions { display: flex; flex: none; gap: 10px; }
 .prompt-actions.with-reference { flex-wrap: wrap; max-width: 290px; }
-.prompt-language { padding: 4px 8px; border: 1px solid var(--coast-line); border-radius: 8px; color: var(--coast-ink); background: var(--coast-card); min-height: 36px; }
 .prompt-reference { flex: none; display: block; width: 132px; overflow: hidden; border: 1px solid var(--coast-line); border-radius: 10px; color: var(--coast-muted); font-size: 10px; text-align: center; text-decoration: none; }
 .prompt-reference img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
 .prompt-reference span { display: block; padding: 3px 0 4px; }
