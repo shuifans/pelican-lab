@@ -21,6 +21,10 @@
     {
       "id": "batch-004",
       "label": "第四批 · 2026-12-14"
+    },
+    {
+      "id": "batch-005",
+      "label": "第五批 · 2026-12-19"
     }
   ],
   "results": [
@@ -172,6 +176,36 @@
         "browser": "Chrome headless (SwiftShader)",
         "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
         "capturedOn": "2026-12-14"
+      }
+    },
+    {
+      "id": "batch-005-gemini4-helium-xhigh-4bbbe2dfb7",
+      "modelId": "gemini4-helium",
+      "modelLabel": "gemini4-helium",
+      "reasoningEffort": "xhigh",
+      "challengeId": "cat-yarn-render",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-005",
+      "runId": "4bbbe2dfb7",
+      "sourceFilename": "cat-yarn-render-gemini4-helium-xhigh.html",
+      "artifactPath": "/playground/cat-render/assets/batch-005/batch-005-gemini4-helium-xhigh-4bbbe2dfb7.html.txt",
+      "thumbnailPath": "/playground/cat-render/assets/batch-005/batch-005-gemini4-helium-xhigh-4bbbe2dfb7.webp",
+      "sha256": "4bbbe2dfb781afbd81a4e8fbcbcdef2eba1b92586a17148ce8347943ecb1fd63",
+      "importedAt": "2026-12-18T17:30:59.298Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (SwiftShader)",
+        "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-19"
       }
     }
   ]

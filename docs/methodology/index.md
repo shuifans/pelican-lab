@@ -79,6 +79,8 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 第四批于 2026-12-14 收录，共 3 部：3D、3D Render 与 Toybox 各 1 部，模型为 `deepseek-flash-1214`（reasoning effort = max），封面均为 1280 × 800 真实运行截图。内嵌的 SVG data URI 经人工复核为模型自写矢量图标，不含位图。
 
+第五批于 2026-12-19 收录 1 部 3D Render 作品，模型为 `gemini4-helium`（reasoning effort = xhigh），封面为 1280 × 800 真实运行截图。
+
 <BenchmarkLog />
 
 ## 相关

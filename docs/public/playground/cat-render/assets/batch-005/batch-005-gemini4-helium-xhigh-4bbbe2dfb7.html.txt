@@ -1,0 +1,2886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>橘猫与毛线球 — 实时 WebGL2 3D 场景</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #141923;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: rgba(255, 244, 228, 0.92);
+    user-select: none; -webkit-user-select: none;
+  }
+  #gl {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab; touch-action: none;
+  }
+  #gl.dragging { cursor: grabbing; }
+
+  #loading {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 65% 30%, #3a2a1f 0%, #171c26 65%, #0f131b 100%);
+    transition: opacity 0.55s ease, visibility 0.55s ease;
+    gap: 14px;
+  }
+  #loading.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  .spinner {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 2.5px solid rgba(255, 198, 120, 0.22);
+    border-top-color: #ffb357;
+    animation: spin 0.85s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading .title { font-size: 14px; letter-spacing: 0.08em; color: rgba(255, 228, 190, 0.9); }
+  #loading .sub { font-size: 11px; color: rgba(200, 212, 232, 0.62); }
+
+  .hud { transition: opacity 0.35s ease, transform 0.35s ease; }
+  body.hud-hidden .hud { opacity: 0; pointer-events: none; transform: translateY(8px); }
+  body.hud-hidden #hud-reveal { opacity: 0.55; pointer-events: auto; }
+
+  #badge {
+    position: fixed; top: 14px; left: 16px; z-index: 10;
+    padding: 6px 11px; border-radius: 10px;
+    background: rgba(14, 18, 27, 0.42);
+    border: 1px solid rgba(255, 210, 155, 0.14);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+  }
+  #badge h1 {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    color: rgba(255, 238, 214, 0.95);
+    display: flex; align-items: center; gap: 6px;
+  }
+  #badge .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: linear-gradient(135deg, #ffd278, #f07438);
+    box-shadow: 0 0 10px rgba(255, 165, 65, 0.85);
+  }
+  #badge p {
+    margin-top: 1px; font-size: 9.5px; color: rgba(205, 216, 235, 0.65);
+    letter-spacing: 0.02em;
+  }
+
+  #controls-bar {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 12;
+    display: flex; align-items: center; gap: 3px;
+    padding: 5px; border-radius: 999px;
+    background: rgba(15, 19, 28, 0.56);
+    border: 1px solid rgba(255, 212, 162, 0.14);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.36);
+    max-width: calc(100vw - 16px);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  #controls-bar::-webkit-scrollbar { display: none; }
+  body.hud-hidden #controls-bar { transform: translate(-50%, 10px); }
+  .pill {
+    appearance: none; border: none; background: transparent;
+    color: rgba(235, 228, 218, 0.82);
+    font-size: 11px; font-weight: 500;
+    padding: 5px 9.5px; border-radius: 999px; cursor: pointer;
+    white-space: nowrap; transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  }
+  .pill:hover { background: rgba(255, 196, 128, 0.14); color: #fff4e3; }
+  .pill.active {
+    background: linear-gradient(135deg, rgba(255, 174, 82, 0.36), rgba(232, 108, 48, 0.32));
+    color: #fff6e8;
+    box-shadow: inset 0 0 0 1px rgba(255, 200, 128, 0.42);
+  }
+  .sep { width: 1px; height: 16px; background: rgba(255, 220, 180, 0.14); margin: 0 2px; flex-shrink: 0; }
+
+  #panel {
+    position: fixed; bottom: 68px; right: 20px; z-index: 12;
+    width: 248px; padding: 14px 16px; border-radius: 16px;
+    background: rgba(15, 19, 28, 0.68);
+    border: 1px solid rgba(255, 212, 162, 0.16);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    display: flex; flex-direction: column; gap: 11px;
+    transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s;
+  }
+  #panel.closed { opacity: 0; transform: translateY(10px) scale(0.98); visibility: hidden; pointer-events: none; }
+  .panel-title {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    color: rgba(255, 216, 166, 0.85); text-transform: uppercase;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .slider-row { display: flex; flex-direction: column; gap: 5px; }
+  .slider-label {
+    display: flex; justify-content: space-between; font-size: 11px;
+    color: rgba(226, 220, 212, 0.84);
+  }
+  .slider-label span.val { color: #ffcb82; font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+    border-radius: 99px; background: rgba(255, 215, 170, 0.16); outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: linear-gradient(135deg, #ffd894, #f07b3c);
+    box-shadow: 0 0 8px rgba(255, 160, 64, 0.7); cursor: pointer;
+    border: 1.5px solid rgba(255, 248, 232, 0.85);
+  }
+  .panel-actions { display: flex; gap: 6px; padding-top: 2px; }
+  .btn-sm {
+    flex: 1; appearance: none; border: 1px solid rgba(255, 212, 162, 0.2);
+    background: rgba(255, 200, 140, 0.08); color: rgba(255, 238, 218, 0.9);
+    font-size: 11px; padding: 6px 8px; border-radius: 9px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-sm:hover { background: rgba(255, 188, 108, 0.2); }
+  .btn-sm.active { background: rgba(242, 140, 62, 0.34); border-color: rgba(255, 200, 128, 0.45); }
+
+  #hud-reveal {
+    position: fixed; bottom: 16px; right: 16px; z-index: 15;
+    padding: 6px 11px; border-radius: 999px;
+    background: rgba(15, 19, 28, 0.5); color: rgba(255, 232, 200, 0.9);
+    border: 1px solid rgba(255, 212, 162, 0.2);
+    font-size: 11px; cursor: pointer; opacity: 0; pointer-events: none;
+    transition: opacity 0.25s;
+  }
+  #hud-reveal:hover { opacity: 1; }
+
+  #fps-tag { font-variant-numeric: tabular-nums; font-weight: 400; color: rgba(190, 204, 224, 0.58); font-size: 10px; }
+
+  #err {
+    position: fixed; inset: 0; z-index: 99; display: none;
+    align-items: center; justify-content: center; background: #12161f; color: #ffcf96;
+    padding: 28px; text-align: center; font-size: 14px; line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div class="title">正在雕刻橘猫与编织毛线球…</div>
+  <div class="sub">纯代码 WebGL2 实时渲染 · 零外部依赖</div>
+</div>
+
+<div id="err"></div>
+
+<div id="badge" class="hud">
+  <h1><span class="dot"></span>橘猫与毛线球</h1>
+  <p>拖拽环视 · 滚轮缩放 · 双击复位 · H 隐藏界面</p>
+</div>
+
+<div id="panel" class="hud closed">
+  <div class="panel-title">光影与百叶窗 <span id="fps-tag">-- FPS</span></div>
+  <div class="slider-row">
+    <div class="slider-label"><span>百叶窗角度</span><span class="val" id="v-tilt">15°</span></div>
+    <input type="range" id="s-tilt" min="4" max="54" step="0.5" value="15" />
+  </div>
+  <div class="slider-row">
+    <div class="slider-label"><span>夕阳高度</span><span class="val" id="v-elev">19°</span></div>
+    <input type="range" id="s-elev" min="11" max="38" step="0.5" value="19" />
+  </div>
+  <div class="slider-row">
+    <div class="slider-label"><span>夕阳方位</span><span class="val" id="v-azim">26°</span></div>
+    <input type="range" id="s-azim" min="-34" max="42" step="0.5" value="26" />
+  </div>
+  <div class="slider-row">
+    <div class="slider-label"><span>柔光辉光</span><span class="val" id="v-bloom">0.42</span></div>
+    <input type="range" id="s-bloom" min="0" max="1.2" step="0.02" value="0.42" />
+  </div>
+  <div class="panel-actions">
+    <button class="btn-sm active" id="btn-anim">微动：开</button>
+    <button class="btn-sm" id="btn-reset">重置光影</button>
+  </div>
+</div>
+
+<div id="controls-bar" class="hud">
+  <button class="pill active" data-preset="0">参考视角</button>
+  <button class="pill" data-preset="1">猫猫特写</button>
+  <button class="pill" data-preset="2">毛线球</button>
+  <button class="pill" data-preset="3">背面环视</button>
+  <button class="pill" data-preset="4">俯视构图</button>
+  <span class="sep"></span>
+  <button class="pill" id="btn-tune">光影调校</button>
+  <button class="pill" id="btn-hide" title="快捷键 H">纯净视图</button>
+</div>
+
+<button id="hud-reveal">显示控制 (H)</button>
+
+<script>
+(() => {
+'use strict';
+
+// ============================================================
+// 0. Error / WebGL2 Init
+// ============================================================
+const canvas = document.getElementById('gl');
+const errEl = document.getElementById('err');
+const loadingEl = document.getElementById('loading');
+
+function showError(msg) {
+  loadingEl.classList.add('hidden');
+  errEl.style.display = 'flex';
+  errEl.textContent = msg;
+}
+
+const gl = canvas.getContext('webgl2', {
+  antialias: true, alpha: false, depth: true, stencil: false,
+  powerPreference: 'high-performance', preserveDrawingBuffer: false
+});
+if (!gl) {
+  showError('当前浏览器不支持 WebGL2，无法实时渲染该 3D 场景。请使用新版 Chrome / Edge / Safari。');
+  return;
+}
+
+const extColorFloat = gl.getExtension('EXT_color_buffer_float');
+const extColorHalf = gl.getExtension('EXT_color_buffer_half_float');
+const extLinearFloat = gl.getExtension('OES_texture_float_linear');
+const useHDR = Boolean(extColorFloat || extColorHalf);
+const hdrInternalFormat = useHDR ? (extColorHalf ? gl.RGBA16F : gl.RGBA16F) : gl.RGBA8;
+const hdrType = useHDR ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
+const hdrFilter = (!useHDR || extLinearFloat || extColorHalf) ? gl.LINEAR : gl.NEAREST;
+
+// ============================================================
+// 1. Lightweight Math Library
+// ============================================================
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const mix = (a, b, t) => a + (b - a) * t;
+const smoothstep = (e0, e1, x) => {
+  const t = clamp((x - e0) / (e1 - e0), 0, 1);
+  return t * t * (3 - 2 * t);
+};
+const v3 = (x=0, y=0, z=0) => [x, y, z];
+const v3Add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+const v3Sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+const v3Scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+const v3Dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+const v3Cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+const v3Len = a => Math.hypot(a[0], a[1], a[2]);
+const v3Norm = a => { const l = v3Len(a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+const v3Lerp = (a, b, t) => [mix(a[0],b[0],t), mix(a[1],b[1],t), mix(a[2],b[2],t)];
+
+function m4Identity() {
+  const m = new Float32Array(16);
+  m[0]=1; m[5]=1; m[10]=1; m[15]=1;
+  return m;
+}
+function m4Mul(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    const b0=b[c*4], b1=b[c*4+1], b2=b[c*4+2], b3=b[c*4+3];
+    out[c*4+0] = a[0]*b0 + a[4]*b1 + a[8]*b2  + a[12]*b3;
+    out[c*4+1] = a[1]*b0 + a[5]*b1 + a[9]*b2  + a[13]*b3;
+    out[c*4+2] = a[2]*b0 + a[6]*b1 + a[10]*b2 + a[14]*b3;
+    out[c*4+3] = a[3]*b0 + a[7]*b1 + a[11]*b2 + a[15]*b3;
+  }
+  return out;
+}
+function m4Translate(x, y, z) {
+  const m = m4Identity();
+  m[12]=x; m[13]=y; m[14]=z;
+  return m;
+}
+function m4Scale(x, y, z) {
+  const m = m4Identity();
+  m[0]=x; m[5]=y; m[10]=z;
+  return m;
+}
+function m4RotX(a) {
+  const m = m4Identity(), c=Math.cos(a), s=Math.sin(a);
+  m[5]=c; m[6]=s; m[9]=-s; m[10]=c;
+  return m;
+}
+function m4RotY(a) {
+  const m = m4Identity(), c=Math.cos(a), s=Math.sin(a);
+  m[0]=c; m[2]=-s; m[8]=s; m[10]=c;
+  return m;
+}
+function m4RotZ(a) {
+  const m = m4Identity(), c=Math.cos(a), s=Math.sin(a);
+  m[0]=c; m[1]=s; m[4]=-s; m[5]=c;
+  return m;
+}
+function m4Perspective(fovRad, aspect, near, far) {
+  const f = 1 / Math.tan(fovRad * 0.5);
+  const nf = 1 / (near - far);
+  const m = new Float32Array(16);
+  m[0]=f/aspect; m[5]=f; m[10]=(far+near)*nf; m[11]=-1; m[14]=2*far*near*nf;
+  return m;
+}
+function m4Ortho(l, r, b, t, n, f) {
+  const m = new Float32Array(16);
+  m[0]=2/(r-l); m[5]=2/(t-b); m[10]=-2/(f-n);
+  m[12]=-(r+l)/(r-l); m[13]=-(t+b)/(t-b); m[14]=-(f+n)/(f-n); m[15]=1;
+  return m;
+}
+function m4LookAt(eye, target, up=[0,1,0]) {
+  const z = v3Norm(v3Sub(eye, target));
+  const x = v3Norm(v3Cross(up, z));
+  const y = v3Cross(z, x);
+  const m = new Float32Array(16);
+  m[0]=x[0]; m[1]=y[0]; m[2]=z[0]; m[3]=0;
+  m[4]=x[1]; m[5]=y[1]; m[6]=z[1]; m[7]=0;
+  m[8]=x[2]; m[9]=y[2]; m[10]=z[2]; m[11]=0;
+  m[12]=-v3Dot(x, eye); m[13]=-v3Dot(y, eye); m[14]=-v3Dot(z, eye); m[15]=1;
+  return m;
+}
+function m4Invert(m) {
+  const a=m, out=new Float32Array(16);
+  const b00=a[0]*a[5]-a[1]*a[4], b01=a[0]*a[6]-a[2]*a[4], b02=a[0]*a[7]-a[3]*a[4];
+  const b03=a[1]*a[6]-a[2]*a[5], b04=a[1]*a[7]-a[3]*a[5], b05=a[2]*a[7]-a[3]*a[6];
+  const b06=a[8]*a[13]-a[9]*a[12], b07=a[8]*a[14]-a[10]*a[12], b08=a[8]*a[15]-a[11]*a[12];
+  const b09=a[9]*a[14]-a[10]*a[13], b10=a[9]*a[15]-a[11]*a[13], b11=a[10]*a[15]-a[11]*a[14];
+  let det = b00*b11 - b01*b10 + b02*b09 + b03*b08 - b04*b07 + b05*b06;
+  if (!det) return m4Identity();
+  det = 1/det;
+  out[0]=(a[5]*b11-a[6]*b10+a[7]*b09)*det;
+  out[1]=(a[2]*b10-a[1]*b11-a[3]*b09)*det;
+  out[2]=(a[13]*b05-a[14]*b04+a[15]*b03)*det;
+  out[3]=(a[10]*b04-a[9]*b05-a[11]*b03)*det;
+  out[4]=(a[6]*b08-a[4]*b11-a[7]*b07)*det;
+  out[5]=(a[0]*b11-a[2]*b08+a[3]*b07)*det;
+  out[6]=(a[14]*b02-a[12]*b05-a[15]*b01)*det;
+  out[7]=(a[8]*b05-a[10]*b02+a[11]*b01)*det;
+  out[8]=(a[4]*b10-a[5]*b08+a[7]*b06)*det;
+  out[9]=(a[1]*b08-a[0]*b10-a[3]*b06)*det;
+  out[10]=(a[12]*b04-a[13]*b02+a[15]*b00)*det;
+  out[11]=(a[9]*b02-a[8]*b04-a[11]*b00)*det;
+  out[12]=(a[5]*b07-a[4]*b09-a[6]*b06)*det;
+  out[13]=(a[0]*b09-a[1]*b07+a[2]*b06)*det;
+  out[14]=(a[13]*b01-a[12]*b03-a[14]*b00)*det;
+  out[15]=(a[8]*b03-a[9]*b01+a[10]*b00)*det;
+  return out;
+}
+function m4TransformPoint(m, p) {
+  return [
+    m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],
+    m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],
+    m[2]*p[0]+m[6]*p[1]+m[10]*p[2]+m[14]
+  ];
+}
+function m4ReflectY() {
+  const m = m4Identity();
+  m[5] = -1;
+  return m;
+}
+function mulNormal3(m, n) {
+  const x = m[0]*n[0]+m[4]*n[1]+m[8]*n[2];
+  const y = m[1]*n[0]+m[5]*n[1]+m[9]*n[2];
+  const z = m[2]*n[0]+m[6]*n[1]+m[10]*n[2];
+  const l = Math.hypot(x, y, z) || 1;
+  return [x/l, y/l, z/l];
+}
+
+// Seeded PRNG (mulberry32)
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// ============================================================
+// 2. Scene Layout Constants (Shared between JS & GLSL!)
+// ============================================================
+const WALL_Z = -1.60;
+const WIN_X0 = -1.02;
+const WIN_X1 =  4.90;
+const WIN_Y0 =  0.70;
+const WIN_Y1 =  3.42;
+const WIN_Z  = -1.78;
+const SLAT_Z = -1.64;
+const SLAT_SPACING = 0.148;
+const SLAT_DEPTH   = 0.098;
+const SLAT_THICK   = 0.011;
+const SLAT_COUNT   = Math.ceil((WIN_Y1 - WIN_Y0) / SLAT_SPACING) + 1;
+
+const CAT_POS = [-0.24, 0.0, -0.02];
+const CAT_YAW = 0.96; // ~55 deg right-forward so cat shows plump arched back & cute 3/4 face!
+const HEAD_PIVOT_LOCAL = [0.0, 0.84, 0.09];
+const HEAD_YAW_LOCAL   = 0.05;
+const HEAD_PITCH_LOCAL = -0.16; // gently looking slightly up
+const HEAD_ROLL_LOCAL  = -0.04;
+
+const BALL_CENTER = [0.76, 0.305, 0.25];
+const BALL_RADIUS = 0.325;
+
+// ============================================================
+// 3. SDF Primitives & Fast Surface Nets Mesher
+// ============================================================
+function smin(a, b, k) {
+  const h = Math.max(k - Math.abs(a - b), 0.0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
+function smax(a, b, k) {
+  return -smin(-a, -b, k);
+}
+function sdEllipsoid(px, py, pz, cx, cy, cz, rx, ry, rz) {
+  const x = px - cx, y = py - cy, z = pz - cz;
+  const k0 = Math.hypot(x / rx, y / ry, z / rz);
+  if (k0 < 1e-6) return -Math.min(rx, ry, rz);
+  const k1 = Math.hypot(x / (rx*rx), y / (ry*ry), z / (rz*rz));
+  return k0 * (k0 - 1.0) / k1;
+}
+function sdCapsule(px, py, pz, ax, ay, az, bx, by, bz, r) {
+  const pax = px-ax, pay = py-ay, paz = pz-az;
+  const bax = bx-ax, bay = by-ay, baz = bz-az;
+  const h = clamp((pax*bax + pay*bay + paz*baz) / (bax*bax + bay*bay + baz*baz), 0, 1);
+  return Math.hypot(pax - bax*h, pay - bay*h, paz - baz*h) - r;
+}
+function sdRoundCone(px, py, pz, ax, ay, az, bx, by, bz, r1, r2) {
+  const bax = bx-ax, bay = by-ay, baz = bz-az;
+  const l2 = bax*bax + bay*bay + baz*baz;
+  const rr = r1 - r2;
+  const a2 = l2 - rr*rr;
+  const il2 = 1.0 / l2;
+  const pax = px-ax, pay = py-ay, paz = pz-az;
+  const y = pax*bax + pay*bay + paz*baz;
+  const z = y - l2;
+  const xox = pax*l2 - bax*y, xoy = pay*l2 - bay*y, xoz = paz*l2 - baz*y;
+  const x2 = xox*xox + xoy*xoy + xoz*xoz;
+  const y2 = y*y*l2;
+  const z2 = z*z*l2;
+  const k = Math.sign(rr)*rr*rr*x2;
+  if (Math.sign(z)*a2*z2 > k) return Math.sqrt(x2 + z2)*il2 - r2;
+  if (Math.sign(y)*a2*y2 < k) return Math.sqrt(x2 + y2)*il2 - r1;
+  return (Math.sqrt(x2*a2*il2) + y*rr)*il2 - r1;
+}
+function rotPointX(x, y, z, cx, cy, cz, a) {
+  const dy = y - cy, dz = z - cz, c = Math.cos(a), s = Math.sin(a);
+  return [x - cx, dy*c - dz*s, dy*s + dz*c];
+}
+function rotPointXY(px, py, pz, cx, cy, cz, ax, ay, az) {
+  let x = px-cx, y = py-cy, z = pz-cz;
+  if (ax) { const c=Math.cos(ax), s=Math.sin(ax); const ny=y*c-z*s, nz=y*s+z*c; y=ny; z=nz; }
+  if (ay) { const c=Math.cos(ay), s=Math.sin(ay); const nx=x*c+z*s, nz=-x*s+z*c; x=nx; z=nz; }
+  if (az) { const c=Math.cos(az), s=Math.sin(az); const nx=x*c-y*s, ny=x*s+y*c; x=nx; y=ny; }
+  return [x, y, z];
+}
+
+function sdRotEllipsoid(px, py, pz, cx, cy, cz, rx, ry, rz, ax, ay, az) {
+  const [x, y, z] = rotPointXY(px, py, pz, cx, cy, cz, -ax, -ay, -az);
+  return sdEllipsoid(x, y, z, 0, 0, 0, rx, ry, rz);
+}
+
+// Fast block-culled Naive Surface Nets with Newton projection & analytic gradient normals
+function buildSurfaceNetsMesh(sdf, bboxMin, bboxMax, step, opts = {}) {
+  const nx = Math.ceil((bboxMax[0] - bboxMin[0]) / step) + 1;
+  const ny = Math.ceil((bboxMax[1] - bboxMin[1]) / step) + 1;
+  const nz = Math.ceil((bboxMax[2] - bboxMin[2]) / step) + 1;
+  const ox = bboxMin[0], oy = bboxMin[1], oz = bboxMin[2];
+  const strideY = nx, strideZ = nx * ny;
+  const vals = new Float32Array(nx * ny * nz);
+  vals.fill(10.0);
+
+  // Coarse 4x4x4 block culling
+  const B = 4;
+  const maxR = B * step * 0.87 * 1.45 + step * 1.8;
+  for (let bz = 0; bz < nz; bz += B) {
+    const cz = oz + Math.min(bz + (B-1)*0.5, nz-1) * step;
+    for (let by = 0; by < ny; by += B) {
+      const cy = oy + Math.min(by + (B-1)*0.5, ny-1) * step;
+      for (let bx = 0; bx < nx; bx += B) {
+        const cx = ox + Math.min(bx + (B-1)*0.5, nx-1) * step;
+        const dc = sdf(cx, cy, cz);
+        if (Math.abs(dc) > maxR) continue;
+        const ex = Math.min(bx + B + 1, nx);
+        const ey = Math.min(by + B + 1, ny);
+        const ez = Math.min(bz + B + 1, nz);
+        for (let z = bz; z < ez; z++) {
+          const wz = oz + z * step;
+          for (let y = by; y < ey; y++) {
+            const wy = oy + y * step;
+            let idx = bx + y * strideY + z * strideZ;
+            for (let x = bx; x < ex; x++, idx++) {
+              if (vals[idx] === 10.0) {
+                vals[idx] = sdf(ox + x * step, wy, wz);
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Cell -> vertex index map
+  const cellVert = new Int32Array(nx * ny * nz);
+  cellVert.fill(-1);
+  const posArr = [];
+  const edgeCorners = [
+    [0,1],[2,3],[4,5],[6,7],
+    [0,2],[1,3],[4,6],[5,7],
+    [0,4],[1,5],[2,6],[3,7]
+  ];
+  const cornerOff = [
+    [0,0,0],[1,0,0],[0,1,0],[1,1,0],
+    [0,0,1],[1,0,1],[0,1,1],[1,1,1]
+  ];
+  const cv = new Float32Array(8);
+
+  for (let z = 0; z < nz - 1; z++) {
+    for (let y = 0; y < ny - 1; y++) {
+      for (let x = 0; x < nx - 1; x++) {
+        const base = x + y * strideY + z * strideZ;
+        let mask = 0;
+        let unset = false;
+        for (let i = 0; i < 8; i++) {
+          const co = cornerOff[i];
+          const val = vals[base + co[0] + co[1]*strideY + co[2]*strideZ];
+          if (val === 10.0) { unset = true; break; }
+          cv[i] = val;
+          if (val < 0) mask |= (1 << i);
+        }
+        if (unset || mask === 0 || mask === 255) continue;
+
+        let sx = 0, sy = 0, sz = 0, cnt = 0;
+        for (let e = 0; e < 12; e++) {
+          const a = edgeCorners[e][0], b = edgeCorners[e][1];
+          const va = cv[a], vb = cv[b];
+          if ((va < 0) === (vb < 0)) continue;
+          const t = va / (va - vb);
+          const ca = cornerOff[a], cb = cornerOff[b];
+          sx += ca[0] + (cb[0] - ca[0]) * t;
+          sy += ca[1] + (cb[1] - ca[1]) * t;
+          sz += ca[2] + (cb[2] - ca[2]) * t;
+          cnt++;
+        }
+        if (cnt > 0) {
+          const inv = 1 / cnt;
+          cellVert[base] = posArr.length / 3;
+          posArr.push(
+            ox + (x + sx * inv) * step,
+            oy + (y + sy * inv) * step,
+            oz + (z + sz * inv) * step
+          );
+        }
+      }
+    }
+  }
+
+  const grad = (x, y, z) => {
+    const e = opts.gradEps || step * 0.14;
+    const gx = sdf(x + e, y, z) - sdf(x - e, y, z);
+    const gy = sdf(x, y + e, z) - sdf(x, y - e, z);
+    const gz = sdf(x, y, z + e) - sdf(x, y, z - e);
+    return [gx / (2*e), gy / (2*e), gz / (2*e)];
+  };
+
+  // Emit quads for sign-changing interior grid edges
+  const idxArr = [];
+  const emitQuad = (v0, v1, v2, v3, gx, gy, gz) => {
+    if (v0 < 0 || v1 < 0 || v2 < 0 || v3 < 0) return;
+    // Check orientation using edge normal vs SDF sign direction
+    const p0x=posArr[v0*3], p0y=posArr[v0*3+1], p0z=posArr[v0*3+2];
+    const p1x=posArr[v1*3]-p0x, p1y=posArr[v1*3+1]-p0y, p1z=posArr[v1*3+2]-p0z;
+    const p2x=posArr[v2*3]-p0x, p2y=posArr[v2*3+1]-p0y, p2z=posArr[v2*3+2]-p0z;
+    const nxv = p1y*p2z - p1z*p2y;
+    const nyv = p1z*p2x - p1x*p2z;
+    const nzv = p1x*p2y - p1y*p2x;
+    if (nxv*gx + nyv*gy + nzv*gz >= 0) {
+      idxArr.push(v0, v1, v2, v0, v2, v3);
+    } else {
+      idxArr.push(v0, v2, v1, v0, v3, v2);
+    }
+  };
+
+  // Edges parallel to X, Y, Z
+  for (let z = 1; z < nz - 1; z++) {
+    for (let y = 1; y < ny - 1; y++) {
+      for (let x = 1; x < nx - 1; x++) {
+        const base = x + y * strideY + z * strideZ;
+        const v0 = vals[base];
+        if (v0 === 10.0) continue;
+        // X-edge (x,y,z)-(x+1,y,z)
+        if (x < nx - 1) {
+          const v1 = vals[base + 1];
+          if (v1 !== 10.0 && (v0 < 0) !== (v1 < 0)) {
+            const sgn = v1 > v0 ? 1 : -1;
+            emitQuad(
+              cellVert[base - strideY - strideZ],
+              cellVert[base - strideZ],
+              cellVert[base],
+              cellVert[base - strideY],
+              sgn, 0, 0
+            );
+          }
+        }
+        // Y-edge
+        if (y < ny - 1) {
+          const v1 = vals[base + strideY];
+          if (v1 !== 10.0 && (v0 < 0) !== (v1 < 0)) {
+            const sgn = v1 > v0 ? 1 : -1;
+            emitQuad(
+              cellVert[base - 1 - strideZ],
+              cellVert[base - 1],
+              cellVert[base],
+              cellVert[base - strideZ],
+              0, sgn, 0
+            );
+          }
+        }
+        // Z-edge
+        if (z < nz - 1) {
+          const v1 = vals[base + strideZ];
+          if (v1 !== 10.0 && (v0 < 0) !== (v1 < 0)) {
+            const sgn = v1 > v0 ? 1 : -1;
+            emitQuad(
+              cellVert[base - 1 - strideY],
+              cellVert[base - strideY],
+              cellVert[base],
+              cellVert[base - 1],
+              0, 0, sgn
+            );
+          }
+        }
+      }
+    }
+  }
+
+  const vCount = posArr.length / 3;
+  const pos = new Float32Array(posArr);
+
+  // Light Laplacian smoothing to eliminate grid aliasing before exact Newton projection
+  const smoothIters = opts.smoothIters ?? 2;
+  if (smoothIters > 0 && vCount > 0) {
+    const acc = new Float32Array(pos.length);
+    const cnt = new Uint16Array(vCount);
+    for (let it = 0; it < smoothIters; it++) {
+      acc.fill(0); cnt.fill(0);
+      for (let i = 0; i < idxArr.length; i += 3) {
+        const a=idxArr[i], b=idxArr[i+1], c=idxArr[i+2];
+        acc[a*3]+=pos[b*3]+pos[c*3]; acc[a*3+1]+=pos[b*3+1]+pos[c*3+1]; acc[a*3+2]+=pos[b*3+2]+pos[c*3+2]; cnt[a]+=2;
+        acc[b*3]+=pos[c*3]+pos[a*3]; acc[b*3+1]+=pos[c*3+1]+pos[a*3+1]; acc[b*3+2]+=pos[c*3+2]+pos[a*3+2]; cnt[b]+=2;
+        acc[c*3]+=pos[a*3]+pos[b*3]; acc[c*3+1]+=pos[a*3+1]+pos[b*3+1]; acc[c*3+2]+=pos[a*3+2]+pos[b*3+2]; cnt[c]+=2;
+      }
+      const w = 0.42;
+      for (let i = 0; i < vCount; i++) {
+        if (cnt[i] > 0) {
+          const inv = 1 / cnt[i];
+          pos[i*3]   = pos[i*3]   * (1-w) + acc[i*3]   * inv * w;
+          pos[i*3+1] = pos[i*3+1] * (1-w) + acc[i*3+1] * inv * w;
+          pos[i*3+2] = pos[i*3+2] * (1-w) + acc[i*3+2] * inv * w;
+        }
+      }
+    }
+  }
+
+  // Newton-Raphson projection onto exact f(p) = 0 surface + analytic gradient normals
+  const nrm = new Float32Array(pos.length);
+  const maxStep = step * 0.65;
+  for (let i = 0; i < vCount; i++) {
+    let px = pos[i*3], py = pos[i*3+1], pz = pos[i*3+2];
+    for (let k = 0; k < 3; k++) {
+      const d = sdf(px, py, pz);
+      const g = grad(px, py, pz);
+      const g2 = g[0]*g[0] + g[1]*g[1] + g[2]*g[2];
+      if (g2 > 1e-6) {
+        const s = clamp(d / g2, -maxStep, maxStep);
+        px -= g[0]*s; py -= g[1]*s; pz -= g[2]*s;
+      }
+    }
+    pos[i*3]=px; pos[i*3+1]=py; pos[i*3+2]=pz;
+    const g = grad(px, py, pz);
+    const gl2 = Math.hypot(g[0], g[1], g[2]) || 1;
+    nrm[i*3]=g[0]/gl2; nrm[i*3+1]=g[1]/gl2; nrm[i*3+2]=g[2]/gl2;
+  }
+
+  // Enforce exact outward winding per triangle using vertex normals
+  const idx = new Uint32Array(idxArr);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a=idx[i], b=idx[i+1], c=idx[i+2];
+    const e1x=pos[b*3]-pos[a*3], e1y=pos[b*3+1]-pos[a*3+1], e1z=pos[b*3+2]-pos[a*3+2];
+    const e2x=pos[c*3]-pos[a*3], e2y=pos[c*3+1]-pos[a*3+1], e2z=pos[c*3+2]-pos[a*3+2];
+    const fnx=e1y*e2z-e1z*e2y, fny=e1z*e2x-e1x*e2z, fnz=e1x*e2y-e1y*e2x;
+    const anx=nrm[a*3]+nrm[b*3]+nrm[c*3], any=nrm[a*3+1]+nrm[b*3+1]+nrm[c*3+1], anz=nrm[a*3+2]+nrm[b*3+2]+nrm[c*3+2];
+    if (fnx*anx + fny*any + fnz*anz < 0) {
+      idx[i+1] = c; idx[i+2] = b;
+    }
+  }
+
+  const uv = new Float32Array(vCount * 2);
+  const aux = new Float32Array(vCount);
+  return { pos, nrm, uv, aux, idx };
+}
+
+// ============================================================
+// 4. Sculpted Cat SDFs (Body & Head)
+// ============================================================
+function catBodySDF(x, y, z) {
+  const ax = Math.abs(x);
+
+  // Plump sitting rump / lower belly
+  let d = sdEllipsoid(x, y, z, 0.0, 0.345, -0.10, 0.38, 0.365, 0.42);
+
+  // Slightly narrower arched ribcage & cute S-curve back
+  const chest = sdRoundCone(x, y, z, 0.0, 0.30, -0.14, 0.0, 0.67, 0.02, 0.335, 0.255);
+  d = smin(d, chest, 0.14);
+
+  // Upper plush back arch fullness (matching graceful left silhouette curve)
+  const back = sdRotEllipsoid(x, y, z, 0.0, 0.50, -0.18, 0.27, 0.30, 0.22, 0.42, 0, 0);
+  d = smin(d, back, 0.13);
+
+  // Soft white chest / throat ruff bulge
+  const ruff = sdEllipsoid(x, y, z, 0.0, 0.64, 0.14, 0.25, 0.23, 0.225);
+  d = smin(d, ruff, 0.11);
+
+  // Neck stub hidden neatly inside head (longer & fuller so no seam shows from any angle!)
+  const neck = sdRoundCone(x, y, z, 0.0, 0.66, 0.05, 0.0, 0.96, 0.09, 0.235, 0.185);
+  d = smin(d, neck, 0.10);
+
+  // Front shoulders + sturdy slightly-tapered front legs (symmetric!)
+  const shoulder = sdEllipsoid(ax, y, z, 0.165, 0.545, 0.14, 0.145, 0.165, 0.155);
+  d = smin(d, shoulder, 0.09);
+  const fLeg = sdRoundCone(ax, y, z, 0.165, 0.52, 0.17, 0.135, 0.095, 0.295, 0.128, 0.094);
+  d = smin(d, fLeg, 0.075);
+
+  // Front paw palm + 3 plump rounded toes!
+  const fPalm = sdEllipsoid(ax, y, z, 0.135, 0.068, 0.34, 0.104, 0.072, 0.112);
+  d = smin(d, fPalm, 0.042);
+
+  // Slight crease between the two front paws for plush cute definition
+  let dToeF = 1e6;
+  const fToes = [
+    [-0.062, 0.048, 0.410, 0.039, 0.052, 0.070],
+    [ 0.000, 0.051, 0.422, 0.041, 0.055, 0.074],
+    [ 0.062, 0.048, 0.408, 0.039, 0.052, 0.068]
+  ];
+  for (let i = 0; i < 3; i++) {
+    const t = fToes[i];
+    const dt = sdEllipsoid(ax, y, z, 0.135 + t[0], t[1], t[2], t[3], t[4], t[5]);
+    dToeF = smin(dToeF, dt, 0.011);
+  }
+  d = smin(d, dToeF, 0.026);
+
+  // Plump tucked-in hind thigh / haunch (very prominent & adorable in reference!)
+  const thigh = sdRotEllipsoid(ax, y, z, 0.245, 0.255, -0.055, 0.185, 0.245, 0.265, -0.18, 0.22, -0.12);
+  d = smin(d, thigh, 0.11);
+
+  // Lower hind foot resting forward alongside the front leg
+  const hFoot = sdRoundCone(ax, y, z, 0.285, 0.088, -0.04, 0.305, 0.068, 0.185, 0.095, 0.082);
+  d = smin(d, hFoot, 0.055);
+  let dToeH = 1e6;
+  const hToes = [
+    [-0.050, 0.046, 0.250, 0.036, 0.048, 0.062],
+    [ 0.000, 0.049, 0.264, 0.039, 0.051, 0.066],
+    [ 0.050, 0.046, 0.248, 0.036, 0.048, 0.060]
+  ];
+  for (let i = 0; i < 3; i++) {
+    const t = hToes[i];
+    const dt = sdEllipsoid(ax, y, z, 0.305 + t[0], t[1], t[2], t[3], t[4], t[5]);
+    dToeH = smin(dToeH, dt, 0.011);
+  }
+  d = smin(d, dToeH, 0.025);
+
+  // Gentle floor flattening so haunches and all 4 paws sit flush & weighty at y = 0
+  d = smax(d, -y, 0.022);
+  return d;
+}
+
+// Local head coordinates (centered at neck pivot)
+const EYE_OFFSET_X = 0.156;
+const EYE_OFFSET_Y = 0.242;
+const EYE_OFFSET_Z = 0.256;
+const EYE_RADIUS   = 0.104;
+
+function catHeadSDF(x, y, z) {
+  const ax = Math.abs(x);
+
+  // Softly wide, plush chibi-Pixar cranium
+  let d = sdEllipsoid(x, y, z, 0.0, 0.255, 0.025, 0.375, 0.325, 0.335);
+
+  // Adorable puffy cheeks widening lower face
+  const cheek = sdRotEllipsoid(ax, y, z, 0.195, 0.165, 0.10, 0.220, 0.168, 0.205, 0.08, -0.22, -0.10);
+  d = smin(d, cheek, 0.095);
+
+  // Subtle rounded forehead fullness
+  const brow = sdEllipsoid(x, y, z, 0.0, 0.345, 0.16, 0.255, 0.145, 0.195);
+  d = smin(d, brow, 0.085);
+
+  // Soft snout bridge tapering forward
+  const bridge = sdRoundCone(x, y, z, 0.0, 0.235, 0.21, 0.0, 0.168, 0.355, 0.12, 0.082);
+  d = smin(d, bridge, 0.065);
+
+  // Plump rounded whisker pads (creates cute subtle central philtrum groove!)
+  const wpad = sdRotEllipsoid(ax, y, z, 0.076, 0.132, 0.320, 0.092, 0.069, 0.085, 0.12, -0.24, -0.10);
+  d = smin(d, wpad, 0.044);
+
+  // Cute tiny rounded chin cushion
+  const chin = sdEllipsoid(x, y, z, 0.0, 0.056, 0.278, 0.082, 0.052, 0.082);
+  d = smin(d, chin, 0.048);
+
+  // Neck skirt tucking seamlessly down into body chest ruff (prevents visible chin underside edge!)
+  const neckBase = sdRoundCone(x, y, z, 0.0, -0.10, -0.02, 0.0, 0.18, 0.02, 0.185, 0.245);
+  d = smin(d, neckBase, 0.14);
+
+  // Large cute rounded-triangular ears, tall, sleek & gently cupped forward!
+  const earA = sdRotEllipsoid(ax, y, z, 0.242, 0.57, -0.018, 0.132, 0.248, 0.082, -0.06, -0.24, -0.32);
+  const earB = sdRoundCone(ax, y, z, 0.205, 0.43, -0.012, 0.352, 0.775, 0.028, 0.118, 0.032);
+  let ear = smin(earA, earB, 0.052);
+  // Slight forward-back flattening for graceful triangular silhouette
+  const earCutBack = -(z + 0.12 + (y - 0.50)*0.12);
+  ear = smax(ear, earCutBack, 0.028);
+  d = smin(d, ear, 0.052);
+
+  // Carve smooth concave peach-pink inner ear cavity!
+  const innerScoop = sdRotEllipsoid(ax, y, z, 0.278, 0.585, 0.084, 0.086, 0.168, 0.068, -0.08, -0.28, -0.34);
+  d = smax(d, -innerScoop, 0.020);
+
+  // Carve soft almond eye sockets so eyeballs nestle snugly inside fleshy lids!
+  const socket = sdRotEllipsoid(ax, y, z, EYE_OFFSET_X, EYE_OFFSET_Y, EYE_OFFSET_Z + 0.014, 0.106, 0.093, 0.098, 0.0, -0.26, -0.10);
+  d = smax(d, -socket, 0.019);
+
+  return d;
+}
+
+// ============================================================
+// 5. Parametric Mesh Builders (Tail, Eyes, Lids, Nose, Mouth, Whiskers, Yarn, Table, Blinds)
+// ============================================================
+function evalCatmullRom(pts, t) {
+  const n = pts.length - 1;
+  const f = clamp(t, 0, 1) * n;
+  const i = Math.min(Math.floor(f), n - 1);
+  const u = f - i;
+  const p0 = pts[Math.max(0, i - 1)];
+  const p1 = pts[i];
+  const p2 = pts[Math.min(n, i + 1)];
+  const p3 = pts[Math.min(n, i + 2)];
+  const u2 = u * u, u3 = u2 * u;
+  return [
+    0.5 * ((2*p1[0]) + (-p0[0]+p2[0])*u + (2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*u2 + (-p0[0]+3*p1[0]-3*p2[0]+p3[0])*u3),
+    0.5 * ((2*p1[1]) + (-p0[1]+p2[1])*u + (2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*u2 + (-p0[1]+3*p1[1]-3*p2[1]+p3[1])*u3),
+    0.5 * ((2*p1[2]) + (-p0[2]+p2[2])*u + (2*p0[2]-5*p1[2]+4*p2[2]-p3[2])*u2 + (-p0[2]+3*p1[2]-3*p2[2]+p3[2])*u3)
+  ];
+}
+
+function buildTubeFromPath(points, segU, segV, radiusFn, opts = {}) {
+  const pos = [], nrm = [], uv = [], aux = [], idx = [];
+  const capStart = opts.capStart ?? true;
+  const capEnd = opts.capEnd ?? true;
+  const flattenY = opts.flattenY ?? 1.0;
+  const floorClamp = opts.floorClamp ?? null;
+  const auxVal = opts.auxVal ?? 0.0;
+
+  // Parallel transport frames so tubes never twist/pinch
+  const centers = [], tangents = [], rights = [], ups = [];
+  for (let i = 0; i <= segU; i++) {
+    const t = i / segU;
+    centers.push(evalCatmullRom(points, t));
+  }
+  for (let i = 0; i <= segU; i++) {
+    const a = centers[Math.max(0, i-1)];
+    const b = centers[Math.min(segU, i+1)];
+    tangents.push(v3Norm(v3Sub(b, a)));
+  }
+  let refUp = Math.abs(v3Dot(tangents[0], [0,1,0])) < 0.92 ? [0,1,0] : [1,0,0];
+  let r0 = v3Norm(v3Cross(tangents[0], refUp));
+  let u0 = v3Cross(r0, tangents[0]);
+  rights.push(r0); ups.push(u0);
+  for (let i = 1; i <= segU; i++) {
+    const prevT = tangents[i-1], curT = tangents[i];
+    const axis = v3Cross(prevT, curT);
+    const al = v3Len(axis);
+    let r = rights[i-1], u = ups[i-1];
+    if (al > 1e-6) {
+      const k = v3Scale(axis, 1/al);
+      const ang = Math.acos(clamp(v3Dot(prevT, curT), -1, 1));
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const rot = vec => {
+        const kd = v3Dot(k, vec);
+        const kv = v3Cross(k, vec);
+        return [
+          vec[0]*c + kv[0]*s + k[0]*kd*(1-c),
+          vec[1]*c + kv[1]*s + k[1]*kd*(1-c),
+          vec[2]*c + kv[2]*s + k[2]*kd*(1-c)
+        ];
+      };
+      r = v3Norm(rot(r));
+      u = v3Norm(v3Cross(r, curT));
+    }
+    rights.push(r); ups.push(u);
+  }
+
+  // Arc length parameter
+  const arcLen = new Float32Array(segU + 1);
+  for (let i = 1; i <= segU; i++) {
+    arcLen[i] = arcLen[i-1] + v3Len(v3Sub(centers[i], centers[i-1]));
+  }
+  const totalLen = arcLen[segU] || 1;
+
+  for (let i = 0; i <= segU; i++) {
+    const t = i / segU;
+    let r = radiusFn(t);
+    const c = centers[i], R = rights[i], U = ups[i];
+    for (let j = 0; j <= segV; j++) {
+      const v = j / segV;
+      const phi = v * Math.PI * 2;
+      const cp = Math.cos(phi), sp = Math.sin(phi);
+      let dx = R[0]*cp + U[0]*sp;
+      let dy = (R[1]*cp + U[1]*sp) * flattenY;
+      let dz = R[2]*cp + U[2]*sp;
+      let px = c[0] + dx * r;
+      let py = c[1] + dy * r;
+      let pz = c[2] + dz * r;
+      if (floorClamp !== null && py < floorClamp) {
+        py = floorClamp + (py - floorClamp) * 0.12;
+      }
+      pos.push(px, py, pz);
+      const nl = Math.hypot(dx, dy / (flattenY*flattenY || 1), dz) || 1;
+      nrm.push(dx/nl, (dy/(flattenY*flattenY || 1))/nl, dz/nl);
+      uv.push(opts.useArcUV ? arcLen[i] : t, v);
+      aux.push(typeof auxVal === 'function' ? auxVal(t, v) : auxVal);
+    }
+  }
+  const ring = segV + 1;
+  for (let i = 0; i < segU; i++) {
+    for (let j = 0; j < segV; j++) {
+      const a = i*ring + j, b = (i+1)*ring + j, c = (i+1)*ring + j + 1, d = i*ring + j + 1;
+      idx.push(a, d, b, b, d, c);
+    }
+  }
+
+  // Smooth rounded hemispherical end caps
+  const addCap = (endIdx, dirSign) => {
+    const t = endIdx === 0 ? 0 : 1;
+    const rad = radiusFn(t);
+    const c = centers[endIdx];
+    const T = v3Scale(tangents[endIdx], dirSign);
+    const R = rights[endIdx], U = ups[endIdx];
+    const rings = 5;
+    const baseVert = pos.length / 3;
+    for (let ri = 0; ri <= rings; ri++) {
+      const alpha = (ri / rings) * Math.PI * 0.5;
+      const ca = Math.cos(alpha), sa = Math.sin(alpha);
+      for (let j = 0; j <= segV; j++) {
+        const phi = (j / segV) * Math.PI * 2;
+        const cp = Math.cos(phi), sp = Math.sin(phi);
+        const nx = (R[0]*cp + U[0]*sp)*ca + T[0]*sa;
+        const ny = ((R[1]*cp + U[1]*sp)*flattenY)*ca + T[1]*sa;
+        const nz = (R[2]*cp + U[2]*sp)*ca + T[2]*sa;
+        let px = c[0] + nx*rad, py = c[1] + ny*rad, pz = c[2] + nz*rad;
+        if (floorClamp !== null && py < floorClamp) py = floorClamp;
+        pos.push(px, py, pz);
+        const nl = Math.hypot(nx, ny, nz) || 1;
+        nrm.push(nx/nl, ny/nl, nz/nl);
+        uv.push(opts.useArcUV ? (endIdx===0?0:totalLen) : t, j/segV);
+        aux.push(typeof auxVal === 'function' ? auxVal(t, j/segV) : auxVal);
+      }
+    }
+    for (let ri = 0; ri < rings; ri++) {
+      for (let j = 0; j < segV; j++) {
+        const a = baseVert + ri*ring + j;
+        const b = baseVert + (ri+1)*ring + j;
+        const cc = baseVert + (ri+1)*ring + j + 1;
+        const dd = baseVert + ri*ring + j + 1;
+        if (dirSign > 0) idx.push(a, dd, b, b, dd, cc);
+        else idx.push(a, b, dd, b, cc, dd);
+      }
+    }
+  };
+  if (capStart) addCap(0, -1);
+  if (capEnd) addCap(segU, 1);
+
+  return {
+    pos: new Float32Array(pos),
+    nrm: new Float32Array(nrm),
+    uv: new Float32Array(uv),
+    aux: new Float32Array(aux),
+    idx: new Uint32Array(idx)
+  };
+}
+
+function mergeGeos(list) {
+  let pv = 0, pi = 0;
+  for (const g of list) { pv += g.pos.length / 3; pi += g.idx.length; }
+  const pos = new Float32Array(pv * 3);
+  const nrm = new Float32Array(pv * 3);
+  const uv = new Float32Array(pv * 2);
+  const aux = new Float32Array(pv);
+  const idx = new Uint32Array(pi);
+  let vo = 0, io = 0;
+  for (const g of list) {
+    pos.set(g.pos, vo * 3);
+    nrm.set(g.nrm, vo * 3);
+    uv.set(g.uv, vo * 2);
+    aux.set(g.aux, vo);
+    for (let i = 0; i < g.idx.length; i++) idx[io + i] = g.idx[i] + vo;
+    vo += g.pos.length / 3;
+    io += g.idx.length;
+  }
+  return { pos, nrm, uv, aux, idx };
+}
+
+function buildSphereGeo(radius, segLon = 32, segLat = 24, phiStart = 0, phiLen = Math.PI*2, thetaStart = 0, thetaLen = Math.PI) {
+  const pos = [], nrm = [], uv = [], aux = [], idx = [];
+  for (let y = 0; y <= segLat; y++) {
+    const v = y / segLat;
+    const th = thetaStart + v * thetaLen;
+    const st = Math.sin(th), ct = Math.cos(th);
+    for (let x = 0; x <= segLon; x++) {
+      const u = x / segLon;
+      const ph = phiStart + u * phiLen;
+      const nx = st * Math.sin(ph);
+      const ny = ct;
+      const nz = st * Math.cos(ph);
+      pos.push(nx*radius, ny*radius, nz*radius);
+      nrm.push(nx, ny, nz);
+      uv.push(u, v);
+      aux.push(0);
+    }
+  }
+  const row = segLon + 1;
+  for (let y = 0; y < segLat; y++) {
+    for (let x = 0; x < segLon; x++) {
+      const a = y*row + x, b = (y+1)*row + x, c = (y+1)*row + x + 1, d = y*row + x + 1;
+      idx.push(a, b, d, b, c, d);
+    }
+  }
+  return {
+    pos: new Float32Array(pos), nrm: new Float32Array(nrm),
+    uv: new Float32Array(uv), aux: new Float32Array(aux), idx: new Uint32Array(idx)
+  };
+}
+
+function buildBoxGeo(w, h, d) {
+  const hw = w*0.5, hh = h*0.5, hd = d*0.5;
+  const faces = [
+    { n:[0,0,1],  v:[[-hw,-hh,hd],[hw,-hh,hd],[hw,hh,hd],[-hw,hh,hd]] },
+    { n:[0,0,-1], v:[[hw,-hh,-hd],[-hw,-hh,-hd],[-hw,hh,-hd],[hw,hh,-hd]] },
+    { n:[1,0,0],  v:[[hw,-hh,hd],[hw,-hh,-hd],[hw,hh,-hd],[hw,hh,hd]] },
+    { n:[-1,0,0], v:[[-hw,-hh,-hd],[-hw,-hh,hd],[-hw,hh,hd],[-hw,hh,-hd]] },
+    { n:[0,1,0],  v:[[-hw,hh,hd],[hw,hh,hd],[hw,hh,-hd],[-hw,hh,-hd]] },
+    { n:[0,-1,0], v:[[-hw,-hh,-hd],[hw,-hh,-hd],[hw,-hh,hd],[-hw,-hh,hd]] }
+  ];
+  const pos=[], nrm=[], uv=[], aux=[], idx=[];
+  let base = 0;
+  for (const f of faces) {
+    for (let i = 0; i < 4; i++) {
+      pos.push(...f.v[i]); nrm.push(...f.n); aux.push(0);
+    }
+    uv.push(0,0, 1,0, 1,1, 0,1);
+    idx.push(base, base+1, base+2, base, base+2, base+3);
+    base += 4;
+  }
+  return { pos:new Float32Array(pos), nrm:new Float32Array(nrm), uv:new Float32Array(uv), aux:new Float32Array(aux), idx:new Uint32Array(idx) };
+}
+
+function buildRoundedTableGeo(x0, x1, z0, z1, thickness, cornerR, bevel) {
+  // Top flat surface at y = 0, rounded back-left corner at (x0, z0), crisp gentle bevel around rim
+  const seg = 64;
+  const pos=[], nrm=[], uv=[], aux=[], idx=[];
+  // Outer perimeter points clockwise from top view
+  const perim = [];
+  const pushArc = (cx, cz, r, a0, a1, steps) => {
+    for (let i = 0; i <= steps; i++) {
+      const a = mix(a0, a1, i/steps);
+      perim.push([cx + Math.cos(a)*r, cz + Math.sin(a)*r]);
+    }
+  };
+  pushArc(x0 + cornerR, z0 + cornerR, cornerR, Math.PI, Math.PI*1.5, 18);
+  perim.push([x1, z0], [x1, z1], [x0, z1]);
+
+  // Top subdivided grid for clean clipping at corner
+  // Actually build top fan from center + beveled skirt!
+  const cx = (x0 + x1) * 0.5, cz = (z0 + z1) * 0.5;
+  pos.push(cx, 0, cz); nrm.push(0,1,0); uv.push(0.5, 0.5); aux.push(0);
+  const topStart = pos.length / 3;
+  for (let i = 0; i < perim.length; i++) {
+    const p = perim[i];
+    // Inset slightly for bevel
+    const dx = p[0] - cx, dz = p[1] - cz;
+    const dl = Math.hypot(dx, dz) || 1;
+    pos.push(p[0], 0, p[1]); nrm.push(0,1,0); uv.push((p[0]-x0)/(x1-x0), (p[1]-z0)/(z1-z0)); aux.push(0);
+  }
+  for (let i = 0; i < perim.length; i++) {
+    const a = topStart + i;
+    const b = topStart + (i + 1) % perim.length;
+    idx.push(0, b, a);
+  }
+
+  // Side skirt with subtle rounded upper bevel
+  const rings = [
+    { out: 0.00, y: 0.00,    ny: 0.92, no: 0.39 },
+    { out: bevel, y: -bevel, ny: 0.45, no: 0.89 },
+    { out: bevel, y: -thickness, ny: 0.0, no: 1.0 }
+  ];
+  const skirtBase = pos.length / 3;
+  const pn = perim.length;
+  for (let ri = 0; ri < rings.length; ri++) {
+    const rg = rings[ri];
+    for (let i = 0; i <= pn; i++) {
+      const pPrev = perim[(i - 1 + pn) % pn];
+      const pCur = perim[i % pn];
+      const pNext = perim[(i + 1) % pn];
+      const t1 = [pCur[0]-pPrev[0], pCur[1]-pPrev[1]];
+      const t2 = [pNext[0]-pCur[0], pNext[1]-pCur[1]];
+      const l1 = Math.hypot(t1[0], t1[1]) || 1, l2 = Math.hypot(t2[0], t2[1]) || 1;
+      const n1 = [t1[1]/l1, -t1[0]/l1], n2 = [t2[1]/l2, -t2[0]/l2];
+      let nx = n1[0]+n2[0], nz = n1[1]+n2[1];
+      const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+      pos.push(pCur[0] + nx*rg.out, rg.y, pCur[1] + nz*rg.out);
+      const ml = Math.hypot(nx*rg.no, rg.ny, nz*rg.no) || 1;
+      nrm.push(nx*rg.no/ml, rg.ny/ml, nz*rg.no/ml);
+      uv.push(i/pn, ri/(rings.length-1));
+      aux.push(1.0); // mark side skirt
+    }
+  }
+  const stride = pn + 1;
+  for (let ri = 0; ri < rings.length - 1; ri++) {
+    for (let i = 0; i < pn; i++) {
+      const a = skirtBase + ri*stride + i;
+      const b = skirtBase + (ri+1)*stride + i;
+      const c = skirtBase + (ri+1)*stride + i + 1;
+      const d = skirtBase + ri*stride + i + 1;
+      idx.push(a, d, b, b, d, c);
+    }
+  }
+  return { pos:new Float32Array(pos), nrm:new Float32Array(nrm), uv:new Float32Array(uv), aux:new Float32Array(aux), idx:new Uint32Array(idx) };
+}
+
+function buildQuadGeo(x0, y0, x1, y1, z, normalZ = 1) {
+  const pos = new Float32Array([x0,y0,z, x1,y0,z, x1,y1,z, x0,y1,z]);
+  const nrm = new Float32Array([0,0,normalZ, 0,0,normalZ, 0,0,normalZ, 0,0,normalZ]);
+  const uv = new Float32Array([0,0, 1,0, 1,1, 0,1]);
+  const aux = new Float32Array([0,0,0,0]);
+  const idx = normalZ > 0 ? new Uint32Array([0,1,2, 0,2,3]) : new Uint32Array([0,2,1, 0,3,2]);
+  return { pos, nrm, uv, aux, idx };
+}
+
+// Tail curving gracefully from back around cat's RIGHT side (-X, viewer's LEFT!) — ZERO paw clipping!
+function buildCatTailGeo() {
+  const pts = [
+    [ 0.00, 0.142, -0.35],
+    [-0.22, 0.125, -0.49],
+    [-0.49, 0.110, -0.40],
+    [-0.65, 0.100, -0.15],
+    [-0.67, 0.095,  0.14],
+    [-0.56, 0.092,  0.37],
+    [-0.36, 0.090,  0.485]
+  ];
+  return buildTubeFromPath(pts, 76, 26, t => {
+    const base = mix(0.114, 0.096, smoothstep(0.0, 0.45, t));
+    return mix(base, 0.088, smoothstep(0.55, 1.0, t));
+  }, {
+    flattenY: 0.90,
+    floorClamp: 0.0,
+    capStart: true,
+    capEnd: true,
+    useArcUV: false
+  });
+}
+
+// Sculpted pink rounded-triangle nose sitting snugly on head muzzle SDF
+function buildNoseGeo() {
+  const base = buildSphereGeo(0.044, 24, 18);
+  const pos = base.pos, nrm = base.nrm;
+  for (let i = 0; i < pos.length; i += 3) {
+    let x = pos[i], y = pos[i+1], z = pos[i+2];
+    // Wider top, gently tapered cute heart-triangle bottom!
+    const v = clamp((y + 0.044) / 0.088, 0, 1);
+    const widthScale = mix(0.58, 1.24, Math.pow(v, 0.65));
+    x *= widthScale;
+    y *= 0.72;
+    z *= 0.62;
+    // Slight heart dip on top
+    y -= 0.004 * Math.exp(-x * x * 1800) * v;
+    pos[i]=x; pos[i+1]=y; pos[i+2]=z;
+    const nl = Math.hypot(x/1.05, y/0.6, z/0.55) || 1;
+    nrm[i]=(x/1.05)/nl; nrm[i+1]=(y/0.6)/nl; nrm[i+2]=(z/0.55)/nl;
+  }
+  return base;
+}
+
+// Project a point onto the head SDF surface (plus slight outward offset)
+function projectToHeadSurface(p, outOff = 0.003) {
+  let [x, y, z] = p;
+  for (let k = 0; k < 5; k++) {
+    const d = catHeadSDF(x, y, z) - outOff;
+    const e = 0.002;
+    const gx = (catHeadSDF(x+e,y,z) - catHeadSDF(x-e,y,z)) / (2*e);
+    const gy = (catHeadSDF(x,y+e,z) - catHeadSDF(x,y-e,z)) / (2*e);
+    const gz = (catHeadSDF(x,y,z+e) - catHeadSDF(x,y,z-e)) / (2*e);
+    const g2 = gx*gx + gy*gy + gz*gz || 1;
+    const s = clamp(d / g2, -0.04, 0.04);
+    x -= gx*s; y -= gy*s; z -= gz*s;
+  }
+  return [x, y, z];
+}
+
+// Cute smiling 'w' mouth hugging muzzle SDF surface directly!
+function buildMouthGeo() {
+  const parts = [];
+  // Short philtrum drop from nose bottom
+  const phil = [
+    [0, 0.172, 0.405],
+    [0, 0.149, 0.415],
+    [0, 0.129, 0.412]
+  ].map(p => projectToHeadSurface(p, 0.003));
+  parts.push(buildTubeFromPath(phil, 10, 8, t => mix(0.0046, 0.0052, t)));
+
+  // Left & right joyful curving cat smile arcs
+  for (const s of [-1, 1]) {
+    const arc = [
+      [0.0,      0.129, 0.412],
+      [s*0.022,  0.114, 0.408],
+      [s*0.052,  0.110, 0.398],
+      [s*0.086,  0.123, 0.382],
+      [s*0.114,  0.142, 0.362]
+    ].map(p => projectToHeadSurface(p, 0.0028));
+    parts.push(buildTubeFromPath(arc, 18, 8, t => mix(0.0052, 0.0018, t*t)));
+  }
+  return mergeGeos(parts);
+}
+
+// 6 graceful tapering curved whiskers (3 per cheek!)
+function buildWhiskersGeo() {
+  const parts = [];
+  for (const s of [-1, 1]) {
+    const defs = [
+      { root: [s*0.112, 0.156, 0.372], dir: [s*1.0,  0.12, -0.02], len: 0.255, droop: -0.035 },
+      { root: [s*0.118, 0.136, 0.368], dir: [s*1.0, -0.05, -0.10], len: 0.285, droop: -0.068 },
+      { root: [s*0.108, 0.118, 0.358], dir: [s*0.95,-0.22, -0.16], len: 0.230, droop: -0.082 }
+    ];
+    for (const w of defs) {
+      const r0 = projectToHeadSurface(w.root, -0.006);
+      const d = v3Norm(w.dir);
+      const p1 = v3Add(r0, v3Scale(d, w.len * 0.35));
+      const p2 = [r0[0] + d[0]*w.len*0.70, r0[1] + d[1]*w.len*0.70 + w.droop*0.42, r0[2] + d[2]*w.len*0.70 - 0.025];
+      const p3 = [r0[0] + d[0]*w.len,      r0[1] + d[1]*w.len      + w.droop,      r0[2] + d[2]*w.len      - 0.058];
+      parts.push(buildTubeFromPath([r0, p1, p2, p3], 16, 7, t => mix(0.0046, 0.0009, Math.pow(t, 0.8))));
+    }
+  }
+  return mergeGeos(parts);
+}
+
+// Layered real 3D yarn ball (55 plump dense twisted wool coils!)
+function buildYarnBallGeo() {
+  const rng = mulberry32(20261219);
+  const parts = [];
+  const R0 = BALL_RADIUS;
+
+  // Inner occlusion core so zero light leaks through gaps
+  const core = buildSphereGeo(R0 * 0.85, 22, 16);
+  core.aux.fill(0.0); // darkest core AO
+  parts.push(core);
+
+  // Create structured hand-wound bundles (11 direction groups, 5 plump adjacent wraps each!)
+  const bundles = 11;
+  for (let b = 0; b < bundles; b++) {
+    const th = Math.acos(1 - 2 * ((b + 0.5) / bundles));
+    const ph = b * 2.3999632 + 0.42;
+    let axis = v3Norm([Math.sin(th)*Math.cos(ph), Math.cos(th), Math.sin(th)*Math.sin(ph)]);
+    const ref = Math.abs(axis[1]) < 0.85 ? [0,1,0] : [1,0,0];
+    const u = v3Norm(v3Cross(axis, ref));
+    const v = v3Cross(axis, u);
+    const layerBase = mix(0.86, 0.96, b / (bundles - 1));
+    const wraps = 5;
+    for (let w = 0; w < wraps; w++) {
+      const bandOff = (w - (wraps - 1) * 0.5) * 0.044 + (rng() - 0.5) * 0.012;
+      const radShell = R0 * (layerBase + (rng() - 0.5) * 0.025);
+      const wobblePhase = rng() * Math.PI * 2;
+      const wobbleAmp = 0.005 + rng() * 0.007;
+      const strandR = 0.0245 + rng() * 0.0036;
+      const segs = 60;
+      const circleR = Math.sqrt(Math.max(0.06, radShell * radShell - bandOff * bandOff));
+      const ringPos = [], ringNrm = [], ringUv = [], ringAux = [], ringIdx = [];
+      const segV = 12;
+      const aoLevel = clamp((layerBase - 0.78) / 0.20, 0.16, 1.0);
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const a = t * Math.PI * 2;
+        const wob = Math.sin(a * 3.0 + wobblePhase) * wobbleAmp;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const rad = circleR + wob;
+        const cx = u[0]*ca*rad + v[0]*sa*rad + axis[0]*bandOff;
+        let   cy = u[1]*ca*rad + v[1]*sa*rad + axis[1]*bandOff;
+        const cz = u[2]*ca*rad + v[2]*sa*rad + axis[2]*bandOff;
+        const tang = v3Norm([-u[0]*sa + v[0]*ca, -u[1]*sa + v[1]*ca, -u[2]*sa + v[2]*ca]);
+        const nOut = v3Norm([cx, cy, cz]);
+        const bVec = v3Norm(v3Cross(tang, nOut));
+        for (let j = 0; j <= segV; j++) {
+          const tv = j / segV;
+          const phi = tv * Math.PI * 2;
+          const cp = Math.cos(phi), sp = Math.sin(phi);
+          const nx = nOut[0]*cp + bVec[0]*sp;
+          const ny = nOut[1]*cp + bVec[1]*sp;
+          const nz = nOut[2]*cp + bVec[2]*sp;
+          let px = cx + nx * strandR;
+          let py = cy + ny * strandR;
+          let pz = cz + nz * strandR;
+          const minY = -BALL_CENTER[1] + 0.002;
+          if (py < minY) py = minY + (py - minY) * 0.16;
+          ringPos.push(px, py, pz);
+          ringNrm.push(nx, ny, nz);
+          ringUv.push(t * 22.0, tv);
+          const sideAO = mix(0.26, 1.0, smoothstep(-0.35, 0.72, cp));
+          ringAux.push(aoLevel * sideAO);
+        }
+      }
+      const stride = segV + 1;
+      for (let i = 0; i < segs; i++) {
+        for (let j = 0; j < segV; j++) {
+          const a = i*stride + j, b = (i+1)*stride + j, c = (i+1)*stride + j + 1, d = i*stride + j + 1;
+          ringIdx.push(a, d, b, b, d, c);
+        }
+      }
+      parts.push({
+        pos: new Float32Array(ringPos), nrm: new Float32Array(ringNrm),
+        uv: new Float32Array(ringUv), aux: new Float32Array(ringAux), idx: new Uint32Array(ringIdx)
+      });
+    }
+  }
+  return mergeGeos(parts);
+}
+
+// Graceful unwound trailing yarn strands matching the reference (2 clean non-overlapping S-curves!)
+function buildYarnStrandsGeo() {
+  const r = 0.019;
+  const ry = r * 0.88;
+  // Strand 1: exits tucked beneath front-right of ball, graceful wide foreground loop sweeping left in front of paws!
+  const s1 = [
+    [0.78, ry + 0.018, 0.34],
+    [0.95, ry + 0.004, 0.56],
+    [1.14, ry, 0.82],
+    [1.06, ry, 1.05],
+    [0.78, ry, 1.02],
+    [0.44, ry, 0.82],
+    [0.06, ry, 0.72],
+    [-0.28, ry, 0.78],
+    [-0.52, ry, 0.88]
+  ];
+  // Strand 2: secondary sweeping S-curve emerging from back-right base of ball across dark glossy wood
+  const s2 = [
+    [0.90, ry + 0.028, 0.22],
+    [1.14, ry, 0.14],
+    [1.34, ry, -0.08],
+    [1.58, ry, -0.26],
+    [1.82, ry, -0.18],
+    [1.98, ry, 0.06]
+  ];
+  const opts = {
+    flattenY: 0.85,
+    floorClamp: 0.001,
+    capStart: true,
+    capEnd: true,
+    useArcUV: true,
+    auxVal: () => 0.92
+  };
+  const g = mergeGeos([
+    buildTubeFromPath(s1, 96, 12, t => r * mix(1.0, 0.82, smoothstep(0.92, 1.0, t)), opts),
+    buildTubeFromPath(s2, 64, 12, t => r * mix(1.0, 0.80, smoothstep(0.90, 1.0, t)), opts)
+  ]);
+  // Scale arc-length UV so helical twisted wool ply matches the yarn ball coils!
+  for (let i = 0; i < g.uv.length; i += 2) {
+    g.uv[i] *= 11.5;
+  }
+  return g;
+}
+
+// ============================================================
+// 6. Shader Compilation & GPU Mesh Helpers
+// ============================================================
+function createProgram(vsSrc, fsSrc) {
+  const compile = (type, src) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(src);
+      throw new Error('Shader compile error: ' + gl.getShaderInfoLog(sh));
+    }
+    return sh;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, compile(gl.VERTEX_SHADER, vsSrc));
+  gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fsSrc));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+    throw new Error('Program link error: ' + gl.getProgramInfoLog(p));
+  }
+  const unis = {};
+  const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+  for (let i = 0; i < n; i++) {
+    const info = gl.getActiveUniform(p, i);
+    unis[info.name] = gl.getUniformLocation(p, info.name);
+  }
+  return { prog: p, u: unis };
+}
+
+function uploadMesh(geo) {
+  const vao = gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const attach = (loc, data, size) => {
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  };
+  attach(0, geo.pos, 3);
+  attach(1, geo.nrm, 3);
+  attach(2, geo.uv, 2);
+  attach(3, geo.aux, 1);
+  const ib = gl.createBuffer();
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geo.idx, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { vao, count: geo.idx.length };
+}
+
+function createFBO(w, h, internalFmt, type, filter, withDepthTex = false) {
+  const fbo = gl.createFramebuffer();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+  let colorTex = null, depthTex = null, depthRb = null;
+  if (internalFmt !== null) {
+    colorTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, colorTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFmt, w, h, 0, gl.RGBA, type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, colorTex, 0);
+  }
+  if (withDepthTex) {
+    depthTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, depthTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, w, h, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depthTex, 0);
+  } else {
+    depthRb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { fbo, colorTex, depthTex, depthRb, w, h };
+}
+
+// ============================================================
+// 7. GLSL Shaders — Shared Lighting, Blind Projection, Materials
+// ============================================================
+const COMMON_LIGHT_GLSL = /* glsl */`
+uniform vec3  uSunDir;        // normalized direction FROM scene TO sun (window side)
+uniform vec3  uCamPos;
+uniform vec3  uSunColor;
+uniform vec3  uCoolFill;
+uniform vec4  uWinRect;       // x0, x1, y0, y1
+uniform vec4  uBlindParams;   // slatZ, slatSpacing, slatDepth, slatTiltRad
+uniform float uTime;
+uniform float uClipBelowY;    // 1.0 = discard y < -0.002 during reflection pass
+uniform float uIsReflPass;
+uniform sampler2D uShadowMap;
+uniform mat4  uLightVP;
+uniform float uShadowEnabled;
+
+// Hash & 2D/3D procedural value noise
+float hash21(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float hash31(vec3 p) {
+  p = fract(p * 0.1031);
+  p += dot(p, p.zyx + 31.32);
+  return fract((p.x + p.y) * p.z);
+}
+float vnoise2(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash21(i), hash21(i + vec2(1.0, 0.0)), f.x),
+    mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), f.x),
+    f.y
+  );
+}
+float fbm2(vec2 p) {
+  float s = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    s += a * vnoise2(p);
+    p = p * 2.03 + vec2(17.1, 31.7);
+    a *= 0.5;
+  }
+  return s;
+}
+float vnoise3(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float n000 = hash31(i), n100 = hash31(i + vec3(1,0,0));
+  float n010 = hash31(i + vec3(0,1,0)), n110 = hash31(i + vec3(1,1,0));
+  float n001 = hash31(i + vec3(0,0,1)), n101 = hash31(i + vec3(1,0,1));
+  float n011 = hash31(i + vec3(0,1,1)), n111 = hash31(i + vec3(1,1,1));
+  return mix(
+    mix(mix(n000,n100,f.x), mix(n010,n110,f.x), f.y),
+    mix(mix(n001,n101,f.x), mix(n011,n111,f.x), f.y),
+    f.z
+  );
+}
+
+// EXACT analytical Venetian blind transmission matching the 3D blind slats!
+float blindTransmission(vec3 wp) {
+  if (uSunDir.z >= -0.02) return 0.0;
+  float slatZ = uBlindParams.x;
+  float t = (slatZ - wp.z) / uSunDir.z;
+  if (t <= 0.0) return 0.0;
+  vec3 hit = wp + uSunDir * t;
+
+  // Check uWinRect.x horizontal light spread: gently allow soft wide sunset penumbra on far left table edge!
+  float mx = smoothstep(uWinRect.x - 0.35, uWinRect.x + 0.06, hit.x)
+           * (1.0 - smoothstep(uWinRect.y - 0.15, uWinRect.y + 0.25, hit.x));
+  float my = smoothstep(uWinRect.z - 0.03, uWinRect.z + 0.05, hit.y)
+           * (1.0 - smoothstep(uWinRect.w - 0.15, uWinRect.w + 0.15, hit.y));
+  if (mx * my <= 0.001) return 0.0;
+
+  float spacing = uBlindParams.y;
+  float depth   = uBlindParams.z;
+  float tilt    = uBlindParams.w;
+
+  // Effective vertical shadow width projected by a tilted slat
+  // Slat normal tilted toward +Y/+Z; ray slope dy/dz = uSunDir.y / uSunDir.z
+  float tanElev = abs(uSunDir.y / uSunDir.z);
+  float projHeight = depth * (sin(tilt) + cos(tilt) * tanElev) + 0.011;
+  float openFrac = clamp(1.0 - projHeight / spacing, 0.0, 1.0);
+  // Soften penumbra nicely (real sun + window glow)
+  // Center of slat sits near phase = 0.5 (aligned directly with sy = WIN_Y0 + 0.13 + i * spacing!)
+  float phase = fract((hit.y - (uWinRect.z + 0.13)) / spacing + 0.5);
+  float distFromCenter = abs(phase - 0.5);
+  float halfShadow = (1.0 - openFrac) * 0.5;
+  float gap = smoothstep(halfShadow - 0.085, halfShadow + 0.095, distFromCenter);
+
+  // Also fade slightly through vertical lift cords
+  float cordGlow = 1.0;
+  for (int i = 0; i < 4; i++) {
+    float cx = uWinRect.x + 0.62 + float(i) * 1.12;
+    cordGlow *= mix(0.68, 1.0, smoothstep(0.006, 0.022, abs(hit.x - cx)));
+  }
+  return gap * mx * my * cordGlow * smoothstep(0.0, 0.14, openFrac);
+}
+
+// Soft warm glowing sunset intensity shining from the window rectangle (used for golden rim backlight!)
+vec3 windowRimLight(vec3 wp, vec3 n, vec3 v, float power, float strength) {
+  vec3 toWin = normalize(vec3(clamp(wp.x + 0.55, uWinRect.x, uWinRect.y),
+                              clamp(wp.y + 0.45, uWinRect.z + 0.2, uWinRect.w - 0.4),
+                              uBlindParams.x - 0.12) - wp);
+  float rim = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), power);
+  float back = smoothstep(-0.35, 0.65, dot(n, toWin)) * smoothstep(-0.55, 0.45, -n.z)
+             + smoothstep(-0.20, 0.85, dot(n, normalize(vec3(-0.35, 0.55, -0.75)))) * 0.65;
+  float sunBack = smoothstep(-0.35, 0.72, dot(n, uSunDir));
+  float mask = clamp(back * 0.75 + sunBack * 0.62, 0.0, 1.45);
+  return uSunColor * rim * mask * strength;
+}
+
+float sampleShadowPCF(vec3 wp, vec3 n) {
+  if (uShadowEnabled < 0.5) return 1.0;
+  float bias = max(0.0032 * (1.0 - max(dot(n, uSunDir), 0.0)), 0.0012);
+  vec4 lp = uLightVP * vec4(wp + n * bias * 2.2, 1.0);
+  vec3 proj = lp.xyz / lp.w * 0.5 + 0.5;
+  if (proj.x < 0.0 || proj.x > 1.0 || proj.y < 0.0 || proj.y > 1.0 || proj.z > 1.0) return 1.0;
+  float sum = 0.0;
+  vec2 texel = vec2(1.0 / 2048.0);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      float sd = texture(uShadowMap, proj.xy + vec2(float(x), float(y)) * texel * 1.65).r;
+      sum += (proj.z - bias <= sd) ? 1.0 : 0.0;
+    }
+  }
+  return sum / 9.0;
+}
+`;
+
+// Unified vertex shader for 3D scene meshes
+const SCENE_VS = /* glsl */`#version 300 es
+precision highp float;
+precision highp int;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in vec2 aUv;
+layout(location=3) in float aAux;
+
+uniform mat4 uModel;
+uniform mat4 uVP;
+uniform int  uMatId;
+uniform float uTime;
+uniform float uAnimOn;
+
+out vec3 vWorldPos;
+out vec3 vLocalPos;
+out vec3 vWorldNrm;
+out vec3 vLocalNrm;
+out vec2 vUv;
+out float vAux;
+
+void main() {
+  vec3 p = aPos;
+  vec3 n = aNrm;
+
+  // Subtle living breathing deformation on cat body
+  if (uMatId == 1 && uAnimOn > 0.5) {
+    float br = sin(uTime * 1.65) * 0.011;
+    float chestW = smoothstep(0.22, 0.50, p.y) * (1.0 - smoothstep(0.68, 0.88, p.y))
+                 * smoothstep(-0.34, 0.05, p.z) * (1.0 - smoothstep(0.26, 0.42, p.z));
+    p.xz *= (1.0 + br * chestW * 1.25);
+    p.y  += br * 0.35 * chestW;
+  }
+  // Gentle lazy tail-tip sway (anchored at base & table surface!)
+  if (uMatId == 4 && uAnimOn > 0.5) {
+    float tipW = smoothstep(0.32, 1.0, aUv.x);
+    float sway = sin(uTime * 1.05 + 0.7) * 0.036 * tipW * tipW;
+    float swayY = (cos(uTime * 1.05 + 0.7) * 0.5 + 0.5) * 0.016 * tipW * tipW;
+    p.x += sway;
+    p.z -= sway * 0.45;
+    p.y += swayY;
+  }
+  // Tiny delicate whisker quiver
+  if (uMatId == 7 && uAnimOn > 0.5) {
+    float wTip = smoothstep(0.1, 1.0, aUv.x);
+    p.y += sin(uTime * 2.4 + aPos.x * 14.0) * 0.0024 * wTip;
+  }
+
+  vec4 wp = uModel * vec4(p, 1.0);
+  vWorldPos = wp.xyz;
+  vLocalPos = p;
+  vWorldNrm = normalize(mat3(uModel) * n);
+  vLocalNrm = normalize(n);
+  vUv = aUv;
+  vAux = aAux;
+  gl_Position = uVP * wp;
+}
+`;
+
+// Unified physically-inspired Pixar/cinematic fragment shader for all materials
+const SCENE_FS = /* glsl */`#version 300 es
+precision highp float;
+precision highp int;
+
+in vec3 vWorldPos;
+in vec3 vLocalPos;
+in vec3 vWorldNrm;
+in vec3 vLocalNrm;
+in vec2 vUv;
+in float vAux;
+
+uniform int uMatId;
+uniform sampler2D uReflTex;
+uniform vec2 uResolution;
+uniform float uBlink;
+uniform vec2 uEyeLook;
+uniform float uTiltAngle;
+
+${COMMON_LIGHT_GLSL}
+
+out vec4 outColor;
+
+// Rich soft-velvet stylized fur shading model
+vec3 shadeVelvetFur(vec3 albedo, vec3 n, vec3 v, vec3 wp, float fuzz, float sssAmt, vec3 sssCol, float ao) {
+  float blinds = blindTransmission(wp);
+  float shd = sampleShadowPCF(wp, n);
+  float directVis = blinds * shd;
+
+  // Soft wrap diffuse so plush fur never looks chalky black!
+  float ndl = dot(n, uSunDir);
+  float wrapDiff = smoothstep(-0.32, 0.92, ndl);
+  float direct = wrapDiff * directVis;
+
+  // Cool blue-slate ambient bounce from left/upper room shadow side
+  vec3 fillDir = normalize(vec3(-0.62, 0.55, 0.56));
+  float fillDiff = 0.5 + 0.5 * dot(n, fillDir);
+  float skyHemi = 0.5 + 0.5 * n.y;
+  vec3 ambient = uCoolFill * mix(0.45, 1.15, fillDiff) * mix(0.58, 1.0, skyHemi) * 0.65;
+
+  // Warm sunset floor bounce hitting underside of chin, belly, paws & lower fur!
+  float floorSun = blindTransmission(vec3(wp.x, 0.0, wp.z));
+  float bounceUp = smoothstep(0.35, -0.85, n.y) * smoothstep(1.25, 0.02, wp.y);
+  vec3 floorBounce = vec3(0.95, 0.30, 0.05) * (0.24 + 0.72 * floorSun) * bounceUp * 0.68;
+
+  // Subtle warm diffuse spill from the giant bright window even in blind penumbra
+  vec3 winDir = normalize(vec3(0.18, 0.36, -0.92));
+  float winBounce = smoothstep(-0.25, 0.85, dot(n, winDir)) * 0.16;
+
+  // Fluffy backlit golden velvet rim sheen (key signature of reference image!)
+  vec3 rimGold = windowRimLight(wp, n, v, 2.55, 0.92 * fuzz)
+               * (0.38 + 0.72 * smoothstep(-0.2, 0.85, dot(n, uSunDir)) + 0.28 * directVis);
+  // Subtle cool rim on opposite shadow contour
+  float rimCoolF = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 3.1);
+  vec3 rimCool = vec3(0.14, 0.24, 0.48) * rimCoolF * smoothstep(-0.2, 0.8, dot(n, fillDir)) * 0.28;
+
+  // Soft velvet micro-sheen highlight
+  vec3 h = normalize(uSunDir + v);
+  float sheen = pow(clamp(dot(n, h), 0.0, 1.0), 12.0) * (0.06 + 0.14 * directVis) * max(ndl + 0.2, 0.0);
+
+  // Subtle translucent warm ear / muzzle subsurface scattering
+  float backDot = pow(clamp(dot(v, -uSunDir) * 0.5 + 0.5, 0.0, 1.0), 2.4);
+  vec3 sss = sssCol * sssAmt * backDot * (0.28 + 0.85 * blinds);
+
+  vec3 col = albedo * ao * (
+    ambient
+    + floorBounce
+    + uSunColor * (winBounce + direct * 1.18)
+  );
+  col += (albedo * 0.32 + vec3(1.0, 0.52, 0.12) * 0.68) * rimGold;
+  col += rimCool;
+  col += uSunColor * sheen * mix(vec3(1.0), albedo, 0.55);
+  col += sss;
+  return col;
+}
+
+// Cat body object-space tabby fur stripes & plush cream chest/paws (calibrated LINEAR colors!)
+vec3 catBodyAlbedo(vec3 lp, vec3 ln, out float fuzz) {
+  float furMicro = vnoise3(lp * 72.0) * 0.5 + vnoise3(lp * 145.0) * 0.5;
+  vec3 baseOrange = vec3(0.76, 0.22, 0.024);   // rich warm tangerine ginger!
+  vec3 warmCream  = vec3(0.86, 0.67, 0.46);    // plush warm ivory-cream!
+  vec3 stripeRust = vec3(0.28, 0.052, 0.008);  // rich deep cinnamon-rust tabby stripe!
+
+  float ax = abs(lp.x);
+  float wob = (fbm2(lp.yz * 7.0 + lp.x * 3.0) - 0.5) * 0.055;
+
+  // Bold sweeping mackerel tabby stripes around back, sides & shoulders
+  float sBack = sin((lp.z + lp.y * 0.45 + wob) * 18.5 - ax * 1.8);
+  float sFlank = sin((lp.y * 1.25 - lp.z * 0.45 + wob) * 19.5);
+  float stripeVal = mix(sBack, sFlank, smoothstep(0.16, 0.34, ax) * smoothstep(0.55, 0.15, lp.y));
+  float stripe = smoothstep(0.22, 0.62, stripeVal);
+
+  // Subtle darker spine band
+  float spine = smoothstep(0.10, 0.015, ax) * smoothstep(0.25, -0.08, lp.z);
+  stripe = max(stripe, spine * 0.68);
+
+  // Front leg wrist horizontal bands
+  float isFrontLeg = smoothstep(0.05, 0.13, ax) * smoothstep(0.22, 0.35, lp.z) * smoothstep(0.58, 0.22, lp.y);
+  float legStripe = smoothstep(0.28, 0.62, sin((lp.y + wob * 0.4) * 30.0 + 0.5));
+  stripe = mix(stripe, legStripe, isFrontLeg * 0.85);
+
+  vec3 col = mix(baseOrange, stripeRust, stripe * 0.90);
+
+  // Soft tapered cream-white chest bib flowing smoothly from under chin down between front legs
+  float bibWidth = mix(0.145, 0.075, smoothstep(0.68, 0.14, lp.y));
+  float bibMask = smoothstep(bibWidth + 0.055, bibWidth - 0.032, ax + (furMicro - 0.5) * 0.025)
+                * smoothstep(0.04, 0.18, lp.z + (lp.y - 0.35) * 0.14)
+                * smoothstep(0.09, 0.24, lp.y);
+  float bellyCream = smoothstep(-0.02, -0.58, ln.y) * smoothstep(0.18, 0.02, ax);
+  float whiteMask = clamp(max(bibMask, bellyCream * 0.72), 0.0, 1.0);
+
+  // Adorable cream-white front socks & paws!
+  float fPawMask = smoothstep(0.21, 0.11, lp.y + (furMicro - 0.5) * 0.028)
+                 * smoothstep(0.20, 0.31, lp.z);
+  float hPawMask = smoothstep(0.16, 0.08, lp.y + (furMicro - 0.5) * 0.024)
+                 * smoothstep(0.04, 0.16, lp.z)
+                 * smoothstep(0.19, 0.25, ax);
+  whiteMask = max(whiteMask, max(fPawMask, hPawMask));
+
+  float toeCreaseF = smoothstep(0.020, 0.004, abs(abs(ax - 0.135) - 0.031))
+                   * smoothstep(0.32, 0.39, lp.z) * smoothstep(0.11, 0.04, lp.y);
+  float toeCreaseH = smoothstep(0.019, 0.004, abs(abs(ax - 0.305) - 0.026))
+                   * smoothstep(0.19, 0.24, lp.z) * smoothstep(0.095, 0.035, lp.y);
+  float innerLegAO = smoothstep(0.06, 0.008, ax) * smoothstep(0.22, 0.32, lp.z) * smoothstep(0.38, 0.06, lp.y);
+
+  col = mix(col, warmCream, whiteMask);
+  col *= (1.0 - (toeCreaseF + toeCreaseH) * 0.36 - innerLegAO * 0.34);
+  col *= mix(0.95, 1.05, furMicro);
+  fuzz = mix(0.92, 1.12, whiteMask);
+  return col;
+}
+
+// Cat head object-space tabby M-mark, white muzzle, cute cream eyebrows & glowing peach-pink inner ears!
+vec3 catHeadAlbedo(vec3 lp, vec3 ln, out float fuzz, out float sssAmt, out vec3 sssCol) {
+  float furMicro = vnoise3(lp * 80.0) * 0.5 + vnoise3(lp * 160.0) * 0.5;
+  vec3 baseOrange = vec3(0.79, 0.24, 0.028);
+  vec3 warmCream  = vec3(0.89, 0.70, 0.49);
+  vec3 stripeRust = vec3(0.28, 0.052, 0.008);
+  vec3 earPink    = vec3(0.88, 0.30, 0.26);   // true soft peach-pink in linear!
+  vec3 earInnerDk = vec3(0.55, 0.14, 0.14);
+
+  float ax = abs(lp.x);
+  float wob = (furMicro - 0.5) * 0.018;
+
+  // Classic cute tabby forehead M-mark
+  float fhZone = smoothstep(0.28, 0.36, lp.y) * smoothstep(0.60, 0.44, lp.y) * smoothstep(0.04, 0.20, lp.z);
+  float cStripe = smoothstep(0.036, 0.014, ax + wob * 0.4) * smoothstep(0.32, 0.38, lp.y);
+  float sideArcX = 0.092 + (lp.y - 0.34) * 0.28;
+  float sStripe = smoothstep(0.034, 0.012, abs(ax - sideArcX) + wob * 0.4) * smoothstep(0.30, 0.36, lp.y);
+  float crownBand = smoothstep(0.45, 0.72, sin((lp.z + 0.04) * 23.0 + ax * 4.0 + wob * 4.0))
+                  * smoothstep(0.38, 0.50, lp.y) * smoothstep(0.16, 0.0, lp.z);
+
+  // Cute sweeping cheek tabby stripes fanning back from under the eyes
+  float cheekZone = smoothstep(0.19, 0.28, ax) * smoothstep(0.08, 0.22, lp.y) * smoothstep(0.36, 0.24, lp.y) * smoothstep(-0.08, 0.24, lp.z);
+  float ch1 = smoothstep(0.026, 0.008, abs((lp.y - 0.205) + (lp.z - 0.20)*0.22 + wob*0.35));
+  float ch2 = smoothstep(0.024, 0.007, abs((lp.y - 0.145) + (lp.z - 0.18)*0.18 + wob*0.35));
+  float backStripes = smoothstep(0.42, 0.74, sin((lp.y * 1.2 + lp.z * 0.35) * 24.0 + wob * 3.0))
+                    * smoothstep(0.02, -0.16, lp.z);
+
+  float stripe = clamp(max(max(cStripe, sStripe) * fhZone, max(crownBand, backStripes * 0.82)), 0.0, 1.0);
+  stripe = max(stripe, max(ch1, ch2) * cheekZone * 0.94);
+
+  // Cute plump white muzzle / whisker pads / lower cheeks / chin!
+  float muzzleD = length(vec2(ax / 0.198, (lp.y - 0.116) / 0.105));
+  float muzzleMask = smoothstep(1.08, 0.70, muzzleD + wob * 1.4) * smoothstep(0.12, 0.27, lp.z);
+  float jawD = length(vec2(ax / 0.23, (lp.y - 0.052) / 0.095));
+  float jawMask = smoothstep(1.05, 0.68, jawD + wob) * smoothstep(0.0, 0.20, lp.z);
+  float noseBridgeWhite = smoothstep(0.070, 0.020, ax) * smoothstep(0.14, 0.20, lp.y)
+                        * smoothstep(0.285, 0.22, lp.y) * smoothstep(0.26, 0.34, lp.z);
+  // Cute soft warm-cream oval eyebrow spots right above inner eyes!
+  float ebL = length(vec2((ax - 0.088) / 0.034, (lp.y - 0.345) / 0.017));
+  float eyebrowDot = smoothstep(1.12, 0.50, ebL) * smoothstep(0.21, 0.30, lp.z);
+  float whiteMask = clamp(max(max(muzzleMask, jawMask), max(noseBridgeWhite * 0.45, eyebrowDot * 0.92)), 0.0, 1.0);
+
+  // Soft peach-pink inner ear concavity (overrides stripes cleanly, with cream fur tuft along bottom!)
+  float earLocalX = (ax - 0.274) / 0.108;
+  float earLocalY = (lp.y - 0.585) / 0.185;
+  float inEarD = length(vec2(earLocalX, earLocalY));
+  float innerEarMask = smoothstep(1.06, 0.52, inEarD)
+                     * smoothstep(-0.04, 0.065, lp.z)
+                     * smoothstep(-0.32, 0.25, ln.z)
+                     * smoothstep(0.41, 0.48, lp.y);
+  // Zero tabby stripes on front concave face of ear!
+  stripe *= (1.0 - smoothstep(0.40, 0.48, lp.y) * smoothstep(-0.04, 0.06, lp.z) * smoothstep(-0.15, 0.28, ln.z));
+  vec3 col = mix(baseOrange, stripeRust, stripe * 0.88);
+  vec3 pinkCol = mix(earInnerDk, earPink, smoothstep(-0.60, 0.50, earLocalY));
+  float earTuft = smoothstep(1.0, 0.45, length(vec2((ax - 0.232) / 0.068, (lp.y - 0.495) / 0.060)))
+                * smoothstep(0.02, 0.10, lp.z) * smoothstep(-0.1, 0.40, ln.z);
+  col = mix(col, warmCream, whiteMask);
+  col = mix(col, pinkCol, innerEarMask);
+  col = mix(col, warmCream, earTuft * 0.72 * innerEarMask);
+
+  // Delicate warm dark liner shadow right around the eye sockets
+  float sockD = length(vec2((ax - 0.156) / 0.114, (lp.y - 0.242) / 0.100));
+  float sockAO = smoothstep(1.18, 0.92, sockD) * smoothstep(0.18, 0.26, lp.z);
+  col *= mix(1.0, 0.62, sockAO * 0.52);
+
+  // Soft translucent warm glow on thin ears!
+  float isEar = smoothstep(0.42, 0.52, lp.y) * smoothstep(0.14, 0.24, ax);
+  sssAmt = mix(0.08, 0.62, isEar);
+  sssCol = mix(vec3(0.95, 0.28, 0.06), vec3(1.0, 0.32, 0.22), innerEarMask);
+  fuzz = mix(0.95, 1.15, max(whiteMask * 0.45, isEar * 0.65));
+  col *= mix(0.96, 1.04, furMicro);
+  return col;
+}
+
+// Ringed plush cat tail! (rich ginger-cream & deep cinnamon rings!)
+vec3 catTailAlbedo(float u, vec3 ln) {
+  float wob = (fbm2(vec2(u * 14.0, ln.x * 2.5 + ln.z * 2.5)) - 0.5) * 0.035;
+  float stripe = smoothstep(0.06, 0.44, sin((u + wob) * 20.5 + 0.35));
+  vec3 creamRing = vec3(0.84, 0.56, 0.32);
+  vec3 richRust  = vec3(0.32, 0.065, 0.012);
+  vec3 baseTip   = mix(creamRing, richRust, stripe);
+  return mix(baseTip, richRust * 0.92, smoothstep(0.88, 0.99, u));
+}
+
+// Soulful glossy amber-olive cat eye shader with deep rich iris + warm honey glow + crisp catchlights!
+vec3 shadeCatEye(vec3 lp, vec3 n, vec3 v, vec3 wp) {
+  vec3 dir = normalize(lp);
+  vec2 p = dir.xy - uEyeLook * 0.05;
+  float r = length(p);
+  float ang = atan(p.y, p.x);
+
+  // Subtle warm off-white sclera barely peeking at outer rim
+  vec3 sclera = vec3(0.72, 0.65, 0.54);
+  float scleraAO = smoothstep(0.50, 0.88, r);
+  sclera *= mix(1.0, 0.45, scleraAO);
+
+  // Rich soulful golden-amber / warm-olive iris (matching reference!)
+  float irisR = 0.75;
+  float irisMask = 1.0 - smoothstep(irisR - 0.03, irisR + 0.02, r);
+  float radial = fbm2(vec2(ang * 4.5, r * 9.0));
+  vec3 irisBot = vec3(0.86, 0.48, 0.045);  // warm glowing honey-amber!
+  vec3 irisMid = vec3(0.24, 0.16, 0.025);  // rich deep olive-brown!
+  vec3 irisTop = vec3(0.045, 0.030, 0.010);
+  float vGrad = clamp((p.y + 0.48) / 0.98, 0.0, 1.0);
+  vec3 iris = mix(irisBot, irisMid, smoothstep(0.02, 0.48, vGrad));
+  iris = mix(iris, irisTop, smoothstep(0.45, 0.88, vGrad));
+  iris *= mix(0.80, 1.32, radial);
+  iris *= mix(1.0, 0.18, smoothstep(irisR - 0.14, irisR, r));
+
+  // Large cute glossy dark pupil!
+  float pupilMask = 1.0 - smoothstep(0.40, 0.45, length(vec2(p.x * 1.10, p.y)));
+  vec3 col = mix(sclera, iris, irisMask);
+  col = mix(col, vec3(0.012, 0.010, 0.014), pupilMask);
+
+  // Soft upper eyelid cast shadow across top of eyeball
+  float lidShadow = smoothstep(0.14, 0.58, dir.y);
+  col *= mix(1.0, 0.28, lidShadow);
+  float lashLine = smoothstep(0.50, 0.68, dir.y);
+  col = mix(col, vec3(0.02, 0.01, 0.01), lashLine * 0.85);
+
+  // Gentle warm scene illumination
+  float blinds = blindTransmission(wp);
+  col *= (0.78 + 0.30 * max(dot(n, normalize(vec3(-0.3, 0.4, 0.8))), 0.0) + 0.32 * blinds);
+
+  // Crisp Pixar catchlights!
+  vec2 c1 = p - vec2(0.25, 0.24);
+  float catch1 = 1.0 - smoothstep(0.125, 0.155, length(vec2(c1.x * 0.88, c1.y * 1.02)));
+  vec2 c2 = p - vec2(-0.22, -0.20);
+  float catch2 = 1.0 - smoothstep(0.050, 0.075, length(c2));
+  float fres = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 3.8);
+  vec3 h = normalize(normalize(vec3(0.35, 0.55, 0.75)) + v);
+  float spec = pow(clamp(dot(n, h), 0.0, 1.0), 72.0) * 0.40;
+  col += vec3(1.10, 0.96, 0.74) * catch1 * 1.25;
+  col += vec3(0.95, 0.70, 0.38) * catch2 * 0.75;
+  col += uSunColor * fres * 0.22 + vec3(1.0, 0.92, 0.76) * spec;
+  return col;
+}
+
+// Twisted multi-ply coral-terracotta wool shader for yarn ball & trailing strands!
+vec3 shadeYarn(vec3 n, vec3 v, vec3 wp, vec2 uv, float ao) {
+  float plyCoord = uv.x * 3.2 + uv.y * 2.0;
+  float ply = sin(plyCoord * 6.2831853);
+  float plyGroove = smoothstep(-0.95, 0.65, ply);
+  float microFuzz = fbm2(vec2(uv.x * 16.0, uv.y * 12.0));
+
+  vec3 tApprox = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0,1,0) : vec3(1,0,0)));
+  vec3 nPert = normalize(n + tApprox * cos(plyCoord * 6.2831853) * 0.14);
+
+  // Rich coral-orange wool in linear space (NOT pale peach!)
+  vec3 baseCoral = vec3(0.76, 0.12, 0.015);
+  vec3 deepTerra = vec3(0.18, 0.018, 0.004);
+  vec3 albedo = mix(deepTerra, baseCoral, mix(0.42, 1.0, plyGroove)) * mix(0.88, 1.12, microFuzz);
+
+  float aoTotal = mix(0.20, 1.0, clamp(ao, 0.0, 1.0)) * mix(0.60, 1.04, smoothstep(-0.65, 0.72, nPert.y));
+  vec3 col = shadeVelvetFur(albedo, nPert, v, wp, 1.12, 0.26, vec3(0.95, 0.22, 0.03), aoTotal);
+
+  float edge = pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 2.2);
+  col += vec3(0.95, 0.34, 0.06) * edge * smoothstep(-0.3, 0.85, n.y) * 0.18;
+  return col;
+}
+
+// Rich dark walnut glossy wood tabletop with sharp-yet-soft blurred planar reflection & golden blind stripes!
+vec3 shadeTable(vec3 wp, vec3 n, vec3 v, float isSide) {
+  if (isSide > 0.5) {
+    float g = fbm2(vec2(wp.x * 3.0, wp.y * 28.0));
+    vec3 sideBase = mix(vec3(0.014, 0.012, 0.016), vec3(0.042, 0.022, 0.012), g);
+    float b = blindTransmission(wp);
+    return sideBase * (uCoolFill * 0.55 + uSunColor * b * 0.42);
+  }
+
+  // Fine glossy walnut wood planks & grain running along X (parallel to wall/blinds!)
+  float warp = fbm2(vec2(wp.x * 0.42, wp.z * 2.4));
+  float plankIdx = floor(wp.z * 2.8 + 10.0);
+  float plankSeam = smoothstep(0.020, 0.002, abs(fract(wp.z * 2.8) - 0.5) - 0.480);
+  float grainFine = fbm2(vec2(wp.x * 1.65 + warp * 1.8, wp.z * 34.0 + plankIdx * 4.3));
+  float grainRing = 0.5 + 0.5 * sin(wp.z * 48.0 + warp * 10.5 + plankIdx * 1.9);
+  float grain = mix(grainFine, grainRing, 0.38);
+
+  // Authentic deep espresso-walnut linear values!
+  vec3 darkWood = vec3(0.018, 0.015, 0.022);
+  vec3 warmWood = vec3(0.072, 0.032, 0.016);
+  vec3 albedo = mix(darkWood, warmWood, grain) * mix(0.84, 1.12, hash21(vec2(plankIdx, 3.1)));
+  albedo *= (1.0 - plankSeam * 0.45);
+
+  float rough = mix(0.11, 0.28, grain) + plankSeam * 0.14;
+
+  float blinds = blindTransmission(wp);
+  float shd = sampleShadowPCF(wp, n);
+  float lit = blinds * shd;
+
+  vec3 ambient = uCoolFill * (0.42 + 0.18 * smoothstep(-1.6, 2.5, wp.z));
+  float cornerV = smoothstep(-3.2, -0.2, wp.x);
+  ambient *= mix(0.55, 1.05, cornerV);
+
+  // Blazing golden sunset sunlight strips contrasting sharply against cool indigo shadow bands!
+  vec3 diff = albedo * (ambient + uSunColor * lit * 2.95 * max(uSunDir.y, 0.14));
+
+  // Rich crisp shadow/sun contrast across BOTH left & right sides of the glossy walnut table!
+  vec3 h = normalize(uSunDir + v);
+  float ndh = max(dot(n, h), 0.0);
+  float specBroad = pow(ndh, mix(16.0, 62.0, 1.0 - rough)) * (0.35 + 0.85 * grain);
+  float specTight = pow(ndh, 130.0) * 0.65 * (1.0 - rough);
+  float winSpec = pow(max(dot(reflect(-v, n), normalize(vec3(0.08, 0.24, -0.96))), 0.0), mix(14.0, 32.0, 1.0 - rough));
+  vec3 specCol = uSunColor * (specBroad * 0.72 + specTight * 0.90) * lit
+               + uSunColor * winSpec * 0.065 * smoothstep(-1.8, -0.1, wp.x) * lit;
+
+  // REAL Planar Reflection (crisp & rich beneath paws, tail, yarn ball & strands!)
+  vec3 reflCol = vec3(0.0);
+  if (uIsReflPass < 0.5) {
+    vec2 suv = gl_FragCoord.xy / uResolution;
+    vec2 grainDistort = vec2((grain - 0.5) * 0.0028, (grainFine - 0.5) * 0.0055);
+    vec2 baseUV = clamp(vec2(suv.x, 1.0 - suv.y) + grainDistort, 0.002, 0.998);
+    float rad = mix(0.0014, 0.0065, rough);
+    reflCol += texture(uReflTex, baseUV).rgb * 0.28;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2( rad*0.65,  0.0),    0.002, 0.998)).rgb * 0.11;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2(-rad*0.65,  0.0),    0.002, 0.998)).rgb * 0.11;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2( 0.0,  rad*1.2),    0.002, 0.998)).rgb * 0.11;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2( 0.0, -rad*1.2),    0.002, 0.998)).rgb * 0.11;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2( rad,  rad*1.0),    0.002, 0.998)).rgb * 0.07;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2(-rad,  rad*1.0),    0.002, 0.998)).rgb * 0.07;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2( rad, -rad*1.0),    0.002, 0.998)).rgb * 0.07;
+    reflCol += texture(uReflTex, clamp(baseUV + vec2(-rad, -rad*1.0),    0.002, 0.998)).rgb * 0.07;
+  }
+  // Rich lacquered varnish Fresnel so cat belly/paws/tail/yarn reflect unmistakably!
+  float fres = 0.28 + 0.54 * pow(clamp(1.0 - max(dot(n, v), 0.0), 0.0, 1.0), 2.4);
+  float reflStrength = fres * mix(1.08, 0.66, rough);
+  vec3 col = diff * (1.0 - reflStrength * 0.34) + reflCol * reflStrength * mix(vec3(0.95, 0.84, 0.76), vec3(1.0), 0.50) + specCol;
+
+  float catAO = smoothstep(0.62, 0.16, length((wp.xz - vec2(-0.24, -0.02)) * vec2(1.0, 0.92)));
+  float ballAO = smoothstep(0.42, 0.12, length(wp.xz - vec2(0.76, 0.25)));
+  col *= (1.0 - catAO * 0.38 - ballAO * 0.46);
+  return col;
+}
+
+void main() {
+  if (uClipBelowY > 0.5 && vWorldPos.y < -0.004) discard;
+
+  vec3 n = normalize(vWorldNrm);
+  if (!gl_FrontFacing && uMatId != 10 && uMatId != 13) n = -n;
+  vec3 v = normalize(uCamPos - vWorldPos);
+  vec3 wp = vWorldPos;
+  vec3 col = vec3(0.0);
+
+  if (uMatId == 1) {
+    // Cat Body SDF
+    float fuzz;
+    vec3 albedo = catBodyAlbedo(vLocalPos, normalize(vLocalNrm), fuzz);
+    float ao = smoothstep(-0.04, 0.18, vLocalPos.y) * 0.28 + 0.72;
+    col = shadeVelvetFur(albedo, n, v, wp, fuzz, 0.10, vec3(1.0, 0.48, 0.18), ao);
+  }
+  else if (uMatId == 2) {
+    // Cat Head SDF
+    float fuzz, sssAmt; vec3 sssCol;
+    vec3 albedo = catHeadAlbedo(vLocalPos, normalize(vLocalNrm), fuzz, sssAmt, sssCol);
+    float ao = smoothstep(-0.04, 0.15, vLocalPos.y) * 0.16 + 0.84;
+    col = shadeVelvetFur(albedo, n, v, wp, fuzz, sssAmt, sssCol, ao);
+  }
+  else if (uMatId == 3) {
+    // Cat Glossy Eyeball
+    col = shadeCatEye(vLocalPos, n, v, wp);
+  }
+  else if (uMatId == 4) {
+    // Cat Ringed Tail
+    vec3 albedo = catTailAlbedo(vUv.x, normalize(vLocalNrm));
+    float ao = smoothstep(-0.02, 0.08, vLocalPos.y) * 0.22 + 0.78;
+    col = shadeVelvetFur(albedo, n, v, wp, 1.06, 0.12, vec3(1.0, 0.46, 0.18), ao);
+  }
+  else if (uMatId == 5) {
+    // Cute Pink Nose (calibrated linear peach-pink!)
+    vec3 pink = vec3(0.84, 0.25, 0.23);
+    col = shadeVelvetFur(pink, n, v, wp, 0.55, 0.32, vec3(0.95, 0.30, 0.25), 1.0);
+    vec3 h = normalize(normalize(vec3(0.25, 0.6, 0.75)) + v);
+    col += vec3(1.0, 0.88, 0.80) * pow(max(dot(n, h), 0.0), 28.0) * 0.28;
+    float nos = smoothstep(0.016, 0.005, abs(abs(vLocalPos.x) - 0.018)) * smoothstep(-0.005, -0.026, vLocalPos.y);
+    col *= (1.0 - nos * 0.62);
+  }
+  else if (uMatId == 6) {
+    // Cute 'w' Smiling Mouth
+    col = vec3(0.032, 0.012, 0.008) * (0.65 + 0.45 * max(n.y, 0.0));
+  }
+  else if (uMatId == 7) {
+    // Curved Cream Whiskers (catch warm golden rim glow without blowing out!)
+    float blinds = blindTransmission(wp);
+    vec3 rimW = windowRimLight(wp, n, v, 1.5, 0.52);
+    col = vec3(0.78, 0.64, 0.48) * (0.50 + 0.45 * blinds) + rimW * 0.65;
+  }
+  else if (uMatId == 8) {
+    // Eyelids (rich ginger fur blending cleanly during blink!)
+    vec3 albedo = vec3(0.76, 0.22, 0.025);
+    col = shadeVelvetFur(albedo, n, v, wp, 0.9, 0.08, vec3(1.0, 0.36, 0.08), 0.92);
+  }
+  else if (uMatId == 9) {
+    // Real 3D Twisted Yarn Ball & Trailing Strands!
+    col = shadeYarn(n, v, wp, vUv, vAux);
+  }
+  else if (uMatId == 10) {
+    // Glossy Dark Walnut Wood Table
+    col = shadeTable(wp, n, v, vAux);
+  }
+  else if (uMatId == 11) {
+    // Cool Slate-Blue Back Wall Plaster (authentic deep linear blue-grey!)
+    float plaster = fbm2(wp.xy * 3.8);
+    vec3 wallCol = mix(vec3(0.062, 0.082, 0.125), vec3(0.098, 0.128, 0.188), plaster);
+    float nearWinX = smoothstep(uWinRect.x - 0.55, uWinRect.x + 0.12, wp.x)
+                   * (1.0 - smoothstep(uWinRect.y - 0.1, uWinRect.y + 0.4, wp.x));
+    float underRail = smoothstep(uWinRect.z - 0.58, uWinRect.z + 0.02, wp.y);
+    float wallGlow = nearWinX * underRail;
+    float railAO = smoothstep(uWinRect.z - 0.13, uWinRect.z - 0.02, wp.y) * smoothstep(uWinRect.z + 0.03, uWinRect.z - 0.02, wp.y) * nearWinX;
+    float leftMood = smoothstep(-3.2, 0.4, wp.x);
+    col = wallCol * mix(0.54, 1.0, leftMood);
+    col += vec3(0.95, 0.34, 0.06) * wallGlow * 0.19;
+    col *= (1.0 - railAO * 0.52);
+    col *= mix(0.58, 1.0, smoothstep(0.0, 0.35, wp.y));
+  }
+  else if (uMatId == 12) {
+    // Deep Blazing Golden-Orange Sunset Window Pane!
+    float vy = clamp((wp.y - uWinRect.z) / (uWinRect.w - uWinRect.z), 0.0, 1.0);
+    float vx = clamp((wp.x - uWinRect.x) / (uWinRect.y - uWinRect.x), 0.0, 1.0);
+    vec3 botGold = vec3(2.95, 1.15, 0.16);
+    vec3 midAmb  = vec3(2.15, 0.52, 0.05);
+    vec3 topOrg  = vec3(1.15, 0.20, 0.02);
+    vec3 sky = mix(botGold, midAmb, smoothstep(0.0, 0.44, vy));
+    sky = mix(sky, topOrg, smoothstep(0.36, 1.0, vy));
+    float hot = exp(-length((vec2(vx, vy) - vec2(0.45, 0.10)) * vec2(1.4, 2.2)) * 2.2);
+    sky += vec3(1.65, 0.72, 0.12) * hot;
+    col = sky;
+  }
+  else if (uMatId == 13) {
+    // Wooden/Cream Venetian Blind Slats with warm amber bounce rim!
+    vec3 slatBase = vec3(0.145, 0.092, 0.062);
+    float grain = vnoise2(vec2(wp.x * 5.0, vUv.x * 4.0));
+    slatBase *= mix(0.88, 1.14, grain);
+    float isUnder = smoothstep(0.25, -0.85, n.y);
+    float isFrontEdge = smoothstep(0.0, 0.9, n.z);
+    float vy = clamp((wp.y - uWinRect.z) / (uWinRect.w - uWinRect.z), 0.0, 1.0);
+    float edgeGlow = (isUnder * 0.95 + smoothstep(0.35, 0.0, vUv.y) * 0.48) * mix(1.15, 0.55, vy);
+    col = slatBase * (uCoolFill * 0.55 + vec3(0.65, 0.28, 0.08) * 0.45);
+    col += uSunColor * edgeGlow * (0.48 + 0.36 * isFrontEdge);
+    col += vec3(1.45, 0.58, 0.08) * pow(max(0.0, -n.y), 2.2) * (1.0 - vy * 0.5) * 0.42;
+  }
+  else if (uMatId == 14) {
+    // Vertical Blind Lift Cords
+    col = vec3(0.095, 0.062, 0.042) + uSunColor * 0.10;
+  }
+
+  outColor = vec4(col, 1.0);
+}
+`;
+
+// Depth-only shadow shader
+const SHADOW_VS = /* glsl */`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uModel;
+uniform mat4 uVP;
+void main() {
+  gl_Position = uVP * uModel * vec4(aPos, 1.0);
+}
+`;
+const SHADOW_FS = /* glsl */`#version 300 es
+precision highp float;
+void main() {}
+`;
+
+// Subtle Additive Volumetric God-Ray / Sunset Light Shafts
+const RAY_VS = /* glsl */`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=2) in vec2 aUv;
+uniform mat4 uModel;
+uniform mat4 uVP;
+out vec2 vUv;
+out vec3 vWorldPos;
+void main() {
+  vUv = aUv;
+  vec4 wp = uModel * vec4(aPos, 1.0);
+  vWorldPos = wp.xyz;
+  gl_Position = uVP * wp;
+}
+`;
+const RAY_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+in vec3 vWorldPos;
+uniform vec3 uSunColor;
+uniform float uTime;
+uniform float uStrength;
+out vec4 outColor;
+void main() {
+  // Soft diamond falloff fading out before reaching edges
+  float fadeX = smoothstep(0.0, 0.35, vUv.x) * (1.0 - smoothstep(0.65, 1.0, vUv.x));
+  float fadeY = smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.85);
+  float shimmer = 0.88 + 0.12 * sin(vUv.x * 16.0 + uTime * 0.28 + vWorldPos.x * 1.4);
+  float alpha = fadeX * fadeY * shimmer * uStrength;
+  outColor = vec4(uSunColor * alpha, 1.0);
+}
+`;
+
+// Drifting Golden Dust Motes floating through the sunbeams!
+const DUST_VS = /* glsl */`#version 300 es
+precision highp float;
+layout(location=0) in vec3 aSeed;
+uniform mat4 uVP;
+uniform float uTime;
+out float vAlpha;
+void main() {
+  vec3 p = aSeed;
+  p.x += sin(uTime * 0.18 + aSeed.z * 7.1) * 0.22;
+  p.y += sin(uTime * 0.24 + aSeed.x * 9.3) * 0.14;
+  p.z += cos(uTime * 0.15 + aSeed.y * 8.4) * 0.18;
+  vAlpha = 0.35 + 0.65 * (0.5 + 0.5 * sin(uTime * 1.2 + aSeed.x * 19.0 + aSeed.y * 13.0));
+  vec4 cp = uVP * vec4(p, 1.0);
+  gl_Position = cp;
+  gl_PointSize = clamp(14.0 / max(cp.w, 0.5), 1.5, 4.5);
+}
+`;
+const DUST_FS = /* glsl */`#version 300 es
+precision highp float;
+in float vAlpha;
+uniform vec3 uSunColor;
+out vec4 outColor;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float glow = exp(-d * d * 4.5);
+  outColor = vec4(uSunColor * glow * vAlpha * 0.42, 1.0);
+}
+`;
+
+// Post-processing Fullscreen Quad Shaders (Bloom Extract, Blur, ACES Composite)
+const QUAD_VS = /* glsl */`#version 300 es
+precision highp float;
+layout(location=0) in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
+`;
+const BLOOM_EXTRACT_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform float uThreshold;
+out vec4 outColor;
+void main() {
+  vec3 c = texture(uTex, vUv).rgb;
+  float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float soft = clamp((lum - uThreshold) / max(lum, 1e-4), 0.0, 1.0);
+  soft = smoothstep(0.0, 0.75, lum - uThreshold * 0.8) * max(soft, 0.15);
+  outColor = vec4(c * soft, 1.0);
+}
+`;
+const BLUR_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform vec2 uDir;
+out vec4 outColor;
+void main() {
+  float w[5] = float[](0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
+  vec3 sum = texture(uTex, vUv).rgb * w[0];
+  for (int i = 1; i < 5; i++) {
+    vec2 o = uDir * float(i);
+    sum += (texture(uTex, vUv + o).rgb + texture(uTex, vUv - o).rgb) * w[i];
+  }
+  outColor = vec4(sum, 1.0);
+}
+`;
+const COMPOSITE_FS = /* glsl */`#version 300 es
+precision highp float;
+in vec2 vUv;
+uniform sampler2D uScene;
+uniform sampler2D uBloom1;
+uniform sampler2D uBloom2;
+uniform float uBloomStrength;
+uniform float uExposure;
+out vec4 outColor;
+
+vec3 acesFilm(vec3 x) {
+  const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+}
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
+}
+void main() {
+  vec3 hdr = texture(uScene, vUv).rgb;
+  vec3 bloom = texture(uBloom1, vUv).rgb * 0.62 + texture(uBloom2, vUv).rgb * 0.78;
+  vec3 col = (hdr + bloom * uBloomStrength) * uExposure;
+  col = acesFilm(col);
+  // Subtle cinematic warmth & cool shadow split
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(col * vec3(0.95, 0.99, 1.08), col * vec3(1.04, 1.01, 0.96), smoothstep(0.18, 0.75, lum));
+  // Gentle vignette
+  vec2 vig = vUv - 0.5;
+  col *= mix(1.0, 0.74, smoothstep(0.35, 0.92, length(vig * vec2(1.08, 1.25))));
+  // Linear -> sRGB + tiny anti-banding dither
+  col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+  col += (hash(gl_FragCoord.xy) - 0.5) * (1.2 / 255.0);
+  outColor = vec4(col, 1.0);
+}
+`;
+
+// ============================================================
+// 8. Build Scene Meshes & Programs
+// ============================================================
+const sceneProg = createProgram(SCENE_VS, SCENE_FS);
+const shadowProg = createProgram(SHADOW_VS, SHADOW_FS);
+const rayProg = createProgram(RAY_VS, RAY_FS);
+const dustProg = createProgram(DUST_VS, DUST_FS);
+const bloomExtractProg = createProgram(QUAD_VS, BLOOM_EXTRACT_FS);
+const blurProg = createProgram(QUAD_VS, BLUR_FS);
+const compProg = createProgram(QUAD_VS, COMPOSITE_FS);
+
+// Fullscreen quad
+const quadVAO = gl.createVertexArray();
+gl.bindVertexArray(quadVAO);
+const qb = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, -1,1, 1,-1, 1,1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
+// Build high-res SDF cat sculpts!
+const t0 = performance.now();
+const bodyGeo = buildSurfaceNetsMesh(catBodySDF, [-0.52, -0.02, -0.58], [0.52, 0.98, 0.55], 0.019, { smoothIters: 2 });
+const headGeo = buildSurfaceNetsMesh(catHeadSDF, [-0.48, -0.16, -0.40], [0.48, 0.88, 0.48], 0.0155, { smoothIters: 2 });
+const tailGeo = buildCatTailGeo();
+const eyeGeo = buildSphereGeo(EYE_RADIUS, 32, 24);
+const lidGeo = buildSphereGeo(EYE_RADIUS + 0.0085, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.56);
+const noseGeo = buildNoseGeo();
+const mouthGeo = buildMouthGeo();
+const whiskerGeo = buildWhiskersGeo();
+const yarnBallGeo = buildYarnBallGeo();
+const yarnStrandsGeo = buildYarnStrandsGeo();
+const tableGeo = buildRoundedTableGeo(-2.85, 6.20, -1.60, 5.40, 0.24, 0.36, 0.032);
+console.info(`Built 3D scene in ${(performance.now()-t0).toFixed(0)} ms | body:${bodyGeo.idx.length/3}t head:${headGeo.idx.length/3}t yarn:${yarnBallGeo.idx.length/3}t`);
+
+// Build back wall with window cutout (left panel, below-window strip, right strip, above strip)
+const wallGeo = mergeGeos([
+  buildQuadGeo(-6.2, -0.6, WIN_X0, 4.6, WALL_Z, 1),
+  buildQuadGeo(WIN_X0, -0.6, WIN_X1, WIN_Y0, WALL_Z, 1),
+  buildQuadGeo(WIN_X1, -0.6, 8.0, 4.6, WALL_Z, 1),
+  buildQuadGeo(WIN_X0, WIN_Y1, WIN_X1, 4.6, WALL_Z, 1)
+]);
+const windowPaneGeo = buildQuadGeo(WIN_X0 - 0.08, WIN_Y0 - 0.06, WIN_X1 + 0.08, WIN_Y1 + 0.06, WIN_Z, 1);
+
+// Thin frame reveal around left of window recess (flush behind wall face so zero slat protrusion!)
+const winRevealGeo = mergeGeos([
+  (() => {
+    const g = buildBoxGeo(0.055, WIN_Y1 - WIN_Y0 + 0.06, 0.18);
+    for (let i = 0; i < g.pos.length; i += 3) {
+      g.pos[i] += WIN_X0 + 0.01;
+      g.pos[i+1] += (WIN_Y0 + WIN_Y1) * 0.5;
+      g.pos[i+2] += WIN_Z + 0.09;
+    }
+    return g;
+  })()
+]);
+
+const blindSlatGeo = buildBoxGeo(WIN_X1 - WIN_X0 - 0.08, SLAT_THICK, SLAT_DEPTH);
+const blindBottomRailGeo = buildBoxGeo(WIN_X1 - WIN_X0 - 0.06, 0.036, SLAT_DEPTH * 1.08);
+const cordParts = [];
+for (let i = 0; i < 4; i++) {
+  const cx = WIN_X0 + 0.62 + i * 1.12;
+  const g = buildBoxGeo(0.012, WIN_Y1 - WIN_Y0 + 0.12, 0.012);
+  for (let k = 0; k < g.pos.length; k += 3) {
+    g.pos[k] += cx;
+    g.pos[k+1] += (WIN_Y0 + WIN_Y1) * 0.5;
+    g.pos[k+2] += SLAT_Z + SLAT_DEPTH * 0.42;
+  }
+  cordParts.push(g);
+}
+const cordGeo = mergeGeos(cordParts);
+
+// Subtle atmospheric god-ray planes slanting from window left edge across the scene
+const rayQuadGeo = buildQuadGeo(-0.5, 0.0, 0.5, 1.0, 0.0, 1);
+
+// Dust motes
+const dustCount = 95;
+const dustRng = mulberry32(88421);
+const dustSeeds = new Float32Array(dustCount * 3);
+for (let i = 0; i < dustCount; i++) {
+  dustSeeds[i*3]   = mix(-1.8, 2.2, dustRng());
+  dustSeeds[i*3+1] = mix(0.22, 2.25, dustRng());
+  dustSeeds[i*3+2] = mix(-1.35, 1.65, dustRng());
+}
+const dustVAO = gl.createVertexArray();
+gl.bindVertexArray(dustVAO);
+const db = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, db);
+gl.bufferData(gl.ARRAY_BUFFER, dustSeeds, gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0);
+gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindVertexArray(null);
+
+const M = {
+  body: uploadMesh(bodyGeo),
+  head: uploadMesh(headGeo),
+  tail: uploadMesh(tailGeo),
+  eye: uploadMesh(eyeGeo),
+  lid: uploadMesh(lidGeo),
+  nose: uploadMesh(noseGeo),
+  mouth: uploadMesh(mouthGeo),
+  whisker: uploadMesh(whiskerGeo),
+  yarnBall: uploadMesh(yarnBallGeo),
+  yarnStrands: uploadMesh(yarnStrandsGeo),
+  table: uploadMesh(tableGeo),
+  wall: uploadMesh(mergeGeos([wallGeo, winRevealGeo])),
+  windowPane: uploadMesh(windowPaneGeo),
+  slat: uploadMesh(blindSlatGeo),
+  rail: uploadMesh(blindBottomRailGeo),
+  cords: uploadMesh(cordGeo),
+  rayQuad: uploadMesh(rayQuadGeo)
+};
+
+// Static shadow map + 1x1 dummy texture (avoids WebGL2 feedback loop during reflection pass!)
+const dummyTex = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, dummyTex);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+
+const shadowFBO = createFBO(2048, 2048, null, null, gl.NEAREST, true);
+let reflFBO = null, sceneFBO = null, bloom1A = null, bloom1B = null, bloom2A = null, bloom2B = null;
+let viewW = 1280, viewH = 720;
+
+function allocateScreenFBOs(w, h) {
+  const dispose = f => {
+    if (!f) return;
+    gl.deleteFramebuffer(f.fbo);
+    if (f.colorTex) gl.deleteTexture(f.colorTex);
+    if (f.depthTex) gl.deleteTexture(f.depthTex);
+    if (f.depthRb) gl.deleteRenderbuffer(f.depthRb);
+  };
+  [reflFBO, sceneFBO, bloom1A, bloom1B, bloom2A, bloom2B].forEach(dispose);
+  sceneFBO = createFBO(w, h, hdrInternalFormat, hdrType, hdrFilter, false);
+  const rw = Math.max(256, Math.round(w * 0.62)), rh = Math.max(144, Math.round(h * 0.62));
+  reflFBO  = createFBO(rw, rh, hdrInternalFormat, hdrType, hdrFilter, false);
+  const bw1 = Math.max(128, Math.round(w * 0.25)), bh1 = Math.max(72, Math.round(h * 0.25));
+  const bw2 = Math.max(64,  Math.round(w * 0.125)), bh2 = Math.max(36, Math.round(h * 0.125));
+  bloom1A = createFBO(bw1, bh1, hdrInternalFormat, hdrType, hdrFilter, false);
+  bloom1B = createFBO(bw1, bh1, hdrInternalFormat, hdrType, hdrFilter, false);
+  bloom2A = createFBO(bw2, bh2, hdrInternalFormat, hdrType, hdrFilter, false);
+  bloom2B = createFBO(bw2, bh2, hdrInternalFormat, hdrType, hdrFilter, false);
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(2, Math.floor(canvas.clientWidth * dpr));
+  const h = Math.max(2, Math.floor(canvas.clientHeight * dpr));
+  if (w !== canvas.width || h !== canvas.height || !sceneFBO) {
+    canvas.width = w; canvas.height = h;
+    viewW = w; viewH = h;
+    allocateScreenFBOs(w, h);
+  }
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ============================================================
+// 9. Interactive Orbit Camera & Presets + UI Controls
+// ============================================================
+const PRESETS = [
+  // 0: Reference framing! Generous headroom, cat slightly left-center, yarn ball front-right, blinds upper-right!
+  { target: [0.18, 0.62, 0.04], yaw: 0.48, pitch: 0.28, dist: 4.35, fov: 36 },
+  // 1: Adorable cat face close-up
+  { target: [-0.04, 1.02, 0.16], yaw: 0.78, pitch: 0.10, dist: 1.92, fov: 34 },
+  // 2: Yarn ball macro
+  { target: [0.76, 0.28, 0.26], yaw: 0.36, pitch: 0.32, dist: 1.56, fov: 35 },
+  // 3: Back 3/4 view (clear of window frame!)
+  { target: [0.06, 0.62, 0.02], yaw: -2.45, pitch: 0.30, dist: 3.95, fov: 37 },
+  // 4: High top-down composition showing all blind stripes across wood
+  { target: [0.22, 0.35, 0.14], yaw: 0.52, pitch: 0.86, dist: 4.65, fov: 38 }
+];
+
+const cam = { ...PRESETS[0] };
+const camGoal = { ...PRESETS[0] };
+const state = {
+  tiltDeg: 15.0,
+  elevDeg: 19.0,
+  azimDeg: 26.0, // golden sun sweeping from upper-right blinds toward front-left table!
+  bloom: 0.42,
+  animOn: true
+};
+
+let dragging = false, lastPX = 0, lastPY = 0;
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0 && e.pointerType === 'mouse') return;
+  dragging = true; lastPX = e.clientX; lastPY = e.clientY;
+  canvas.classList.add('dragging');
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const dx = e.clientX - lastPX, dy = e.clientY - lastPY;
+  lastPX = e.clientX; lastPY = e.clientY;
+  camGoal.yaw   -= dx * 0.0068;
+  camGoal.pitch  = clamp(camGoal.pitch + dy * 0.0056, 0.04, 1.38);
+  clearPresetHighlight();
+});
+const endDrag = () => { dragging = false; canvas.classList.remove('dragging'); };
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  camGoal.dist = clamp(camGoal.dist * Math.exp(e.deltaY * 0.0011), 1.25, 8.2);
+}, { passive: false });
+canvas.addEventListener('dblclick', () => applyPreset(0));
+
+const presetBtns = Array.from(document.querySelectorAll('[data-preset]'));
+function clearPresetHighlight() { presetBtns.forEach(b => b.classList.remove('active')); }
+function applyPreset(i) {
+  const p = PRESETS[i];
+  // Take shortest yaw delta
+  let dy = ((p.yaw - camGoal.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  camGoal.target = [...p.target];
+  camGoal.yaw = camGoal.yaw + dy;
+  camGoal.pitch = p.pitch;
+  camGoal.dist = p.dist;
+  camGoal.fov = p.fov;
+  presetBtns.forEach((b, k) => b.classList.toggle('active', k === i));
+}
+presetBtns.forEach(b => b.addEventListener('click', () => applyPreset(+b.dataset.preset)));
+
+const panelEl = document.getElementById('panel');
+document.getElementById('btn-tune').addEventListener('click', () => {
+  panelEl.classList.toggle('closed');
+  document.getElementById('btn-tune').classList.toggle('active', !panelEl.classList.contains('closed'));
+});
+document.getElementById('btn-hide').addEventListener('click', () => document.body.classList.toggle('hud-hidden'));
+document.getElementById('hud-reveal').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+
+const bindSlider = (id, vid, key, fmt) => {
+  const el = document.getElementById(id), vEl = document.getElementById(vid);
+  el.addEventListener('input', () => {
+    state[key] = parseFloat(el.value);
+    vEl.textContent = fmt(state[key]);
+  });
+};
+bindSlider('s-tilt', 'v-tilt', 'tiltDeg', v => `${v.toFixed(0)}°`);
+bindSlider('s-elev', 'v-elev', 'elevDeg', v => `${v.toFixed(0)}°`);
+bindSlider('s-azim', 'v-azim', 'azimDeg', v => `${v.toFixed(0)}°`);
+bindSlider('s-bloom', 'v-bloom', 'bloom', v => v.toFixed(2));
+
+const btnAnim = document.getElementById('btn-anim');
+btnAnim.addEventListener('click', () => {
+  state.animOn = !state.animOn;
+  btnAnim.classList.toggle('active', state.animOn);
+  btnAnim.textContent = state.animOn ? '微动：开' : '微动：关';
+});
+document.getElementById('btn-reset').addEventListener('click', () => {
+  state.tiltDeg = 15; state.elevDeg = 19; state.azimDeg = 26; state.bloom = 0.42;
+  document.getElementById('s-tilt').value = 15; document.getElementById('v-tilt').textContent = '15°';
+  document.getElementById('s-elev').value = 19; document.getElementById('v-elev').textContent = '19°';
+  document.getElementById('s-azim').value = 26; document.getElementById('v-azim').textContent = '26°';
+  document.getElementById('s-bloom').value = 0.42; document.getElementById('v-bloom').textContent = '0.42';
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+  else if (e.key === 'r' || e.key === 'R') applyPreset(0);
+  else if (e.key === ' ') { e.preventDefault(); btnAnim.click(); }
+  else if (e.key >= '1' && e.key <= '5') applyPreset(parseInt(e.key, 10) - 1);
+});
+
+// Tiny helper API for automated screenshot checks (purely local viewport controls)
+window.__SCENE__ = {
+  setPreset: i => { applyPreset(i); cam.target=[...camGoal.target]; cam.yaw=camGoal.yaw; cam.pitch=camGoal.pitch; cam.dist=camGoal.dist; cam.fov=camGoal.fov; },
+  setState: s => Object.assign(state, s),
+  setHudHidden: v => document.body.classList.toggle('hud-hidden', !!v),
+  setPanelOpen: v => { panelEl.classList.toggle('closed', !v); document.getElementById('btn-tune').classList.toggle('active', !!v); }
+};
+
+// ============================================================
+// 10. Render Loop (Shadow + Reflection + HDR Scene + Bloom + ACES)
+// ============================================================
+function getCameraMatrices() {
+  const cy = Math.cos(cam.pitch), sy = Math.sin(cam.pitch);
+  const eye = [
+    cam.target[0] + Math.sin(cam.yaw) * cy * cam.dist,
+    cam.target[1] + sy * cam.dist,
+    cam.target[2] + Math.cos(cam.yaw) * cy * cam.dist
+  ];
+  const proj = m4Perspective((cam.fov * Math.PI) / 180, viewW / viewH, 0.08, 32.0);
+  const view = m4LookAt(eye, cam.target, [0, 1, 0]);
+  return { eye, proj, view, vp: m4Mul(proj, view) };
+}
+
+function getSunDir() {
+  const elev = state.elevDeg * Math.PI / 180;
+  const azim = state.azimDeg * Math.PI / 180;
+  return v3Norm([
+    Math.sin(azim) * Math.cos(elev),
+    Math.sin(elev),
+    -Math.cos(azim) * Math.cos(elev)
+  ]);
+}
+
+function computeLightVP(sunDir) {
+  const target = [0.22, 0.42, 0.05];
+  const eye = v3Add(target, v3Scale(sunDir, 6.0));
+  const v = m4LookAt(eye, target, [0, 1, 0]);
+  const p = m4Ortho(-2.6, 2.6, -2.0, 2.3, 0.8, 12.0);
+  return m4Mul(p, v);
+}
+
+function getCatTransforms(t) {
+  const breathTilt = state.animOn ? Math.sin(t * 1.65) * 0.015 : 0;
+  const headIdleYaw = state.animOn ? Math.sin(t * 0.58) * 0.055 : 0;
+  const headIdlePitch = state.animOn ? Math.sin(t * 0.82 + 0.8) * 0.032 : 0;
+  const bodyM = m4Mul(m4Translate(...CAT_POS), m4RotY(CAT_YAW));
+  let headM = m4Mul(bodyM, m4Translate(...HEAD_PIVOT_LOCAL));
+  headM = m4Mul(headM, m4RotY(HEAD_YAW_LOCAL + headIdleYaw));
+  headM = m4Mul(headM, m4RotX(HEAD_PITCH_LOCAL + headIdlePitch + breathTilt));
+  headM = m4Mul(headM, m4RotZ(HEAD_ROLL_LOCAL));
+  return { bodyM, headM };
+}
+
+function drawDrawList(progInfo, vp, matOverride, includeTableAndRoom, timeSec, blinkAmt) {
+  const { prog, u } = progInfo;
+  const draw = (mesh, model, matId) => {
+    gl.uniformMatrix4fv(u.uModel, false, model);
+    if (u.uMatId) gl.uniform1i(u.uMatId, matId);
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
+  };
+
+  const { bodyM, headM } = getCatTransforms(timeSec);
+  const ballM = m4Translate(...BALL_CENTER);
+  const ident = m4Identity();
+
+  // Cat Body, Head, Tail
+  draw(M.body, bodyM, 1);
+  draw(M.head, headM, 2);
+  draw(M.tail, bodyM, 4);
+
+  // Eyes & Animated Blink Eyelids
+  for (const s of [-1, 1]) {
+    const eyeM = m4Mul(headM, m4Mul(m4Translate(s * EYE_OFFSET_X, EYE_OFFSET_Y, EYE_OFFSET_Z), m4RotY(s * 0.24)));
+    draw(M.eye, eyeM, 3);
+    if (matOverride !== 'shadow') {
+      // Upper lid pivots open (-0.75 rad) -> shut (+0.02 rad) during blink!
+      const lidRot = mix(-0.76, 0.08, blinkAmt);
+      const lidM = m4Mul(headM, m4Mul(m4Translate(s * EYE_OFFSET_X, EYE_OFFSET_Y, EYE_OFFSET_Z), m4Mul(m4RotY(s * 0.24), m4RotX(lidRot))));
+      draw(M.lid, lidM, 8);
+    }
+  }
+
+  // Nose, Smiling 'w' Mouth, Whiskers
+  const nosePos = projectToHeadSurface([0, 0.179, 0.405], 0.002);
+  const noseM = m4Mul(headM, m4Mul(m4Translate(nosePos[0], nosePos[1], nosePos[2] - 0.008), m4RotX(-0.18)));
+  draw(M.nose, noseM, 5);
+  if (matOverride !== 'shadow') {
+    draw(M.mouth, headM, 6);
+    draw(M.whisker, headM, 7);
+  }
+
+  // Yarn Ball & Trailing Strands
+  draw(M.yarnBall, ballM, 9);
+  draw(M.yarnStrands, ident, 9);
+
+  if (includeTableAndRoom) {
+    // Wall, Glowing Window Pane, Cords, Slats, Bottom Rail
+    draw(M.wall, ident, 11);
+    draw(M.windowPane, ident, 12);
+    draw(M.cords, ident, 14);
+
+    const tiltRad = state.tiltDeg * Math.PI / 180;
+    const winCX = (WIN_X0 + WIN_X1) * 0.5 + 0.04;
+    for (let i = 0; i < SLAT_COUNT; i++) {
+      const sy = WIN_Y0 + 0.13 + i * SLAT_SPACING;
+      if (sy > WIN_Y1 + 0.04) break;
+      const m = m4Mul(m4Translate(winCX, sy, SLAT_Z), m4RotX(tiltRad));
+      draw(M.slat, m, 13);
+    }
+    draw(M.rail, m4Translate(winCX, WIN_Y0 + 0.015, SLAT_Z + 0.006), 13);
+  }
+  if (matOverride === 'main') {
+    draw(M.table, ident, 10);
+  }
+}
+
+function setCommonUniforms(sunDir, lightVP, camEye, timeSec, blinkAmt, isRefl) {
+  const u = sceneProg.u;
+  gl.uniform3fv(u.uSunDir, sunDir);
+  gl.uniform3fv(u.uCamPos, camEye);
+  // Rich amber-orange sunset key vs cool slate-indigo room fill (calibrated LINEAR!)
+  const elevT = clamp((state.elevDeg - 11) / 27, 0, 1);
+  const sunCol = [mix(2.65, 2.05, elevT), mix(0.82, 0.92, elevT), mix(0.14, 0.22, elevT)];
+  gl.uniform3fv(u.uSunColor, sunCol);
+  gl.uniform3fv(u.uCoolFill, [0.105, 0.155, 0.285]);
+  gl.uniform4f(u.uWinRect, WIN_X0, WIN_X1, WIN_Y0, WIN_Y1);
+  gl.uniform4f(u.uBlindParams, SLAT_Z, SLAT_SPACING, SLAT_DEPTH, state.tiltDeg * Math.PI / 180);
+  gl.uniform1f(u.uTime, timeSec);
+  gl.uniform1f(u.uAnimOn, state.animOn ? 1.0 : 0.0);
+  gl.uniform1f(u.uClipBelowY, isRefl ? 1.0 : 0.0);
+  gl.uniform1f(u.uIsReflPass, isRefl ? 1.0 : 0.0);
+  gl.uniformMatrix4fv(u.uLightVP, false, lightVP);
+  gl.uniform1f(u.uShadowEnabled, 1.0);
+  gl.uniform2f(u.uResolution, viewW, viewH);
+  gl.uniform1f(u.uBlink, blinkAmt);
+  gl.uniform2f(u.uEyeLook, state.animOn ? Math.sin(timeSec * 0.43) * 0.4 : 0.0, state.animOn ? Math.cos(timeSec * 0.37) * 0.2 : 0.0);
+  gl.uniform1f(u.uTiltAngle, state.tiltDeg * Math.PI / 180);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, shadowFBO.depthTex);
+  gl.uniform1i(u.uShadowMap, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  // NEVER bind reflFBO.colorTex while rendering into reflFBO (WebGL2 feedback loop silently drops draws!)
+  gl.bindTexture(gl.TEXTURE_2D, isRefl ? dummyTex : reflFBO.colorTex);
+  gl.uniform1i(u.uReflTex, 1);
+  return sunCol;
+}
+
+// Compute natural blinking curve every ~4.2 seconds
+function getBlinkAmount(t) {
+  if (!state.animOn) return 0.0;
+  const cycle = t % 4.35;
+  if (cycle > 3.92 && cycle < 4.18) {
+    const p = (cycle - 3.92) / 0.26;
+    return Math.sin(p * Math.PI);
+  }
+  return 0.0;
+}
+
+function drawVolumetrics(vp, sunCol, timeSec) {
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.ONE, gl.ONE);
+  gl.depthMask(false);
+  gl.disable(gl.CULL_FACE);
+
+  // 1) Soft volumetric sunset shafts slanting subtly across upper-left dark corner & behind cat
+  gl.useProgram(rayProg.prog);
+  gl.uniformMatrix4fv(rayProg.u.uVP, false, vp);
+  gl.uniform3fv(rayProg.u.uSunColor, sunCol);
+  gl.uniform1f(rayProg.u.uTime, timeSec);
+  const openF = smoothstep(46, 12, state.tiltDeg);
+  const shafts = [
+    { pos: [-0.85, 1.55, -1.25], rot: [0.42, 0.28, -0.58], scale: [1.35, 3.1, 1], str: 0.068 * openF },
+    { pos: [ 0.20, 1.72, -1.18], rot: [0.45, 0.20, -0.44], scale: [1.65, 2.9, 1], str: 0.048 * openF },
+    { pos: [ 1.35, 1.58, -1.12], rot: [0.46, 0.14, -0.35], scale: [1.55, 2.7, 1], str: 0.036 * openF }
+  ];
+  gl.bindVertexArray(M.rayQuad.vao);
+  for (const s of shafts) {
+    let m = m4Translate(...s.pos);
+    m = m4Mul(m, m4RotY(s.rot[1]));
+    m = m4Mul(m, m4RotZ(s.rot[2]));
+    m = m4Mul(m, m4RotX(s.rot[0]));
+    m = m4Mul(m, m4Scale(...s.scale));
+    gl.uniformMatrix4fv(rayProg.u.uModel, false, m);
+    gl.uniform1f(rayProg.u.uStrength, s.str);
+    gl.drawElements(gl.TRIANGLES, M.rayQuad.count, gl.UNSIGNED_INT, 0);
+  }
+
+  // 2) Floating golden dust motes
+  if (state.animOn) {
+    gl.useProgram(dustProg.prog);
+    gl.uniformMatrix4fv(dustProg.u.uVP, false, vp);
+    gl.uniform3fv(dustProg.u.uSunColor, sunCol);
+    gl.uniform1f(dustProg.u.uTime, timeSec);
+    gl.bindVertexArray(dustVAO);
+    gl.drawArrays(gl.POINTS, 0, dustCount);
+  }
+
+  gl.depthMask(true);
+  gl.disable(gl.BLEND);
+  gl.enable(gl.CULL_FACE);
+}
+
+let startTime = performance.now();
+let lastFrame = startTime;
+let fpsAcc = 0, fpsCnt = 0, fpsEl = document.getElementById('fps-tag');
+let firstFrame = true;
+
+function render(now) {
+  requestAnimationFrame(render);
+  const dt = Math.min((now - lastFrame) * 0.001, 0.05);
+  lastFrame = now;
+  const timeSec = (now - startTime) * 0.001;
+
+  // Smooth camera damping
+  const k = 1.0 - Math.exp(-dt * 9.5);
+  cam.yaw += (camGoal.yaw - cam.yaw) * k;
+  cam.pitch += (camGoal.pitch - cam.pitch) * k;
+  cam.dist += (camGoal.dist - cam.dist) * k;
+  cam.fov += (camGoal.fov - cam.fov) * k;
+  cam.target[0] += (camGoal.target[0] - cam.target[0]) * k;
+  cam.target[1] += (camGoal.target[1] - cam.target[1]) * k;
+  cam.target[2] += (camGoal.target[2] - cam.target[2]) * k;
+
+  // FPS display
+  fpsAcc += dt; fpsCnt++;
+  if (fpsAcc >= 0.5) {
+    fpsEl.textContent = `${Math.round(fpsCnt / fpsAcc)} FPS`;
+    fpsAcc = 0; fpsCnt = 0;
+  }
+
+  const { eye, proj, view, vp } = getCameraMatrices();
+  const sunDir = getSunDir();
+  const lightVP = computeLightVP(sunDir);
+  const blinkAmt = getBlinkAmount(timeSec);
+
+  gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.CULL_FACE);
+  gl.cullFace(gl.BACK);
+
+  // PASS 1: 2048x2048 Shadow Map (cat, tail, yarn ball, strands)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFBO.fbo);
+  gl.viewport(0, 0, shadowFBO.w, shadowFBO.h);
+  gl.clear(gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(shadowProg.prog);
+  gl.uniformMatrix4fv(shadowProg.u.uVP, false, lightVP);
+  gl.cullFace(gl.FRONT);
+  drawDrawList(shadowProg, lightVP, 'shadow', false, timeSec, blinkAmt);
+  gl.cullFace(gl.BACK);
+
+  // PASS 2: Planar Reflection across y = 0 (mirrored camera!)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, reflFBO.fbo);
+  gl.viewport(0, 0, reflFBO.w, reflFBO.h);
+  gl.clearColor(0.05, 0.065, 0.095, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const reflEye = [eye[0], -eye[1], eye[2]];
+  const reflTarget = [cam.target[0], -cam.target[1], cam.target[2]];
+  const reflView = m4LookAt(reflEye, reflTarget, [0, 1, 0]);
+  const reflVP = m4Mul(proj, reflView);
+  gl.useProgram(sceneProg.prog);
+  gl.uniformMatrix4fv(sceneProg.u.uVP, false, reflVP);
+  setCommonUniforms(sunDir, lightVP, reflEye, timeSec, blinkAmt, true);
+  drawDrawList(sceneProg, reflVP, 'refl', true, timeSec, blinkAmt);
+
+  // PASS 3: Main HDR Scene Pass
+  gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO.fbo);
+  gl.viewport(0, 0, viewW, viewH);
+  gl.clearColor(0.06, 0.075, 0.11, 1.0);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(sceneProg.prog);
+  gl.uniformMatrix4fv(sceneProg.u.uVP, false, vp);
+  const sunCol = setCommonUniforms(sunDir, lightVP, eye, timeSec, blinkAmt, false);
+  drawDrawList(sceneProg, vp, 'main', true, timeSec, blinkAmt);
+  drawVolumetrics(vp, sunCol, timeSec);
+
+  // PASS 4: Multi-scale HDR Bloom (Extract -> Blur1 -> Blur2)
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.CULL_FACE);
+  gl.bindVertexArray(quadVAO);
+
+  // Extract ONLY true bright sunset window gaps & golden rim edges (prevents milky wash!)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, bloom1A.fbo);
+  gl.viewport(0, 0, bloom1A.w, bloom1A.h);
+  gl.useProgram(bloomExtractProg.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, sceneFBO.colorTex);
+  gl.uniform1i(bloomExtractProg.u.uTex, 0);
+  gl.uniform1f(bloomExtractProg.u.uThreshold, 1.28);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  const blurPass = (src, dst, dx, dy) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
+    gl.viewport(0, 0, dst.w, dst.h);
+    gl.useProgram(blurProg.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, src.colorTex);
+    gl.uniform1i(blurProg.u.uTex, 0);
+    gl.uniform2f(blurProg.u.uDir, dx / src.w, dy / src.h);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  };
+  blurPass(bloom1A, bloom1B, 1.35, 0.0);
+  blurPass(bloom1B, bloom1A, 0.0, 1.35);
+  // Downsample into wide silky glow bloom2
+  blurPass(bloom1A, bloom2B, 2.2, 0.0);
+  blurPass(bloom2B, bloom2A, 0.0, 2.2);
+  blurPass(bloom2A, bloom2B, 2.6, 0.0);
+  blurPass(bloom2B, bloom2A, 0.0, 2.6);
+
+  // PASS 5: Final ACES Composite to Screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, viewW, viewH);
+  gl.useProgram(compProg.prog);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sceneFBO.colorTex); gl.uniform1i(compProg.u.uScene, 0);
+  gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, bloom1A.colorTex);  gl.uniform1i(compProg.u.uBloom1, 1);
+  gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, bloom2A.colorTex);  gl.uniform1i(compProg.u.uBloom2, 2);
+  gl.uniform1f(compProg.u.uBloomStrength, state.bloom);
+  gl.uniform1f(compProg.u.uExposure, 1.22);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+  if (firstFrame) {
+    firstFrame = false;
+    loadingEl.classList.add('hidden');
+  }
+}
+
+requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

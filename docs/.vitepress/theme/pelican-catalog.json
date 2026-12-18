@@ -102,6 +102,10 @@
     {
       "id": "batch-026",
       "label": "第二十六批"
+    },
+    {
+      "id": "batch-027",
+      "label": "第二十七批"
     }
   ],
   "results": [
@@ -1817,6 +1821,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 2.5 s; animation phase varies",
         "capturedOn": "2026-12-15"
+      }
+    },
+    {
+      "id": "batch-027-gemini4-helium-xhigh-b536f074ba",
+      "modelId": "gemini4-helium",
+      "reasoningEffort": "xhigh",
+      "modelLabel": "gemini4-helium",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-027",
+      "runId": "b536f074ba",
+      "sourceFilename": "pelican-bicycle-gemini4-helium-xhigh.html",
+      "artifactPath": "/playground/pelican/assets/batch-027/batch-027-gemini4-helium-xhigh-b536f074ba.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-027/batch-027-gemini4-helium-xhigh-b536f074ba.webp",
+      "sha256": "b536f074ba4af26e0112a78ec6166cbb525a0169dde2c85279ff824fc8e02859",
+      "importedAt": "2026-12-18T17:29:32.811Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chromium (Google Chrome)",
+        "timing": "captured after load with animation running for about 3 s; animation phase varies",
+        "capturedOn": "2026-12-19"
       }
     }
   ]

@@ -101,3 +101,7 @@
 3D 第十三批于 2026-12-12 收录 `gpt6.3-astra / xhigh`，参考视口为 1280 × 800。原作完全自包含，没有外链脚本、样式或 importmap，直接使用原始归档预览；在隔离预览中确认了首帧、动画与拖拽旋转交互。
 
 3D 第十四批于 2026-12-15 收录 `deepseek-v4.1-flash-1214 / max`，参考视口为 1280 × 800。原作通过 importmap 从 jsDelivr 加载 three.js 0.170.0 与 OrbitControls、RoundedBoxGeometry、EffectComposer、RenderPass、UnrealBloomPass、OutputPass addon；预览副本把锁定版本的 three.js 与全部 addon 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
+
+第二十七批于 2026-12-19 收录 `gemini4-helium / xhigh`，参考视口为 1280 × 800。原作没有外链脚本或样式，页面在该视口内完整展示，直接使用原始归档预览。
+
+3D 第十五批于 2026-12-19 收录 `gemini4-helium / xhigh`，参考视口为 1280 × 800。原作通过 importmap 从 jsDelivr 加载 three.js 0.170.0 与 `three/addons` 版 OrbitControls，在模块脚本内动态 import；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本（挂到全局变量）并替换动态 import、移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
