@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BENCHMARKS, SERIES } from '../docs/.vitepress/theme/benchmark-registry.mjs'
+import { BENCHMARKS, SERIES, FEATURED_TRACKS, CAT_EXTRA } from '../docs/.vitepress/theme/benchmark-registry.mjs'
 import { PELICAN_PROMPT } from '../docs/.vitepress/theme/pelican.mjs'
 
 const readCatalog = name => JSON.parse(readFileSync(`docs/.vitepress/theme/${name}`, 'utf8'))
@@ -93,10 +93,18 @@ test('gallery consumes a dataset prop instead of a hardcoded catalog and pages p
   assert.match(page3d, /kind="webgl"/)
 })
 
-test('presentation separates five featured cat tracks, two extras and two historical tracks', async () => {
-  const { CAT_FEATURED, CAT_EXTRA, PELICAN_HISTORY } = await import('../docs/.vitepress/theme/benchmark-registry.mjs')
-  assert.deepEqual(CAT_FEATURED.map(track => track.id), ['cat-2d', 'cat-3d', 'cat-motion', 'cat-game', 'cat-render'])
-  assert.deepEqual(CAT_EXTRA.map(track => track.id), ['cat-toybox', 'cat-music'])
-  assert.deepEqual(PELICAN_HISTORY.map(track => track.id), ['pelican-2d', 'pelican-3d'])
-  assert.deepEqual([...CAT_FEATURED, ...CAT_EXTRA, ...PELICAN_HISTORY].map(t => t.id).sort(), BENCHMARKS.map(t => t.id).sort())
+test('presentation shows three direct tracks and groups all other cats exactly once', () => {
+  assert.deepEqual(FEATURED_TRACKS.map(track => track.title), ['鹈鹕骑车2D', '鹈鹕骑车3D', '橘猫Render'])
+  assert.deepEqual(CAT_EXTRA.map(track => track.title), [
+    '橘猫2D', '橘猫3D', '橘猫Motion', '橘猫Game', '橘猫Toybox', '橘猫MusicToy',
+  ])
+  assert.deepEqual([...FEATURED_TRACKS, ...CAT_EXTRA].map(t => t.id).sort(), BENCHMARKS.map(t => t.id).sort())
+})
+
+test('benchmark page headings and metadata use the same name as the navigation', () => {
+  for (const track of BENCHMARKS) {
+    const page = readFileSync(`docs${track.route}index.md`, 'utf8')
+    assert.ok(page.split('\n').includes(`title: ${track.title}`), track.id)
+    assert.ok(page.includes(`title="${track.title}"`), track.id)
+  }
 })

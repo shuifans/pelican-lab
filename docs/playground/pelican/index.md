@@ -23,5 +23,5 @@ onMounted(() => {
 
 <div class="vp-doc" style="max-width: 760px; margin: 0 auto; padding: 32px 24px;">
   <h1>鹈鹕测试已移至新页面</h1>
-  <p>正在打开鹈鹕骑车 2D 测试集。也可以<a :href="withBase(frontmatter.redirect)">直接查看作品</a>。</p>
+  <p>正在打开鹈鹕骑车2D 测试集。也可以<a :href="withBase(frontmatter.redirect)">直接查看作品</a>。</p>
 </div>

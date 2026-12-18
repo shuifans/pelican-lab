@@ -18,7 +18,7 @@ export const BENCHMARKS = [
     id: 'cat-2d',
     series: 'cat',
     group: '核心',
-    title: '橘猫玩毛线球 2D',
+    title: '橘猫2D',
     english: 'ORANGE CAT & YARN BALL · 2D',
     type: '2D 动画',
     route: '/benchmarks/cat-2d/',
@@ -34,7 +34,7 @@ export const BENCHMARKS = [
     id: 'cat-3d',
     series: 'cat',
     group: '核心',
-    title: '橘猫玩毛线球 3D',
+    title: '橘猫3D',
     english: 'ORANGE CAT & YARN BALL · 3D',
     type: '3D 交互场景',
     route: '/benchmarks/cat-3d/',
@@ -50,7 +50,7 @@ export const BENCHMARKS = [
     id: 'cat-motion',
     series: 'cat',
     group: '核心',
-    title: '橘猫玩毛线球 Motion',
+    title: '橘猫Motion',
     english: 'ORANGE CAT & YARN BALL · MOTION',
     type: '30 秒创意短片',
     route: '/benchmarks/cat-motion/',
@@ -66,7 +66,7 @@ export const BENCHMARKS = [
     id: 'cat-game',
     series: 'cat',
     group: '扩展',
-    title: '橘猫与毛线球 Mini-Game',
+    title: '橘猫Game',
     english: 'ORANGE CAT & YARN BALL · MINI-GAME',
     type: '可玩迷你游戏',
     route: '/benchmarks/cat-game/',
@@ -82,7 +82,7 @@ export const BENCHMARKS = [
     id: 'cat-toybox',
     series: 'cat',
     group: '扩展',
-    title: '橘猫与毛线球 Toybox',
+    title: '橘猫Toybox',
     english: 'ORANGE CAT & YARN BALL · TOYBOX',
     type: '物理互动玩具',
     route: '/benchmarks/cat-toybox/',
@@ -98,7 +98,7 @@ export const BENCHMARKS = [
     id: 'cat-music',
     series: 'cat',
     group: '扩展',
-    title: '橘猫与毛线球 Music Toy',
+    title: '橘猫MusicToy',
     english: 'ORANGE CAT & YARN BALL · MUSIC TOY',
     type: '音乐互动玩具',
     route: '/benchmarks/cat-music/',
@@ -114,7 +114,7 @@ export const BENCHMARKS = [
     id: 'cat-render',
     series: 'cat',
     group: '扩展',
-    title: '橘猫与毛线球 3D Render',
+    title: '橘猫Render',
     english: 'ORANGE CAT & YARN BALL · 3D RENDER',
     type: '3D 光影复刻',
     route: '/benchmarks/cat-render/',
@@ -130,7 +130,7 @@ export const BENCHMARKS = [
   {
     id: 'pelican-2d',
     series: 'pelican',
-    title: '鹈鹕骑车 2D',
+    title: '鹈鹕骑车2D',
     english: 'PELICAN ON A BICYCLE · 2D',
     type: '2D SVG 动画',
     route: '/benchmarks/pelican-2d/',
@@ -145,7 +145,7 @@ export const BENCHMARKS = [
   {
     id: 'pelican-3d',
     series: 'pelican',
-    title: '鹈鹕骑车 3D',
+    title: '鹈鹕骑车3D',
     english: 'PELICAN ON A BICYCLE · 3D',
     type: 'Three.js 3D 场景',
     route: '/benchmarks/pelican-3d/',
@@ -161,6 +161,6 @@ export const BENCHMARKS = [
 
 // Presentation only: registry order, prompts, and published routes stay unchanged.
 const selectTracks = ids => ids.map(id => BENCHMARKS.find(track => track.id === id))
-export const CAT_FEATURED = selectTracks(['cat-2d', 'cat-3d', 'cat-motion', 'cat-game', 'cat-render'])
-export const CAT_EXTRA = selectTracks(['cat-toybox', 'cat-music'])
-export const PELICAN_HISTORY = BENCHMARKS.filter(track => track.series === 'pelican')
+export const FEATURED_TRACKS = selectTracks(['pelican-2d', 'pelican-3d', 'cat-render'])
+const featuredIds = new Set(FEATURED_TRACKS.map(track => track.id))
+export const CAT_EXTRA = BENCHMARKS.filter(track => track.series === 'cat' && !featuredIds.has(track.id))

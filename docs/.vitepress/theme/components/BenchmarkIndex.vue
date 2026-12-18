@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { withBase } from 'vitepress'
-import { BENCHMARKS, CAT_FEATURED, CAT_EXTRA, PELICAN_HISTORY, SERIES } from '../benchmark-registry.mjs'
+import { BENCHMARKS, FEATURED_TRACKS, CAT_EXTRA } from '../benchmark-registry.mjs'
 import catalog2d from '../pelican-catalog.json'
 import catalog3d from '../pelican-3d-catalog.json'
 import cat2d from '../cat-2d-catalog.json'
@@ -35,13 +35,9 @@ const cards = computed(() => BENCHMARKS.map(benchmark => {
     latest,
   }
 }))
-const catSeries = SERIES.find(series => series.id === 'cat')!
 const byTrack = (tracks: typeof BENCHMARKS) => tracks.map(track => cards.value.find(card => card.id === track.id)!)
-const featured = computed(() => byTrack(CAT_FEATURED))
-const disclosures = computed(() => [
-  { title: '更多橘猫', hint: '物理互动与音乐玩具', entries: byTrack(CAT_EXTRA) },
-  { title: '鹈鹕骑车', hint: '历史测试 · 2D 与 3D', entries: byTrack(PELICAN_HISTORY) },
-])
+const featured = computed(() => byTrack(FEATURED_TRACKS))
+const moreCats = computed(() => byTrack(CAT_EXTRA))
 const totalResults = computed(() => cards.value.reduce((total, card) => total + card.count, 0))
 
 onMounted(() => {
@@ -63,11 +59,9 @@ onMounted(() => {
       <p class="index-meta">{{ BENCHMARKS.length }} 个测试集 <span>·</span> {{ totalResults }} 个已收录作品 <span>·</span> <a :href="withBase('/methodology/')">记录说明</a></p>
     </header>
 
-    <section class="series" aria-labelledby="series-cat">
+    <section class="series" aria-labelledby="featured-tracks">
       <header class="series-heading">
-        <p class="eyebrow">{{ catSeries.english }}</p>
-        <h2 id="series-cat">{{ catSeries.title }}</h2>
-        <p class="series-note">{{ catSeries.summary }}</p>
+        <h2 id="featured-tracks">测试集</h2>
       </header>
 
       <div class="benchmark-grid">
@@ -76,7 +70,7 @@ onMounted(() => {
             <div class="card-visual" :class="{ 'is-empty': !card.count }">
               <img v-if="card.latest" :src="withBase(card.latest.thumbnailPath)" :alt="`${card.latest.modelLabel} · ${card.latest.reasoningEffort} 的作品截图`" width="1280" height="800" loading="eager" decoding="async" />
               <div v-else class="track-mark" :class="{ 'is-long': card.mark.length > 2 }" aria-hidden="true"><span>{{ card.mark }}</span><small>{{ card.markNote }}</small></div>
-              <div class="card-chips"><span class="card-type">{{ card.type }}</span><span v-if="card.id === 'cat-2d' || card.id === 'cat-3d'" class="card-group">常跑</span></div>
+              <div class="card-chips"><span class="card-type">{{ card.type }}</span></div>
             </div>
             <div class="card-body">
               <p class="card-kicker">{{ card.english }}</p>
@@ -94,11 +88,11 @@ onMounted(() => {
       </div>
     </section>
 
-    <section class="archive-links" aria-label="专项与历史测试">
-      <details v-for="group in disclosures" :key="group.title">
-        <summary><span>{{ group.title }}</span><small>{{ group.hint }}</small></summary>
+    <section class="archive-links" aria-label="更多橘猫测试">
+      <details>
+        <summary><span>更多橘猫</span><small>{{ moreCats.length }} 条赛道</small></summary>
         <ul>
-          <li v-for="entry in group.entries" :key="entry.id">
+          <li v-for="entry in moreCats" :key="entry.id">
             <a :href="withBase(entry.route)">{{ entry.title }} <small>{{ entry.count }} 个作品</small></a>
           </li>
         </ul>
@@ -122,20 +116,16 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 .index-meta a { color: var(--coast-accent); text-decoration: underline; text-underline-offset: 4px; }
 .series { margin-top: 48px; }
 .series-heading { display: grid; gap: 4px; margin-bottom: 20px; }
-.series-heading .eyebrow { margin: 0; }
 .series-heading h2 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: .02em; line-height: 1.4; }
-.series-note { max-width: 720px; margin: 4px 0 0; color: var(--coast-muted); font-size: 13px; line-height: 1.9; }
-.benchmark-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
-.benchmark-card { min-width: 0; grid-column: span 2; }
-.benchmark-card:nth-child(-n+2) { grid-column: span 3; }
+.benchmark-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.benchmark-card { min-width: 0; }
 .card-link { display: flex; flex-direction: column; height: 100%; border: 1px solid var(--coast-line); border-radius: 16px; background: var(--coast-card); overflow: hidden; color: inherit; text-decoration: none; transition: border-color .18s, transform .18s; }
 .card-link:hover { border-color: var(--coast-accent); transform: translateY(-2px); }
 .card-link:focus-visible { outline: 3px solid var(--coast-focus); outline-offset: 4px; }
 .card-visual { position: relative; aspect-ratio: 16 / 10; background: var(--coast-wash); overflow: hidden; }
 .card-visual img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .card-chips { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; }
-.card-type, .card-group { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--coast-line); background: var(--coast-card); color: var(--coast-muted); font-size: 10px; letter-spacing: .04em; }
-.card-group { color: var(--coast-accent); }
+.card-type { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--coast-line); background: var(--coast-card); color: var(--coast-muted); font-size: 10px; letter-spacing: .04em; }
 .track-mark { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; background: repeating-linear-gradient(0deg, transparent 0 31px, var(--coast-line) 31px 32px), repeating-linear-gradient(90deg, transparent 0 31px, var(--coast-line) 31px 32px), var(--coast-wash); color: var(--coast-accent); }
 .track-mark span { font-size: clamp(46px, 7vw, 72px); font-weight: 600; letter-spacing: .06em; line-height: 1; }
 .track-mark.is-long span { font-size: clamp(24px, 3.4vw, 36px); letter-spacing: .14em; }
@@ -165,7 +155,6 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 @media (max-width: 760px) {
   .benchmark-index { padding: 28px 20px 44px; }
   .benchmark-grid { grid-template-columns: 1fr; gap: 16px; }
-  .benchmark-card, .benchmark-card:nth-child(-n+2) { grid-column: auto; }
   .index-intro { font-size: 14px; }
   .series { margin-top: 36px; }
   .series-heading h2 { font-size: 22px; }

@@ -17,18 +17,18 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 橘猫与毛线球系列（核心 3 轨 + 扩展 4 轨）：
 
-- [橘猫玩毛线球 2D](/benchmarks/cat-2d/)：纯代码实时渲染橘猫追逐玩耍毛线球的 2D 动画。
-- [橘猫玩毛线球 3D](/benchmarks/cat-3d/)：纯代码实时渲染可交互的 3D 场景。
-- [橘猫玩毛线球 Motion](/benchmarks/cat-motion/)：30 秒创意短片，镜头节奏、背景音乐与音效都由代码合成。
-- [橘猫与毛线球 Mini-Game](/benchmarks/cat-game/)：可玩迷你游戏，画面与音效由代码生成。
-- [橘猫与毛线球 Toybox](/benchmarks/cat-toybox/)：物理互动玩具，可用鼠标逗猫、抛掷或拉扯毛线球。
-- [橘猫与毛线球 Music Toy](/benchmarks/cat-music/)：音乐互动玩具，交互即演奏并驱动画面律动。
-- [橘猫与毛线球 3D Render](/benchmarks/cat-render/)：看图复刻题，按同一张参考图用纯代码还原橘猫、毛线球、空间构图与复杂光影。
+- [橘猫2D](/benchmarks/cat-2d/)：纯代码实时渲染橘猫追逐玩耍毛线球的 2D 动画。
+- [橘猫3D](/benchmarks/cat-3d/)：纯代码实时渲染可交互的 3D 场景。
+- [橘猫Motion](/benchmarks/cat-motion/)：30 秒创意短片，镜头节奏、背景音乐与音效都由代码合成。
+- [橘猫Game](/benchmarks/cat-game/)：可玩迷你游戏，画面与音效由代码生成。
+- [橘猫Toybox](/benchmarks/cat-toybox/)：物理互动玩具，可用鼠标逗猫、抛掷或拉扯毛线球。
+- [橘猫MusicToy](/benchmarks/cat-music/)：音乐互动玩具，交互即演奏并驱动画面律动。
+- [橘猫Render](/benchmarks/cat-render/)：看图复刻题，按同一张参考图用纯代码还原橘猫、毛线球、空间构图与复杂光影。
 
 鹈鹕骑车系列：
 
-- [鹈鹕骑车 2D](/benchmarks/pelican-2d/)：同一条提示词，生成 SVG 鹈鹕骑车 2D 动画。
-- [鹈鹕骑车 3D](/benchmarks/pelican-3d/)：使用 Three.js 程序化创建可交互的鹈鹕骑车 3D 场景；已收录首批作品。
+- [鹈鹕骑车2D](/benchmarks/pelican-2d/)：同一条提示词，生成 SVG 鹈鹕骑车2D 动画。
+- [鹈鹕骑车3D](/benchmarks/pelican-3d/)：使用 Three.js 程序化创建可交互的鹈鹕骑车3D 场景；已收录首批作品。
 
 每个测试集保存自己的提示词与版本。题目原文逐字保留，不替模型补充要求。
 
@@ -84,5 +84,5 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 ## 相关
 
 - [Pelican Lab 首页](/)
-- [橘猫玩毛线球 2D](/benchmarks/cat-2d/) · [3D](/benchmarks/cat-3d/) · [Motion](/benchmarks/cat-motion/) · [Mini-Game](/benchmarks/cat-game/) · [Toybox](/benchmarks/cat-toybox/) · [Music Toy](/benchmarks/cat-music/) · [3D Render](/benchmarks/cat-render/)
-- [鹈鹕骑车 2D](/benchmarks/pelican-2d/) · [鹈鹕骑车 3D](/benchmarks/pelican-3d/)
+- [橘猫2D](/benchmarks/cat-2d/) · [橘猫3D](/benchmarks/cat-3d/) · [橘猫Motion](/benchmarks/cat-motion/) · [橘猫Game](/benchmarks/cat-game/) · [橘猫Toybox](/benchmarks/cat-toybox/) · [橘猫MusicToy](/benchmarks/cat-music/) · [橘猫Render](/benchmarks/cat-render/)
+- [鹈鹕骑车2D](/benchmarks/pelican-2d/) · [鹈鹕骑车3D](/benchmarks/pelican-3d/)
