@@ -1,81 +1,52 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { copyBenchmarkPrompt, copyReferenceImage } from '../docs/.vitepress/theme/prompt-clipboard.mjs'
+import { readFileSync } from 'node:fs'
+import { copyReferenceImage } from '../docs/.vitepress/theme/prompt-clipboard.mjs'
 
 const url = 'https://example.com/pelican-lab/benchmarks/cat-render/reference-v1.png'
-const prompt = '画一只橘猫 <3 & yarn\n换行'
-const png = { type: 'image/png', size: 8 }
+const png = new Blob(['sample PNG'], { type: 'image/png' })
 
-function mockClipboard(t, { writeError = false, imageError = false, unsupported = false } = {}) {
-  const writes = []
-  const texts = []
-  const fetches = []
-  const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+function mockClipboard(t, response) {
+  const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const item = Object.getOwnPropertyDescriptor(globalThis, 'ClipboardItem')
   const originalFetch = globalThis.fetch
-  globalThis.fetch = async requested => {
-    fetches.push(requested)
-    return { ok: !imageError, blob: async () => png }
-  }
+  const requests = []
+  const writes = []
   Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
-    clipboard: {
-      ...(unsupported ? {} : { async write(items) {
-        if (writeError) throw new Error('Denied')
-        for (const item of items) {
-          writes.push(Object.fromEntries(await Promise.all(Object.entries(item.types).map(async ([k, v]) => [k, await v]))))
-        }
-      } }),
-      async writeText(text) { texts.push(text) },
-    },
+    clipboard: { async write(items) {
+      const value = items[0].types
+      writes.push(Object.fromEntries(await Promise.all(Object.entries(value).map(async ([type, data]) => [type, await data]))))
+    } },
   } })
   globalThis.ClipboardItem = class { constructor(types) { this.types = types } }
-  globalThis.FileReader = class {
-    readAsDataURL(blob) {
-      this.result = 'data:' + blob.type + ';base64,' + 'iVBORw0KGgo='
-      this.onload()
-    }
-  }
+  globalThis.fetch = async requested => { requests.push(requested); return response }
   t.after(() => {
-    Object.defineProperty(globalThis, 'navigator', originalNavigator)
+    Object.defineProperty(globalThis, 'navigator', nav)
+    if (item) Object.defineProperty(globalThis, 'ClipboardItem', item)
+    else delete globalThis.ClipboardItem
     globalThis.fetch = originalFetch
-    delete globalThis.ClipboardItem
-    delete globalThis.FileReader
   })
-  return { writes, texts, fetches }
+  return { requests, writes }
 }
 
-test('prompt + original PNG are copied as a single item, with HTML and unaltered plain text', async t => {
-  const { writes, texts, fetches } = mockClipboard(t)
-  assert.equal(await copyBenchmarkPrompt(prompt, url), 'rich')
-  assert.deepEqual(fetches, [url])
-  assert.deepEqual(texts, [])
-  assert.equal(writes.length, 1)
-  const item = writes[0]
-  assert.equal(await item['text/plain'].text(), prompt)
-  assert.equal(await item['text/html'].text(), '<p>画一只橘猫 &lt;3 &amp; yarn<br>换行</p><p><img alt="参考图" src="data:image/png;base64,iVBORw0KGgo="></p>')
-  assert.equal(item['image/png'], png)
-})
-
-for (const options of [{ writeError: true }, { imageError: true }, { unsupported: true }]) {
-  test('fallback copies prompt and absolute link: ' + Object.keys(options)[0], async t => {
-    const { writes, texts } = mockClipboard(t, options)
-    assert.equal(await copyBenchmarkPrompt(prompt, url), 'link')
-    assert.deepEqual(writes, [])
-    assert.deepEqual(texts, [prompt + '\n\n参考图 / Reference image: ' + url])
-  })
-}
-
-test('other benchmarks copy just the unchanged prompt', async t => {
-  const { writes, texts, fetches } = mockClipboard(t)
-  assert.equal(await copyBenchmarkPrompt(prompt), 'text')
-  assert.deepEqual(texts, [prompt])
-  assert.deepEqual(writes, [])
-  assert.deepEqual(fetches, [])
-})
-
-test('image-only copy writes PNG and does not send text', async t => {
-  const { writes, texts } = mockClipboard(t)
+test('reference copy writes only the benchmark PNG', async t => {
+  const { requests, writes } = mockClipboard(t, { ok: true, blob: async () => png })
   await copyReferenceImage(url)
-  assert.deepEqual(Object.keys(writes[0]), ['image/png'])
-  assert.equal(writes[0]['image/png'], png)
-  assert.deepEqual(texts, [])
+  assert.deepEqual(requests, [url])
+  assert.deepEqual(writes, [{ 'image/png': png }])
+})
+
+test('image fetch failures must surface instead of reporting a copy', async t => {
+  const { writes } = mockClipboard(t, { ok: false })
+  await assert.rejects(copyReferenceImage(url), /unavailable/)
+  assert.deepEqual(writes, [])
+})
+
+test('gallery uses a plain-text copy action and a distinct reference-image action', () => {
+  const gallery = readFileSync(new URL('../docs/.vitepress/theme/components/PelicanGallery.vue', import.meta.url), 'utf8')
+  assert.match(gallery, /await navigator\.clipboard\.writeText\(text\)/)
+  assert.match(gallery, /await copyReferenceImage\(url\)/)
+  assert.equal((gallery.match(/@click="copyPrompt"/g) ?? []).length, 3)
+  assert.equal((gallery.match(/@click="copyImage"/g) ?? []).length, 2)
+  assert.doesNotMatch(gallery, /复制提示词＋参考图|已复制图文/)
 })
