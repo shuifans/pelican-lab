@@ -81,6 +81,8 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 第五批于 2026-12-19 收录 1 部 3D Render 作品，模型为 `gemini4-helium`（reasoning effort = xhigh），封面为 1280 × 800 真实运行截图。
 
+第六批于 2026-12-23 收录 2 部 3D Render 作品，模型为 `kimi-k3.1-pro` 与 `kimi-k3.2-flash`（reasoning effort = max），封面均为 1280 × 800 真实运行截图。
+
 <BenchmarkLog />
 
 ## 相关

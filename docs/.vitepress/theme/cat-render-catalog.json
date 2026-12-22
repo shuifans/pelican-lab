@@ -25,6 +25,10 @@
     {
       "id": "batch-005",
       "label": "第五批 · 2026-12-19"
+    },
+    {
+      "id": "batch-006",
+      "label": "第六批 · 2026-12-23"
     }
   ],
   "results": [
@@ -206,6 +210,66 @@
         "browser": "Chrome headless (SwiftShader)",
         "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
         "capturedOn": "2026-12-19"
+      }
+    },
+    {
+      "id": "batch-006-kimi-k3.1-pro-max-d6447fc64a",
+      "modelId": "kimi-k3.1-pro",
+      "modelLabel": "kimi-k3.1-pro",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-render",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-006",
+      "runId": "d6447fc64a",
+      "sourceFilename": "cat-yarn-render-kimi-k3.1-pro-max.html",
+      "artifactPath": "/playground/cat-render/assets/batch-006/batch-006-kimi-k3.1-pro-max-d6447fc64a.html.txt",
+      "thumbnailPath": "/playground/cat-render/assets/batch-006/batch-006-kimi-k3.1-pro-max-d6447fc64a.webp",
+      "sha256": "d6447fc64a50e70281208e505908b0079ca801c2817b7d0a85297040169dda3b",
+      "importedAt": "2026-12-22T16:29:22.325Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (SwiftShader)",
+        "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-23"
+      }
+    },
+    {
+      "id": "batch-006-kimi-k3.2-flash-max-b3b2c42555",
+      "modelId": "kimi-k3.2-flash",
+      "modelLabel": "kimi-k3.2-flash",
+      "reasoningEffort": "max",
+      "challengeId": "cat-yarn-render",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-006",
+      "runId": "b3b2c42555",
+      "sourceFilename": "cat-yarn-render-kimi-k3.2-flash-max.html",
+      "artifactPath": "/playground/cat-render/assets/batch-006/batch-006-kimi-k3.2-flash-max-b3b2c42555.html.txt",
+      "thumbnailPath": "/playground/cat-render/assets/batch-006/batch-006-kimi-k3.2-flash-max-b3b2c42555.webp",
+      "sha256": "b3b2c42555c5fe67ff568080a66dd18498b134070930ab30d210f34c209da991",
+      "importedAt": "2026-12-22T16:29:22.327Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (SwiftShader)",
+        "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
+        "capturedOn": "2026-12-23"
       }
     }
   ]

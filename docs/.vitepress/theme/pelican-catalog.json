@@ -106,6 +106,10 @@
     {
       "id": "batch-027",
       "label": "第二十七批"
+    },
+    {
+      "id": "batch-028",
+      "label": "第二十八批"
     }
   ],
   "results": [
@@ -1851,6 +1855,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 3 s; animation phase varies",
         "capturedOn": "2026-12-19"
+      }
+    },
+    {
+      "id": "batch-028-kimi-k3.2-flash-max-2bf3ab660f",
+      "modelId": "kimi-k3.2-flash",
+      "reasoningEffort": "max",
+      "modelLabel": "kimi-k3.2-flash",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-028",
+      "runId": "2bf3ab660f",
+      "sourceFilename": "pelican-bicycle-kimi-k3.2-flash-max.html",
+      "artifactPath": "/playground/pelican/assets/batch-028/batch-028-kimi-k3.2-flash-max-2bf3ab660f.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-028/batch-028-kimi-k3.2-flash-max-2bf3ab660f.webp",
+      "sha256": "2bf3ab660f61e3a5833eb9318268aa7fa2e40129e5350ecc2253ce4a744d2bda",
+      "importedAt": "2026-12-22T16:26:36.486Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chromium (Google Chrome)",
+        "timing": "captured after load with animation running for about 3 s; animation phase varies",
+        "capturedOn": "2026-12-23"
       }
     }
   ]
