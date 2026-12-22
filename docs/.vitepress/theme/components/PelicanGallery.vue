@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { withBase } from 'vitepress'
-import { DEFAULT_SORT, EFFORT_ORDER, filterResults, readFilters, writeFilters } from '../pelican.mjs'
+import { DEFAULT_SORT, EFFORT_ORDER, filterResults, modelChoices, readFilters, writeFilters } from '../pelican.mjs'
 import { setArtworkAudioActive } from '../artworkAudio.js'
 import { copyReferenceImage } from '../prompt-clipboard.mjs'
 import PelicanPreview from './PelicanPreview.vue'
@@ -62,13 +62,18 @@ let downloadRequest: AbortController | undefined
 let fitBeforeFullscreen = false
 let cancelGuardUntil = 0
 
-const allModels = [...new Set(catalog.results.map(result => result.modelId))].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+const modelLabels = new Map(modelChoices(catalog.results).map(choice => [choice.id, choice.label]))
+const allModels = [...modelLabels.keys()]
 const availableEfforts = EFFORT_ORDER.filter(effort => catalog.results.some(result => result.reasoningEffort === effort))
 const shown = computed<Result[]>(() => filterResults(catalog.results, { models: models.value, efforts: efforts.value, sort: sort.value }))
-const modelOptions = computed(() => allModels.filter(model => model.toLowerCase().includes(modelSearch.value.trim().toLowerCase())))
+const modelName = (id: string) => modelLabels.get(id) || id
+const modelOptions = computed(() => {
+  const query = modelSearch.value.trim().toLowerCase()
+  return allModels.filter(model => !query || modelName(model).toLowerCase().includes(query) || model.toLowerCase().includes(query))
+})
 const filteredAllSelected = computed(() => modelOptions.value.length > 0 && modelOptions.value.every(model => models.value.includes(model)))
 const hasFilters = computed(() => models.value.length > 0 || efforts.value.length > 0)
-const modelLabel = computed(() => models.value.length === 1 ? models.value[0] : models.value.length ? `已选 ${models.value.length} 个模型` : '全部模型')
+const modelLabel = computed(() => models.value.length === 1 ? modelName(models.value[0]) : models.value.length ? `已选 ${models.value.length} 个模型` : '全部模型')
 const detailIndex = computed(() => detail.value ? shown.value.findIndex(result => result.id === detail.value!.id) : -1)
 const lastImported = catalog.results.map(result => result.importedAt.slice(0, 10)).sort().at(-1) || '暂无'
 const batchLabel = (id: string) => catalog.batches.find(batch => batch.id === id)?.label || id
@@ -292,7 +297,7 @@ onBeforeUnmount(() => {
             <button type="button" class="all-models" @click="applyFilters({ models: [] })">全部模型<span>{{ catalog.results.length }}</span></button>
             <button v-if="modelSearch.trim() && modelOptions.length" type="button" class="select-filtered" :disabled="filteredAllSelected" :aria-label="`全选当前筛选出的 ${modelOptions.length} 个模型`" @click="selectFilteredModels"><span>{{ filteredAllSelected ? '筛选结果已全选' : '全选筛选结果' }}</span><span>{{ modelOptions.length }}</span></button>
             <div class="model-list">
-              <label v-for="model in modelOptions" :key="model"><input type="checkbox" :checked="models.includes(model)" @change="applyFilters({ models: toggle(models, model) })" /><span>{{ model }}</span><small>{{ modelCount(model) }}</small></label>
+              <label v-for="model in modelOptions" :key="model"><input type="checkbox" :checked="models.includes(model)" @change="applyFilters({ models: toggle(models, model) })" /><span>{{ modelName(model) }}</span><small>{{ modelCount(model) }}</small></label>
               <p v-if="!modelOptions.length" class="no-models">没有找到这个模型</p>
             </div>
             <div class="model-footer">
@@ -374,7 +379,7 @@ button:focus-visible, summary:focus-visible, select:focus-visible, input:focus-v
 .filter-bar { flex-wrap: wrap; gap: 16px 22px; position: relative; z-index: 2; }
 .model-control { display: flex; align-items: center; gap: 12px; }
 .model-menu { position: relative; }
-.model-menu summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: 190px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--coast-line); border-radius: 10px; font-size: 13px; list-style: none; }
+.model-menu summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; width: fit-content; min-width: 190px; max-width: 320px; min-height: 38px; padding: 8px 12px; border: 1px solid var(--coast-line); border-radius: 10px; font-size: 13px; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 .model-menu summary > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .model-options { position: absolute; top: calc(100% + 10px); left: 0; z-index: 5; width: 300px; max-width: calc(100vw - 48px); padding: 12px; border: 1px solid var(--coast-line); border-radius: 14px; background: var(--coast-card); box-shadow: 0 10px 35px #172d3220; }
@@ -453,7 +458,7 @@ summary::-webkit-details-marker { display: none; }
   .effort-options small { display: none; }
   .pelican-gallery { padding: 26px 18px 36px; }.gallery-heading { padding: 0 2px 22px; }h1 { font-size: 32px; max-width: 12em; line-height: 1.45; margin-bottom: 12px; }.eyebrow { font-size: 10px; margin-bottom: 10px; }.heading-foot p { font-size: 12px; }.heading-foot p span { padding: 0 3px; }
   .prompt-bar { flex-wrap: wrap; gap: 8px 12px; padding: 14px 16px; }.prompt-bar .field-label { order: 0; }.prompt-text { order: 2; flex-basis: 100%; }.prompt-text p { font-size: 14px; }.prompt-text .prompt-en { font-size: 12px; }.prompt-actions { order: 1; margin-left: auto; gap: 8px; }.prompt-reference { width: 104px; }.prompt-actions.with-reference { order: 3; max-width: 100%; margin-left: 0; }.copy-button { font-size: 12px; min-height: 36px; padding: 6px 11px; }
-  .filter-bar { padding: 14px; gap: 15px; }.model-control { flex: 1; min-width: 0; }.model-menu { flex: 1; min-width: 0; }.model-menu summary { width: 100%; gap: 8px; }.model-options { left: -44px; }.effort-control { order: 3; flex-basis: 100%; }.effort-options { gap: 5px; }.effort-options button { padding: 8px 11px; font-size: 12px; min-height: 40px; }.sort-control select { font-size: 12px; padding-right: 6px; }.results-bar { flex-wrap: wrap; gap: 6px; font-size: 11px; padding: 13px 1px; }.results-bar > span { flex-basis: 100%; }
+  .filter-bar { padding: 14px; gap: 15px; }.model-control { flex: 1; min-width: 0; }.model-menu { flex: 1; min-width: 0; }.model-menu summary { width: 100%; max-width: none; gap: 8px; }.model-options { left: -44px; }.effort-control { order: 3; flex-basis: 100%; }.effort-options { gap: 5px; }.effort-options button { padding: 8px 11px; font-size: 12px; min-height: 40px; }.sort-control select { font-size: 12px; padding-right: 6px; }.results-bar { flex-wrap: wrap; gap: 6px; font-size: 11px; padding: 13px 1px; }.results-bar > span { flex-basis: 100%; }
   .pelican-grid { grid-template-columns: 1fr; gap: 16px; }.card-caption { padding: 10px 7px 4px; }.card-caption h2 { font-size: 16px; }.card-caption > button { min-height: 40px; font-size: 12px; }.collection-footer { display: block; margin-top: 28px; }.collection-footer p:last-child { text-align: left; margin-top: 9px; font-size: 11px; }
   .pelican-dialog { width: 100vw; max-height: 100dvh; height: 100dvh; border: 0; border-radius: 0; }.detail-heading { padding: 13px 16px; }.detail-heading h2 { font-size: 18px; gap: 8px; }.detail-audio-hint { padding: 8px 16px; }.detail-toolbar { flex-wrap: wrap; padding: 13px 16px; gap: 10px; }.detail-toolbar > div { flex: 1; justify-content: space-between; }.detail-toolbar .quiet-button, .detail-toolbar .primary-button { padding: 8px 13px; min-height: 44px; }.detail-info { padding: 3px 16px 25px; }.detail-info > div { gap: 14px; }.detail-actions { width: 100%; gap: 16px; }.detail-actions button { min-height: 44px; }
 }

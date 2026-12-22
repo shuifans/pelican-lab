@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { PELICAN_PROMPT, parsePelicanFilename, filterResults, readFilters, writeFilters, previewDocument, fetchOriginal, modelFamily, MODEL_FAMILIES } from '../docs/.vitepress/theme/pelican.mjs'
+import { PELICAN_PROMPT, parsePelicanFilename, filterResults, readFilters, writeFilters, previewDocument, fetchOriginal, modelFamily, modelChoices, MODEL_FAMILIES } from '../docs/.vitepress/theme/pelican.mjs'
 
 const sample = [
   { id: 'a', modelId: 'gpt6-sol', reasoningEffort: 'xhigh', importedAt: '2026-09-26T01:00:00Z' },
@@ -118,6 +118,22 @@ test('family sort groups by fixed family order, newest first inside a family, ot
   assert.equal(ordered.slice(othersStart).length, familySample.filter(result => modelFamily(result.modelId) === 'others').length)
   assert.ok(ordered.indexOf('q2') < ordered.indexOf('q1'))
   assert.deepEqual(familySample, before)
+})
+
+test('model filter options display latest model labels while keying by model id', () => {
+  const choices = modelChoices([
+    { id: 'a', modelId: 'deepseek-flash', modelLabel: 'DeepSeek-Flash', importedAt: '2026-12-01T00:00:00Z' },
+    { id: 'b', modelId: 'deepseek-flash', modelLabel: 'DeepSeek-v4.1-Flash-1017', importedAt: '2026-12-14T00:00:00Z' },
+    { id: 'c', modelId: 'qwen4-max', modelLabel: 'qwen4-max', importedAt: '2026-12-15T00:00:00Z' },
+  ])
+  assert.deepEqual(choices, [
+    { id: 'deepseek-flash', label: 'DeepSeek-v4.1-Flash-1017' },
+    { id: 'qwen4-max', label: 'qwen4-max' },
+  ])
+  const catalog = JSON.parse(readFileSync('docs/.vitepress/theme/cat-render-catalog.json', 'utf8'))
+  assert.equal(modelChoices(catalog.results).find(choice => choice.id === 'deepseek-flash')?.label, 'DeepSeek-v4.1-Flash-1017')
+  const gallery = readFileSync('docs/.vitepress/theme/components/PelicanGallery.vue', 'utf8')
+  assert.match(gallery, /\{\{ modelName\(model\) \}\}/)
 })
 
 test('name comparison order groups full model names and sorts effort from low to max across batches', () => {

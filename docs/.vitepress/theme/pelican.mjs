@@ -12,6 +12,18 @@ export function modelFamily(modelId) {
   return MODEL_FAMILIES.find(family => family !== 'others' && id.startsWith(family)) || 'others'
 }
 
+// 筛选项按 modelId 去重，显示名取该模型最近收录记录的 modelLabel。
+export function modelChoices(results) {
+  const latest = new Map()
+  for (const result of results) {
+    const previous = latest.get(result.modelId)
+    if (!previous || result.importedAt >= previous.importedAt) latest.set(result.modelId, { id: result.modelId, label: result.modelLabel || result.modelId, importedAt: result.importedAt })
+  }
+  return [...latest.values()]
+    .sort((a, b) => a.label.localeCompare(b.label, 'en', { numeric: true }) || a.id.localeCompare(b.id))
+    .map(({ id, label }) => ({ id, label }))
+}
+
 export function parsePelicanFilename(filename) {
   const match = /^pelican-bicycle-(.+)-([a-z]+)\.html$/.exec(filename)
   if (!match || !EFFORT_ORDER.includes(match[2])) throw new Error(`无法识别模型或 reasoning effort：${filename}`)
