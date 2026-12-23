@@ -1,12 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BENCHMARKS, SERIES, FEATURED_TRACKS, CAT_EXTRA } from '../docs/.vitepress/theme/benchmark-registry.mjs'
-import { PELICAN_PROMPT } from '../docs/.vitepress/theme/pelican.mjs'
+import { BENCHMARKS, SERIES, FEATURED_TRACKS, FEATURED_PICKS, CAT_EXTRA, featuredHref } from '../docs/.vitepress/theme/benchmark-registry.mjs'
+import { PELICAN_PROMPT, filterResults, readFilters } from '../docs/.vitepress/theme/pelican.mjs'
 
 const readCatalog = name => JSON.parse(readFileSync(`docs/.vitepress/theme/${name}`, 'utf8'))
 const catalog2d = readCatalog('pelican-catalog.json')
 const catalog3d = readCatalog('pelican-3d-catalog.json')
+const catalogRender = readCatalog('cat-render-catalog.json')
 
 const EXACT_3D_PROMPT = `使用 Three.js 创建一个精致、可交互的 3D 网页场景：一只鹈鹕正在骑自行车。
 鹈鹕、自行车、环境、动画、灯光、摄像机和交互均通过程序实现。
@@ -101,6 +102,27 @@ test('presentation shows three direct tracks and groups all other cats exactly o
     '橘猫2D', '橘猫3D', '橘猫Motion', '橘猫Game', '橘猫Toybox', '橘猫MusicToy',
   ])
   assert.deepEqual([...FEATURED_TRACKS, ...CAT_EXTRA].map(t => t.id).sort(), BENCHMARKS.map(t => t.id).sort())
+})
+
+test('homepage featured cards showcase the selected model results and link to them filtered', () => {
+  const catalogs = {
+    'pelican-2d': catalog2d.results,
+    'pelican-3d': catalog3d.results,
+    'cat-render': catalogRender.results,
+  }
+  assert.deepEqual(Object.keys(FEATURED_PICKS).sort(), FEATURED_TRACKS.map(track => track.id).sort())
+  for (const track of FEATURED_TRACKS) {
+    const results = catalogs[track.id]
+    const pick = FEATURED_PICKS[track.id]
+    const matches = results.filter(result => result.modelId === pick.modelId && result.reasoningEffort === pick.reasoningEffort)
+    assert.equal(matches.length, 1, track.id)
+    const href = featuredHref(track, matches[0])
+    assert.ok(href.startsWith(`${track.route}?`))
+    const url = new URL(href, 'https://example.com')
+    const filters = readFilters(url.search, results)
+    const filtered = filterResults(results, filters)
+    assert.deepEqual(filtered.map(result => result.id), [matches[0].id])
+  }
 })
 
 test('benchmark page headings and metadata use the same name as the navigation', () => {

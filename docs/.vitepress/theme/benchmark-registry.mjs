@@ -162,5 +162,15 @@ export const BENCHMARKS = [
 // Presentation only: registry order, prompts, and published routes stay unchanged.
 const selectTracks = ids => ids.map(id => BENCHMARKS.find(track => track.id === id))
 export const FEATURED_TRACKS = selectTracks(['pelican-2d', 'pelican-3d', 'cat-render'])
+export const FEATURED_PICKS = {
+  'pelican-2d': { modelId: 'gpt6-astra', reasoningEffort: 'xhigh' },
+  'pelican-3d': { modelId: 'deepseek-v4.1-flash-1214', reasoningEffort: 'max' },
+  'cat-render': { modelId: 'gpt6.3-astra', reasoningEffort: 'xhigh' },
+}
+export function featuredHref(track, result) {
+  if (!result) return track.route
+  const params = new URLSearchParams({ model: result.modelId, effort: result.reasoningEffort })
+  return `${track.route}?${params}`
+}
 const featuredIds = new Set(FEATURED_TRACKS.map(track => track.id))
 export const CAT_EXTRA = BENCHMARKS.filter(track => track.series === 'cat' && !featuredIds.has(track.id))

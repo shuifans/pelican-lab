@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { withBase } from 'vitepress'
-import { BENCHMARKS, FEATURED_TRACKS, CAT_EXTRA } from '../benchmark-registry.mjs'
+import { BENCHMARKS, FEATURED_TRACKS, FEATURED_PICKS, CAT_EXTRA, featuredHref } from '../benchmark-registry.mjs'
 import catalog2d from '../pelican-catalog.json'
 import catalog3d from '../pelican-3d-catalog.json'
 import cat2d from '../cat-2d-catalog.json'
@@ -28,11 +28,16 @@ const cards = computed(() => BENCHMARKS.map(benchmark => {
   const results = catalogs[benchmark.id]?.results ?? []
   const latest = results.reduce((current: any, result: any) =>
     !current || result.importedAt > current.importedAt ? result : current, null)
+  const pick = FEATURED_PICKS[benchmark.id as keyof typeof FEATURED_PICKS]
+  const picked = pick
+    ? results.find((result: any) => result.modelId === pick.modelId && result.reasoningEffort === pick.reasoningEffort)
+    : null
   return {
     ...benchmark,
     count: results.length,
     models: new Set(results.map((result: any) => result.modelId)).size,
-    latest,
+    preview: picked || latest,
+    href: featuredHref(benchmark, picked),
   }
 }))
 const byTrack = (tracks: typeof BENCHMARKS) => tracks.map(track => cards.value.find(card => card.id === track.id)!)
@@ -66,11 +71,14 @@ onMounted(() => {
 
       <div class="benchmark-grid">
         <article v-for="card in featured" :key="card.id" class="benchmark-card">
-          <a class="card-link" :href="withBase(card.route)" :aria-label="`${card.title}：${card.count} 个作品`">
+          <a class="card-link" :href="withBase(card.href)" :aria-label="`${card.title}：${card.count} 个作品`">
             <div class="card-visual" :class="{ 'is-empty': !card.count }">
-              <img v-if="card.latest" :src="withBase(card.latest.thumbnailPath)" :alt="`${card.latest.modelLabel} · ${card.latest.reasoningEffort} 的作品截图`" width="1280" height="800" loading="eager" decoding="async" />
+              <img v-if="card.preview" :src="withBase(card.preview.thumbnailPath)" :alt="`${card.preview.modelLabel} · ${card.preview.reasoningEffort} 的作品截图`" width="1280" height="800" loading="eager" decoding="async" />
               <div v-else class="track-mark" :class="{ 'is-long': card.mark.length > 2 }" aria-hidden="true"><span>{{ card.mark }}</span><small>{{ card.markNote }}</small></div>
-              <div class="card-chips"><span class="card-type">{{ card.type }}</span></div>
+              <div class="card-chips">
+                <span class="card-type">{{ card.type }}</span>
+                <span v-if="card.preview" class="card-type">{{ card.preview.modelLabel }} · {{ card.preview.reasoningEffort }}</span>
+              </div>
             </div>
             <div class="card-body">
               <p class="card-kicker">{{ card.english }}</p>
@@ -124,7 +132,7 @@ h1 { margin: 0 0 18px; font-size: clamp(34px, 4.6vw, 54px); font-weight: 600; le
 .card-link:focus-visible { outline: 3px solid var(--coast-focus); outline-offset: 4px; }
 .card-visual { position: relative; aspect-ratio: 16 / 10; background: var(--coast-wash); overflow: hidden; }
 .card-visual img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.card-chips { position: absolute; left: 14px; bottom: 14px; display: flex; gap: 6px; }
+.card-chips { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
 .card-type { padding: 3px 10px; border-radius: 99px; border: 1px solid var(--coast-line); background: var(--coast-card); color: var(--coast-muted); font-size: 10px; letter-spacing: .04em; }
 .track-mark { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 100%; background: repeating-linear-gradient(0deg, transparent 0 31px, var(--coast-line) 31px 32px), repeating-linear-gradient(90deg, transparent 0 31px, var(--coast-line) 31px 32px), var(--coast-wash); color: var(--coast-accent); }
 .track-mark span { font-size: clamp(46px, 7vw, 72px); font-weight: 600; letter-spacing: .06em; line-height: 1; }
