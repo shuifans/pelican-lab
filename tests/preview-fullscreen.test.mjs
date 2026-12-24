@@ -246,3 +246,110 @@ test('详情预览监听真实的启动和 WebGL 故障，不放开沙箱或修�
   assert.match(preview, /v-if="loading \|\| failed"/)
   assert.match(gallery, /:poster="detail.thumbnailPath"/)
 })
+
+test('预览注入画布尺寸自愈守卫：位于桥接之后、作品脚本之前，原文不变', () => {
+  const original = '<!doctype html><html><head><title>猫</title></head><body><canvas></canvas><script>window.__art = 1</script></body></html>'
+  const preview = previewDocument(original)
+  const bridgeStart = preview.indexOf('<script>addEventListener')
+  const guardStart = preview.indexOf('<script>(() => {')
+  const artwork = preview.indexOf('<script>window.__art = 1')
+  assert.ok(bridgeStart >= 0 && guardStart > bridgeStart && artwork > guardStart)
+  assert.ok(preview.endsWith(original.slice(original.indexOf('<canvas>'))))
+})
+
+test('自愈守卫只在画布塌缩到极小缓冲但 CSS 尺寸正常时补发一次 resize', () => {
+  const preview = previewDocument('<html><head></head><body><canvas></canvas></body></html>')
+  const start = preview.indexOf('<script>(() => {')
+  const source = preview.slice(start + '<script>'.length, preview.indexOf('</script>', start))
+
+  function runGuard(canvases) {
+    let resizeCount = 0
+    let roCallback = null
+    let roTarget = null
+    const rafQueue = []
+    const timers = []
+    const listeners = {}
+    const win = {
+      dispatchEvent: event => {
+        assert.equal(event.type, 'resize')
+        resizeCount++
+        for (const c of canvases) {
+          if (c.onResize) c.onResize(c)
+        }
+        return true
+      },
+    }
+    const flushRaf = () => {
+      const jobs = rafQueue.splice(0)
+      for (const job of jobs) job()
+    }
+    const flushTimers = () => {
+      for (const fn of timers.splice(0)) fn()
+      flushRaf()
+    }
+    class FakeEvent { constructor(type) { this.type = type } }
+    new Function('window', 'document', 'addEventListener', 'ResizeObserver', 'requestAnimationFrame', 'Event', 'setTimeout', source)(
+      win,
+      { documentElement: { tagName: 'HTML' }, querySelectorAll: () => canvases },
+      (type, fn) => { (listeners[type] ||= []).push(fn) },
+      class { constructor(cb) { roCallback = cb } observe(target) { roTarget = target } },
+      job => { rafQueue.push(job) },
+      FakeEvent,
+      fn => { timers.push(fn) },
+    )
+    return {
+      get resizeCount() { return resizeCount },
+      triggerRO() { assert.ok(roTarget, '必须观察根元素'); roCallback() },
+      flushRaf,
+      flushTimers,
+    }
+  }
+
+  // 初始 clientWidth=0 时作品只监听 window.resize，把自己设成 1×1。
+  const stuckCanvas = {
+    width: 1, height: 1, clientWidth: 0, clientHeight: 0,
+    onResize(c) { c.width = Math.max(1, Math.round(c.clientWidth * 1.5)); c.height = Math.max(1, Math.round(c.clientHeight * 1.5)) },
+  }
+  const guard = runGuard([stuckCanvas])
+  // 仍在 0 尺寸布局阶段：不抢跑派发，避免又算回 1×1。
+  guard.triggerRO()
+  guard.flushRaf()
+  assert.equal(guard.resizeCount, 0)
+  assert.equal(stuckCanvas.width, 1)
+
+  // 布局完成后 CSS 尺寸恢复但浏览器未再发 window.resize：守卫补发并恢复到 1920×1200。
+  stuckCanvas.clientWidth = 1280
+  stuckCanvas.clientHeight = 800
+  guard.triggerRO()
+  guard.flushRaf()
+  assert.equal(guard.resizeCount, 1)
+  assert.equal(stuckCanvas.width, 1920)
+  assert.equal(stuckCanvas.height, 1200)
+
+  // 恢复后再次观察与延时复查：幂等，不重复派发、不循环。
+  guard.triggerRO()
+  guard.flushRaf()
+  guard.flushTimers()
+  assert.equal(guard.resizeCount, 1)
+
+  // 布局恢复时连 ResizeObserver 都没触发（极端合并）：有界延时复查兜底恢复。
+  const silentCanvas = {
+    width: 1, height: 1, clientWidth: 0, clientHeight: 0,
+    onResize(c) { c.width = Math.max(1, Math.round(c.clientWidth * 1.5)); c.height = Math.max(1, Math.round(c.clientHeight * 1.5)) },
+  }
+  const silentGuard = runGuard([silentCanvas])
+  silentCanvas.clientWidth = 1280
+  silentCanvas.clientHeight = 800
+  silentGuard.flushTimers()
+  assert.equal(silentGuard.resizeCount, 1)
+  assert.equal(silentCanvas.width, 1920)
+
+  // 故意用低内部分辨率或 1×1 CSS 画布的作品不受影响。
+  const fixedPixelArt = { width: 320, height: 240, clientWidth: 640, clientHeight: 480 }
+  const tinyArt = { width: 1, height: 1, clientWidth: 2, clientHeight: 2 }
+  const safeGuard = runGuard([fixedPixelArt, tinyArt])
+  safeGuard.triggerRO()
+  safeGuard.flushRaf()
+  safeGuard.flushTimers()
+  assert.equal(safeGuard.resizeCount, 0)
+})

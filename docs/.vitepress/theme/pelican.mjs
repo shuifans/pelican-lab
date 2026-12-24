@@ -82,6 +82,30 @@ export function previewDocument(html, { monitorRendering = false } = {}) {
   const meta = `<meta http-equiv="Content-Security-Policy" content="${policy}"><meta name="referrer" content="no-referrer">`
   // 兜底铺满时焦点可能留在 iframe 里，父文档收不到 keydown：只转发 Esc，不拦截作品自己的按键处理。
   const bridge = `<script>addEventListener('keydown', function (event) { if (event.key === 'Escape') parent.postMessage({ type: '${PREVIEW_ESCAPE_MESSAGE}' }, '*') }, true)</script>`
+  // 只在 window.resize 时重算画布的作品，若 srcdoc 早于布局执行会把画布设为 1×1，后续 resize 又可能被合并；
+  // 用布局后的 ResizeObserver 回调在画布塌缩但 CSS 尺寸正常时补发一次 resize，不改归档原文。
+  const resizeGuard = `<script>(() => {
+    let scheduled = false;
+    const check = () => {
+      scheduled = false;
+      for (const canvas of document.querySelectorAll('canvas')) {
+        if ((canvas.width <= 2 || canvas.height <= 2) && canvas.clientWidth > 8 && canvas.clientHeight > 8) {
+          window.dispatchEvent(new Event('resize'));
+          return;
+        }
+      }
+    };
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(check);
+    };
+    addEventListener('load', schedule);
+    new ResizeObserver(schedule).observe(document.documentElement);
+    setTimeout(schedule, 120);
+    setTimeout(schedule, 500);
+    setTimeout(schedule, 1500);
+  })()</script>`
   // iframe load only confirms document loading. Report startup exceptions and actual
   // WebGL context failures without granting the artwork storage or network access.
   const monitor = monitorRendering ? `<script>(() => {
@@ -106,8 +130,8 @@ export function previewDocument(html, { monitorRendering = false } = {}) {
     addEventListener('unhandledrejection', () => { if (!started) report('script') });
     addEventListener('webglcontextlost', () => report('graphics'), true);
   })()</script>` : ''
-  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, head => head + meta + bridge + monitor)
-  return `<!doctype html><head>${meta}${bridge}${monitor}</head>${html}`
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i, head => head + meta + bridge + resizeGuard + monitor)
+  return `<!doctype html><head>${meta}${bridge}${resizeGuard}${monitor}</head>${html}`
 }
 
 // `svg` is the recorded 2D rule; `webgl` and `html` accept any self-contained document.
