@@ -110,6 +110,10 @@
     {
       "id": "batch-028",
       "label": "第二十八批"
+    },
+    {
+      "id": "batch-029",
+      "label": "第二十九批"
     }
   ],
   "results": [
@@ -1885,6 +1889,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 3 s; animation phase varies",
         "capturedOn": "2026-12-23"
+      }
+    },
+    {
+      "id": "batch-029-iv-i-flash-invite-xhigh-3c403585bc",
+      "modelId": "iv-i-flash-invite",
+      "reasoningEffort": "xhigh",
+      "modelLabel": "IV-I-flash-invite",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-029",
+      "runId": "3c403585bc",
+      "sourceFilename": "pelican-bicycle-iv-i-flash-invite-xhigh.html",
+      "artifactPath": "/playground/pelican/assets/batch-029/batch-029-iv-i-flash-invite-xhigh-3c403585bc.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-029/batch-029-iv-i-flash-invite-xhigh-3c403585bc.webp",
+      "sha256": "3c403585bcdbd4d95b45a084ce5b150912e61e9469aca7cf3fa8c8ec400277ff",
+      "importedAt": "2026-12-29T14:52:22.950Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chromium (Google Chrome)",
+        "timing": "captured after load with animation running for about 3 s; animation phase varies",
+        "capturedOn": "2026-12-29"
       }
     }
   ]

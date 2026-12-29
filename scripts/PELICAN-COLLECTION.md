@@ -109,3 +109,7 @@
 第二十八批于 2026-12-23 收录 `kimi-k3.2-flash / max`，参考视口为 1280 × 800。原作没有外链脚本或样式，页面在该视口内完整展示，直接使用原始归档预览。
 
 3D 第十六批于 2026-12-23 收录 `kimi-k3.2-flash / max`，参考视口为 1280 × 800。原作通过 importmap 从 jsDelivr 加载 three.js 0.164.1 与 OrbitControls、RoundedBoxGeometry、BufferGeometryUtils、EffectComposer、RenderPass、UnrealBloomPass、OutputPass addon；预览副本把锁定版本的 three.js 与全部 addon 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
+
+第二十九批于 2026-12-29 收录 `IV-I-flash-invite / xhigh`，参考视口为 1280 × 800。原件文件名中的模型段为 `qwen4.1-flash-invite`，收录时按指定名称 `IV-I-flash-invite` 登记，原件字节不变；原作没有外链脚本或样式，页面在该视口内完整展示，直接使用原始归档预览。
+
+3D 第十七批于 2026-12-29 收录 `IV-I-flash-invite / xhigh`，参考视口为 1280 × 800。原件文件名中的模型段为 `qwen4.1-flash-invite`，收录时按指定名称 `IV-I-flash-invite` 登记，原件字节不变。原作通过 importmap 从 jsDelivr 加载 three.js 0.170.0 与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。

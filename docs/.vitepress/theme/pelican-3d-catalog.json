@@ -66,6 +66,10 @@
     {
       "id": "batch-016",
       "label": "第十六批 3D"
+    },
+    {
+      "id": "batch-017",
+      "label": "第十七批 3D"
     }
   ],
   "results": [
@@ -830,6 +834,41 @@
       "previewArtifactPath": "/playground/pelican-3d/assets/batch-016/batch-016-kimi-k3.2-flash-max-b065ad2bbb.preview.html.txt",
       "previewDependencies": [
         "three@0.164.1"
+      ]
+    },
+    {
+      "id": "batch-017-iv-i-flash-invite-xhigh-8333892b60",
+      "modelId": "iv-i-flash-invite",
+      "modelLabel": "IV-I-flash-invite",
+      "reasoningEffort": "xhigh",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v1",
+      "effortSource": "manual",
+      "batchId": "batch-017",
+      "runId": "8333892b60",
+      "sourceFilename": "pelican-bicycle-3d-iv-i-flash-invite-xhigh.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-017/batch-017-iv-i-flash-invite-xhigh-8333892b60.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-017/batch-017-iv-i-flash-invite-xhigh-8333892b60.webp",
+      "sha256": "8333892b602d07f6bdc7c277ca5b75628fb36b0db7535d5c63593182f5c197d7",
+      "importedAt": "2026-12-29T14:52:23.052Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "captured after scene initialization with animation running for about 6 s; animation phase varies",
+        "capturedOn": "2026-12-29"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-017/batch-017-iv-i-flash-invite-xhigh-8333892b60.preview.html.txt",
+      "previewDependencies": [
+        "three@0.170.0"
       ]
     }
   ]
