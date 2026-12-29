@@ -3,8 +3,61 @@ export const PELICAN_PROMPT = '创建一个HTML，内容是SVG绘制一个鹈鹕
 export const EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'default']
 // 固定族顺序：先命中的族在前，未命中的模型归入 others 并排最后。
 export const MODEL_FAMILIES = ['claude', 'gpt', 'gemini', 'kimi', 'glm', 'minimax', 'qwen', 'step', 'mimo', 'others']
-export const SORT_MODES = ['recent', 'model', 'family']
-export const DEFAULT_SORT = 'recent'
+// 已发布模型的公开发布时间（YYYY-MM-DD），用于「模型发布时间」排序；未登记的新模型排在最旧一侧。
+export const MODEL_RELEASE_DATES = {
+  'claude-haiku5.5': '2026-10-07',
+  'claude-opus5.5': '2026-09-22',
+  'claude-sonnet5.5': '2026-09-28',
+  'deepseek-flash': '2026-10-17',
+  'deepseek-flash-1214': '2026-12-14',
+  'deepseek-v4-pro-0813': '2026-08-13',
+  'deepseek-v4.1-flash-0731': '2026-09-10',
+  'deepseek-v4.1-flash-1017': '2026-10-17',
+  'deepseek-v4.1-flash-1214': '2026-12-14',
+  'gemini3.8-flash': '2026-09-02',
+  'gemini4-argon': '2026-10-13',
+  'gemini4-carbon': '2026-11-10',
+  'gemini4-helium': '2026-12-18',
+  'gemini4-hydrogen': '2026-11-12',
+  'gemini4-neon': '2026-11-18',
+  'gemini4-orchestrator-neon-hydrogen': '2026-11-18',
+  'glm-5.3': '2026-08-14',
+  'glm-5.3-flash': '2026-08-26',
+  'glm-5.4': '2026-11-24',
+  'gpt6-astra': '2026-09-03',
+  'gpt6-luna': '2026-09-22',
+  'gpt6-sol': '2026-09-22',
+  'gpt6.1-sol': '2026-09-29',
+  'gpt6.1-terra': '2026-10-26',
+  'gpt6.2-astra': '2026-11-17',
+  'gpt6.2-sol': '2026-11-17',
+  'gpt6.3-astra': '2026-12-11',
+  'grok4.6': '2026-08-12',
+  'grok4.7': '2026-09-21',
+  'hy4': '2026-11-04',
+  'hy4-flash': '2026-11-16',
+  'iv-i-flash-invite': '2026-12-29',
+  'kimi-k2.8-preview': '2026-09-11',
+  'kimi-k3': '2026-07-16',
+  'kimi-k3.1-pro': '2026-10-24',
+  'kimi-k3.2-flash': '2026-12-22',
+  'mimo-v2.6-pro': '2026-09-22',
+  'minimax-m3.1-flash': '2026-10-19',
+  'minimax-m4': '2026-12-03',
+  'qaudex-cantus-261117': '2026-11-17',
+  'qaudex-cantus-261120': '2026-11-20',
+  'qaudex-sonus-261019': '2026-10-19',
+  'qaudex-ultimate-261019': '2026-10-19',
+  'qaudex-ultimate-261206': '2026-12-06',
+  'qoduck': '2026-11-07',
+  'qwen3.8-flash': '2026-08-26',
+  'qwen3.8-max': '2026-09-02',
+  'qwen4-max': '2026-11-16',
+  'step5': '2026-12-01',
+  'step5-preview': '2026-09-20',
+}
+export const SORT_MODES = ['release', 'recent', 'model', 'family']
+export const DEFAULT_SORT = 'release'
 export const CAPTURE_VIEWPORT = { width: 1280, height: 800 }
 
 export function modelFamily(modelId) {
@@ -35,8 +88,10 @@ const byEffort = (a, b) => EFFORT_ORDER.indexOf(a.reasoningEffort) - EFFORT_ORDE
 const byImportedDesc = (a, b) => b.importedAt.localeCompare(a.importedAt)
 const byId = (a, b) => a.id.localeCompare(b.id)
 const byFamily = (a, b) => MODEL_FAMILIES.indexOf(modelFamily(a.modelId)) - MODEL_FAMILIES.indexOf(modelFamily(b.modelId))
+const byReleaseDesc = (a, b) => (MODEL_RELEASE_DATES[b.modelId] || '').localeCompare(MODEL_RELEASE_DATES[a.modelId] || '')
 // 每一档都有确定的兜底链，排序结果稳定可复现。
 const COMPARATORS = {
+  release: (a, b) => byReleaseDesc(a, b) || byModelId(a, b) || byEffort(a, b) || byImportedDesc(a, b) || byId(a, b),
   recent: (a, b) => byImportedDesc(a, b) || byModelId(a, b) || byEffort(a, b) || byImportedDesc(a, b) || byId(a, b),
   model: (a, b) => byModelId(a, b) || byEffort(a, b) || byImportedDesc(a, b) || byId(a, b),
   family: (a, b) => byFamily(a, b) || byImportedDesc(a, b) || byModelId(a, b) || byEffort(a, b) || byId(a, b),
@@ -68,8 +123,8 @@ export function writeFilters(url, state) {
     if (values.length) next.searchParams.set(key, [...values].sort().join(','))
     else next.searchParams.delete(key)
   }
-  // 默认排序不占 URL；只有显式选了另外两档才写 sort。
-  if (state.sort === 'model' || state.sort === 'family') next.searchParams.set('sort', state.sort)
+  // 默认排序不占 URL；只有显式选了另外几档才写 sort。
+  if (state.sort !== DEFAULT_SORT && SORT_MODES.includes(state.sort)) next.searchParams.set('sort', state.sort)
   else next.searchParams.delete('sort')
   return next.pathname + next.search + next.hash
 }

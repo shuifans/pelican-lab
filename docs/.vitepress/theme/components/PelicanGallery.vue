@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
         <button type="button" :aria-pressed="!efforts.length" @click="applyFilters({ efforts: [] })">全部</button>
         <button v-for="effort in availableEfforts" :key="effort" type="button" :aria-pressed="efforts.includes(effort)" :title="`${effort} · ${effortCount(effort)} 个作品`" @click="applyFilters({ efforts: toggle(efforts, effort) })">{{ effort }}<small>{{ effortCount(effort) }}</small></button>
       </div></fieldset>
-      <label class="sort-control"><span class="sr-only">作品排序</span><select :value="sort" aria-label="作品排序" @change="applyFilters({ sort: ($event.target as HTMLSelectElement).value })"><option value="recent">最近收录</option><option value="model">名称与 effort 升序</option><option value="family">模型族</option></select></label>
+      <label class="sort-control"><span class="sr-only">作品排序</span><select :value="sort" aria-label="作品排序" @change="applyFilters({ sort: ($event.target as HTMLSelectElement).value })"><option value="release">模型发布时间倒序</option><option value="recent">最近收录</option><option value="model">名称与 effort 升序</option><option value="family">模型族</option></select></label>
     </section>
 
     <div v-if="hasResults" class="results-bar"><p role="status" aria-live="polite">显示 <strong>{{ shown.length }}</strong> / {{ catalog.results.length }} 个作品</p><span>趣味观察，不代表综合能力排名。</span></div>

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { PELICAN_PROMPT, parsePelicanFilename, filterResults, readFilters, writeFilters, previewDocument, fetchOriginal, modelFamily, modelChoices, MODEL_FAMILIES } from '../docs/.vitepress/theme/pelican.mjs'
+import { PELICAN_PROMPT, parsePelicanFilename, filterResults, readFilters, writeFilters, previewDocument, fetchOriginal, modelFamily, modelChoices, MODEL_FAMILIES, MODEL_RELEASE_DATES } from '../docs/.vitepress/theme/pelican.mjs'
 
 const sample = [
   { id: 'a', modelId: 'gpt6-sol', reasoningEffort: 'xhigh', importedAt: '2026-09-26T01:00:00Z' },
@@ -44,8 +44,10 @@ test('multi-select uses OR within dimensions, AND across dimensions and preserve
   assert.deepEqual(filterResults(sample, { models: ['gpt6-sol'], efforts: ['medium'], sort: 'model' }).map(result => result.id), ['d', 'b'])
   assert.equal(filterResults(sample, { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['medium', 'xhigh'] }).length, 4)
   assert.equal(filterResults(sample, { models: ['qwen3.8-max'], efforts: ['medium'] }).length, 0)
-  // 默认档就是「最近收录」：最新收录的作品排最前。
-  assert.deepEqual(filterResults(sample).map(result => result.id), ['d', 'a', 'b', 'c'])
+  // 默认档是「模型发布时间倒序」：新发布的模型排最前，同模型按 effort 与收录时间兜底。
+  assert.deepEqual(filterResults(sample).map(result => result.id), ['d', 'b', 'a', 'c'])
+  assert.deepEqual(filterResults(sample, { sort: 'release' }).map(result => result.id), ['d', 'b', 'a', 'c'])
+  // 「最近收录」仍是显式可选档。
   assert.deepEqual(filterResults(sample, { sort: 'recent' }).map(result => result.id), ['d', 'a', 'b', 'c'])
   // 「名称与 effort 升序」仍是显式可选档。
   assert.deepEqual(filterResults(sample, { sort: 'model' }).map(result => result.id), ['d', 'b', 'a', 'c'])
@@ -60,28 +62,48 @@ test('shared filters survive reload with Pages base and preserve unrelated URL s
   assert.equal(url.hash, '#works')
   assert.equal(url.searchParams.get('sort'), 'model')
   assert.deepEqual(readFilters(url.search, sample), { models: ['gpt6-sol', 'qwen3.8-max'], efforts: ['xhigh'], sort: 'model' })
-  assert.deepEqual(readFilters('?model=invalid,gpt6-sol,gpt6-sol&effort=invalid&sort=invalid', sample), { models: ['gpt6-sol'], efforts: [], sort: 'recent' })
-  assert.equal(writeFilters(url.href, { models: [], efforts: [], sort: 'recent' }), '/pelican-lab/playground/pelican/?campaign=demo#works')
+  assert.deepEqual(readFilters('?model=invalid,gpt6-sol,gpt6-sol&effort=invalid&sort=invalid', sample), { models: ['gpt6-sol'], efforts: [], sort: 'release' })
+  assert.equal(writeFilters(url.href, { models: [], efforts: [], sort: 'release' }), '/pelican-lab/playground/pelican/?campaign=demo#works')
   assert.equal(
-    writeFilters('https://example.com/pelican-lab/?campaign=demo#works', { models: ['gpt6-sol'], efforts: [], sort: 'recent' }),
+    writeFilters('https://example.com/pelican-lab/?campaign=demo#works', { models: ['gpt6-sol'], efforts: [], sort: 'release' }),
     '/pelican-lab/?campaign=demo&model=gpt6-sol#works',
   )
 })
 
-test('sort state round-trips only for explicit modes and defaults to recent', () => {
-  for (const mode of ['model', 'family']) {
+test('sort state round-trips only for explicit modes and defaults to model release date', () => {
+  for (const mode of ['recent', 'model', 'family']) {
     const written = writeFilters('https://example.com/pelican-lab/benchmarks/pelican-2d/', { models: [], efforts: [], sort: mode })
     assert.equal(new URL(written, 'https://example.com').searchParams.get('sort'), mode)
     assert.equal(readFilters(new URL(written, 'https://example.com').search, sample).sort, mode)
   }
   // 默认排序不占 URL，旧链接里的 ?sort=recent 继续有效。
-  assert.equal(writeFilters('https://example.com/pelican-lab/benchmarks/pelican-2d/?sort=model', { models: [], efforts: [], sort: 'recent' }), '/pelican-lab/benchmarks/pelican-2d/')
-  assert.equal(readFilters('', sample).sort, 'recent')
+  assert.equal(writeFilters('https://example.com/pelican-lab/benchmarks/pelican-2d/?sort=model', { models: [], efforts: [], sort: 'release' }), '/pelican-lab/benchmarks/pelican-2d/')
+  assert.equal(readFilters('', sample).sort, 'release')
   assert.equal(readFilters('?sort=recent', sample).sort, 'recent')
   assert.equal(readFilters('?sort=model', sample).sort, 'model')
   assert.equal(readFilters('?sort=family', sample).sort, 'family')
-  assert.equal(readFilters('?sort=RECENT', sample).sort, 'recent')
-  assert.equal(readFilters('?sort=', sample).sort, 'recent')
+  assert.equal(readFilters('?sort=RECENT', sample).sort, 'release')
+  assert.equal(readFilters('?sort=', sample).sort, 'release')
+})
+
+test('model release sort places newest models first and covers every published model', () => {
+  assert.deepEqual(new Set(Object.keys(MODEL_RELEASE_DATES)).size, Object.keys(MODEL_RELEASE_DATES).length)
+  for (const name of ['pelican-catalog.json', 'pelican-3d-catalog.json', 'cat-2d-catalog.json', 'cat-3d-catalog.json', 'cat-game-catalog.json', 'cat-motion-catalog.json', 'cat-music-catalog.json', 'cat-render-catalog.json', 'cat-toybox-catalog.json']) {
+    const catalog = JSON.parse(readFileSync(`docs/.vitepress/theme/${name}`, 'utf8'))
+    for (const result of catalog.results) assert.ok(MODEL_RELEASE_DATES[result.modelId], `${name}: ${result.modelId} 缺少发布时间`)
+  }
+  const releaseSample = [
+    { id: 'old', modelId: 'kimi-k3', reasoningEffort: 'max', importedAt: '2026-12-01T00:00:00Z' },
+    { id: 'newest', modelId: 'iv-i-flash-invite', reasoningEffort: 'xhigh', importedAt: '2026-01-01T00:00:00Z' },
+    { id: 'same-a', modelId: 'gpt6-sol', reasoningEffort: 'low', importedAt: '2026-09-22T00:00:00Z' },
+    { id: 'same-b', modelId: 'gpt6-luna', reasoningEffort: 'low', importedAt: '2026-09-22T00:00:00Z' },
+    { id: 'mid', modelId: 'gemini4-helium', reasoningEffort: 'high', importedAt: '2026-12-18T00:00:00Z' },
+    { id: 'unknown', modelId: 'future-model', reasoningEffort: 'low', importedAt: '2026-12-29T00:00:00Z' },
+  ]
+  // 同日按 modelId 升序兜底；未登记发布时间的模型排在最旧一侧。
+  assert.deepEqual(filterResults(releaseSample).map(result => result.id), ['newest', 'mid', 'same-b', 'same-a', 'old', 'unknown'])
+  const gallery = readFileSync('docs/.vitepress/theme/components/PelicanGallery.vue', 'utf8')
+  assert.match(gallery, /<option value="release">模型发布时间倒序<\/option>/)
 })
 
 test('family sort groups by fixed family order, newest first inside a family, others last', () => {
