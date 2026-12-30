@@ -149,7 +149,7 @@ export const BENCHMARKS = [
     english: 'PELICAN ON A BICYCLE · 3D',
     type: 'Three.js 3D 场景',
     route: '/benchmarks/pelican-3d/',
-    summary: '同一道 3D 场景题：程序化建模、协调的骑行动作、灯光与真实交互。',
+    summary: '同一道一句话 Three.js 场景题：用单文件 HTML 实时渲染可交互的鹈鹕骑自行车 3D 动画。',
     status: '收录中',
     catalog: 'pelican-3d-catalog.json',
     mark: '3D',
@@ -164,7 +164,6 @@ const selectTracks = ids => ids.map(id => BENCHMARKS.find(track => track.id === 
 export const FEATURED_TRACKS = selectTracks(['pelican-2d', 'pelican-3d', 'cat-render'])
 export const FEATURED_PICKS = {
   'pelican-2d': { modelId: 'gpt6-astra', reasoningEffort: 'xhigh' },
-  'pelican-3d': { modelId: 'deepseek-v4.1-flash-1214', reasoningEffort: 'max' },
   'cat-render': { modelId: 'gpt6.3-astra', reasoningEffort: 'xhigh' },
 }
 export function featuredHref(track, result) {

@@ -113,3 +113,9 @@
 第二十九批于 2026-12-29 收录 `IV-I-flash-invite / xhigh`，参考视口为 1280 × 800。原件文件名中的模型段为 `qwen4.1-flash-invite`，收录时按指定名称 `IV-I-flash-invite` 登记，原件字节不变；原作没有外链脚本或样式，页面在该视口内完整展示，直接使用原始归档预览。
 
 3D 第十七批于 2026-12-29 收录 `IV-I-flash-invite / xhigh`，参考视口为 1280 × 800。原件文件名中的模型段为 `qwen4.1-flash-invite`，收录时按指定名称 `IV-I-flash-invite` 登记，原件字节不变。原作通过 importmap 从 jsDelivr 加载 three.js 0.170.0 与 `three/addons` 版 OrbitControls；预览副本把锁定版本的 three.js 与 OrbitControls 打包为单条内联脚本并移除 importmap，原始归档按字节保留。在隔离预览中确认了首帧、动画与拖拽旋转交互。
+
+2026-12-30 归档与整理：
+- 鹈鹕 3D v1 全部 17 批 23 部作品归档至 `docs/.vitepress/theme/archive/pelican-3d-v1-catalog.json`；`pelican-3d-catalog.json` 切换为 `promptVersion: "v2"` 一句话 Three.js 题目并清空当前作品列表，首页封面留空。
+- 非正规/预览模型名与重复低档位（含 `gpt6-sol / max`）共 23 条记录归档至 `docs/.vitepress/theme/archive/archived-results.json`，原始 HTML 与封面文件保留未删。
+- 鹈鹕 2D 中 `claude-haiku5.5`、`claude-opus5.5`、`claude-sonnet5.5`、`mimo-v2.6-pro` 的 `reasoningEffort` 更正为 `high`，`minimax-m3.1-flash` 更正为 `max`（同步更新 `sourceFilename` 以通过一致性校验，归档 HTML 字节与哈希不变）。
+- 橘猫系列中带日期的 DeepSeek Flash 型号统一为小写完整版本名：`deepseek-v4.1-flash-1017`、`deepseek-v4.1-flash-1214`。

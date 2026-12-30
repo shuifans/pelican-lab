@@ -20,8 +20,8 @@
   "results": [
     {
       "id": "batch-001-deepseek-flash-max-a12114ab9b",
-      "modelId": "deepseek-flash",
-      "modelLabel": "DeepSeek-v4.1-Flash-1017",
+      "modelId": "deepseek-v4.1-flash-1017",
+      "modelLabel": "deepseek-v4.1-flash-1017",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-game",
       "promptVersion": "v1",

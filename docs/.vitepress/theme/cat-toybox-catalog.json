@@ -24,8 +24,8 @@
   "results": [
     {
       "id": "batch-001-deepseek-flash-max-b8b8a584a2",
-      "modelId": "deepseek-flash",
-      "modelLabel": "DeepSeek-v4.1-Flash-1017",
+      "modelId": "deepseek-v4.1-flash-1017",
+      "modelLabel": "deepseek-v4.1-flash-1017",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-toybox",
       "promptVersion": "v1",
@@ -144,8 +144,8 @@
     },
     {
       "id": "batch-004-deepseek-flash-1214-max-82e8c524c5",
-      "modelId": "deepseek-flash-1214",
-      "modelLabel": "deepseek-flash-1214",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "modelLabel": "deepseek-v4.1-flash-1214",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-toybox",
       "promptVersion": "v1",

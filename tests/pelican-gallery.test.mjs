@@ -153,7 +153,7 @@ test('model filter options display latest model labels while keying by model id'
     { id: 'qwen4-max', label: 'qwen4-max' },
   ])
   const catalog = JSON.parse(readFileSync('docs/.vitepress/theme/cat-render-catalog.json', 'utf8'))
-  assert.equal(modelChoices(catalog.results).find(choice => choice.id === 'deepseek-flash')?.label, 'DeepSeek-v4.1-Flash-1017')
+  assert.equal(modelChoices(catalog.results).find(choice => choice.id === 'deepseek-v4.1-flash-1017')?.label, 'deepseek-v4.1-flash-1017')
   const gallery = readFileSync('docs/.vitepress/theme/components/PelicanGallery.vue', 'utf8')
   assert.match(gallery, /\{\{ modelName\(model\) \}\}/)
 })

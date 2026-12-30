@@ -1,0 +1,835 @@
+{
+  "archivedAt": "2026-12-30",
+  "note": "非正规/预览模型与同模型低档位（及按要求下线的 gpt6-sol max）归档记录；原始 HTML 与封面文件保留在 docs/public/ 下未删除。",
+  "count": 23,
+  "items": [
+    {
+      "catalog": "cat-render-catalog.json",
+      "challengeId": "cat-yarn-render",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-007-iv-i-flash-invite-xhigh-6d9a8e14e4",
+        "modelId": "iv-i-flash-invite",
+        "modelLabel": "IV-I-flash-invite",
+        "reasoningEffort": "xhigh",
+        "challengeId": "cat-yarn-render",
+        "promptVersion": "v1",
+        "effortSource": "manual",
+        "batchId": "batch-007",
+        "runId": "6d9a8e14e4",
+        "sourceFilename": "cat-yarn-render-iv-i-flash-invite-xhigh.html",
+        "artifactPath": "/playground/cat-render/assets/batch-007/batch-007-iv-i-flash-invite-xhigh-6d9a8e14e4.html.txt",
+        "thumbnailPath": "/playground/cat-render/assets/batch-007/batch-007-iv-i-flash-invite-xhigh-6d9a8e14e4.webp",
+        "sha256": "6d9a8e14e4a6bf6d09318dec12bc5b9a6f04abd8dcd67ddff5bffcf3a088d046",
+        "importedAt": "2026-12-29T14:52:23.136Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chrome headless (SwiftShader)",
+          "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
+          "capturedOn": "2026-12-29"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-001-gpt6-astra-medium-ffef61d215",
+        "modelId": "gpt6-astra",
+        "reasoningEffort": "medium",
+        "modelLabel": "gpt6-astra",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-001",
+        "runId": "ffef61d215",
+        "sourceFilename": "pelican-bicycle-gpt6-astra-medium.html",
+        "artifactPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-astra-medium-ffef61d215.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-astra-medium-ffef61d215.webp",
+        "sha256": "ffef61d215ca4a4a2e6b56a5404cadb119d6977cb35f61759b74086f2ffa0344",
+        "importedAt": "2026-09-26T02:07:21.445Z",
+        "testedAt": null,
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-26"
+        },
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-001-gpt6-sol-high-142faf5016",
+        "modelId": "gpt6-sol",
+        "reasoningEffort": "high",
+        "modelLabel": "gpt6-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-001",
+        "runId": "142faf5016",
+        "sourceFilename": "pelican-bicycle-gpt6-sol-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-sol-high-142faf5016.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-sol-high-142faf5016.webp",
+        "sha256": "142faf5016358c4544903e13538bc1c082db225cf8e8cfc2d7d881094f781c9c",
+        "importedAt": "2026-09-26T02:07:21.445Z",
+        "testedAt": null,
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-26"
+        },
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-001-gpt6-sol-max-cdd292d46f",
+        "modelId": "gpt6-sol",
+        "reasoningEffort": "max",
+        "modelLabel": "gpt6-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-001",
+        "runId": "cdd292d46f",
+        "sourceFilename": "pelican-bicycle-gpt6-sol-max.html",
+        "artifactPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-sol-max-cdd292d46f.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-sol-max-cdd292d46f.webp",
+        "sha256": "cdd292d46f53b95c4a7542a5584ce2654693a619d01664104cf52339a43320c1",
+        "importedAt": "2026-09-26T02:07:21.445Z",
+        "testedAt": null,
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-26"
+        },
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-001-gpt6-sol-medium-6444aa72cf",
+        "modelId": "gpt6-sol",
+        "reasoningEffort": "medium",
+        "modelLabel": "gpt6-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-001",
+        "runId": "6444aa72cf",
+        "sourceFilename": "pelican-bicycle-gpt6-sol-medium.html",
+        "artifactPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-sol-medium-6444aa72cf.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-001/batch-001-gpt6-sol-medium-6444aa72cf.webp",
+        "sha256": "6444aa72cf8e4aa2e589dc7d1b172cd89c536acf206791289995dda25e9f937a",
+        "importedAt": "2026-09-26T02:07:21.445Z",
+        "testedAt": null,
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-26"
+        },
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-002-gpt6-astra-high-e30d6c148d",
+        "modelId": "gpt6-astra",
+        "reasoningEffort": "high",
+        "modelLabel": "gpt6-astra",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-002",
+        "runId": "e30d6c148d",
+        "sourceFilename": "pelican-bicycle-gpt6-astra-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-002/batch-002-gpt6-astra-high-e30d6c148d.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-002/batch-002-gpt6-astra-high-e30d6c148d.webp",
+        "sha256": "e30d6c148db2b58db18294c387886c14ff61ab7bb87f41a2355984785da62174",
+        "importedAt": "2026-09-30T05:18:02.859Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 1050
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 1050
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-30"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-002-gpt6.1-sol-high-662c157a07",
+        "modelId": "gpt6.1-sol",
+        "reasoningEffort": "high",
+        "modelLabel": "gpt6.1-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-002",
+        "runId": "662c157a07",
+        "sourceFilename": "pelican-bicycle-gpt6.1-sol-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-002/batch-002-gpt6.1-sol-high-662c157a07.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-002/batch-002-gpt6.1-sol-high-662c157a07.webp",
+        "sha256": "662c157a07afcd407e3d299be247f90d7d20fe9d570b944bc326891ad7166c7d",
+        "importedAt": "2026-09-30T05:18:02.859Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 1000
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 1000
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-30"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-002-gpt6.1-sol-medium-5f45bf9963",
+        "modelId": "gpt6.1-sol",
+        "reasoningEffort": "medium",
+        "modelLabel": "gpt6.1-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-002",
+        "runId": "5f45bf9963",
+        "sourceFilename": "pelican-bicycle-gpt6.1-sol-medium.html",
+        "artifactPath": "/playground/pelican/assets/batch-002/batch-002-gpt6.1-sol-medium-5f45bf9963.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-002/batch-002-gpt6.1-sol-medium-5f45bf9963.webp",
+        "sha256": "5f45bf996388bfef834224893d200b25ad5031526e2dd932cd243ccae7543a78",
+        "importedAt": "2026-09-30T05:18:02.859Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 840
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 840
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-30"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-006-qaudex-ultimate-261019-xhigh-ef8605638a",
+        "modelId": "qaudex-ultimate-261019",
+        "reasoningEffort": "xhigh",
+        "modelLabel": "qaudex-ultimate-261019",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-006",
+        "runId": "ef8605638a",
+        "sourceFilename": "pelican-bicycle-qaudex-ultimate-261019-xhigh.html",
+        "artifactPath": "/playground/pelican/assets/batch-006/batch-006-qaudex-ultimate-261019-xhigh-ef8605638a.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-006/batch-006-qaudex-ultimate-261019-xhigh-ef8605638a.webp",
+        "sha256": "ef8605638aa20d397dc43690ec640d7b712bb764373a7f78e87f37f8be86d077",
+        "importedAt": "2026-10-19T00:54:42.261Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 1029
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 1029
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-10-19"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-007-step5-preview-high-a54e1095cf",
+        "modelId": "step5-preview",
+        "reasoningEffort": "high",
+        "modelLabel": "step5-preview",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-007",
+        "runId": "a54e1095cf",
+        "sourceFilename": "pelican-bicycle-step5-preview-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-007/batch-007-step5-preview-high-a54e1095cf.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-007/batch-007-step5-preview-high-a54e1095cf.webp",
+        "sha256": "a54e1095cf91c1311686a03f0e6d6dde514a07819899464af8c77937219c2061",
+        "importedAt": "2026-10-20T14:29:20.373Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-10-20"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-008-kimi-k2.8-preview-max-e5efe6c2a3",
+        "modelId": "kimi-k2.8-preview",
+        "reasoningEffort": "max",
+        "modelLabel": "kimi-k2.8-preview",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-008",
+        "runId": "e5efe6c2a3",
+        "sourceFilename": "pelican-bicycle-kimi-k2.8-preview-max.html",
+        "artifactPath": "/playground/pelican/assets/batch-008/batch-008-kimi-k2.8-preview-max-e5efe6c2a3.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-008/batch-008-kimi-k2.8-preview-max-e5efe6c2a3.webp",
+        "sha256": "e5efe6c2a396d2fcd2afd5bb72a0e566331935a49cf77f8689138034c712daf1",
+        "importedAt": "2026-10-24T02:46:05.248Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-10-24"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-009-qaudex-sonus-261019-xhigh-3e08dd4e57",
+        "modelId": "qaudex-sonus-261019",
+        "reasoningEffort": "xhigh",
+        "modelLabel": "qaudex-sonus-261019",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-009",
+        "runId": "3e08dd4e57",
+        "sourceFilename": "pelican-bicycle-qaudex-sonus-261019-xhigh.html",
+        "artifactPath": "/playground/pelican/assets/batch-009/batch-009-qaudex-sonus-261019-xhigh-3e08dd4e57.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-009/batch-009-qaudex-sonus-261019-xhigh-3e08dd4e57.webp",
+        "sha256": "3e08dd4e57568166218ccad523daad649f4c753321c2b729a234b47616941e5f",
+        "importedAt": "2026-10-24T10:09:32.727Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 1068
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 1068
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-10-24"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-014-qoduck-xhigh-844cde2be8",
+        "modelId": "qoduck",
+        "reasoningEffort": "xhigh",
+        "modelLabel": "qoduck",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-014",
+        "runId": "844cde2be8",
+        "sourceFilename": "pelican-bicycle-qoduck-xhigh.html",
+        "artifactPath": "/playground/pelican/assets/batch-014/batch-014-qoduck-xhigh-844cde2be8.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-014/batch-014-qoduck-xhigh-844cde2be8.webp",
+        "sha256": "844cde2be80c30dbf25eddf1dac3ab7de192137bd54681c6a5d76b5af38f611d",
+        "importedAt": "2026-11-07T17:25:29.024Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-08"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-015-qwen4-max-high-78d57958a4",
+        "modelId": "qwen4-max",
+        "reasoningEffort": "high",
+        "modelLabel": "qwen4-max",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-015",
+        "runId": "78d57958a4",
+        "sourceFilename": "pelican-bicycle-qwen4-max-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-015/batch-015-qwen4-max-high-78d57958a4.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-015/batch-015-qwen4-max-high-78d57958a4.webp",
+        "sha256": "78d57958a44088ac64d463f7a794157fa8c8d3e85b574b76a4ff45c1f73a0644",
+        "importedAt": "2026-11-17T01:54:30.341Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 1298
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 1298
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-17"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-016-qwen4-max-low-4c464752ea",
+        "modelId": "qwen4-max",
+        "reasoningEffort": "low",
+        "modelLabel": "qwen4-max",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-016",
+        "runId": "4c464752ea",
+        "sourceFilename": "pelican-bicycle-qwen4-max-low.html",
+        "artifactPath": "/playground/pelican/assets/batch-016/batch-016-qwen4-max-low-4c464752ea.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-016/batch-016-qwen4-max-low-4c464752ea.webp",
+        "sha256": "4c464752ea9ac80e5ec6e69b545b80f837e9b9a2a3dea613e2cd8fb7b667576d",
+        "importedAt": "2026-11-17T02:59:20.703Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 865
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 865
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-17"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-017-qaudex-cantus-261117-xhigh-2fea6b0c21",
+        "modelId": "qaudex-cantus-261117",
+        "reasoningEffort": "xhigh",
+        "modelLabel": "qaudex-cantus-261117",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-017",
+        "runId": "2fea6b0c21",
+        "sourceFilename": "pelican-bicycle-qaudex-cantus-261117-xhigh.html",
+        "artifactPath": "/playground/pelican/assets/batch-017/batch-017-qaudex-cantus-261117-xhigh-2fea6b0c21.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-017/batch-017-qaudex-cantus-261117-xhigh-2fea6b0c21.webp",
+        "sha256": "2fea6b0c21c149d6f4ef6aae12a7ffa453b06f017fbf5ffdc854ce1a93d41979",
+        "importedAt": "2026-11-17T13:39:18.731Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-17"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-018-gpt6.2-astra-high-66d9f02ad3",
+        "modelId": "gpt6.2-astra",
+        "reasoningEffort": "high",
+        "modelLabel": "gpt6.2-astra",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-018",
+        "runId": "66d9f02ad3",
+        "sourceFilename": "pelican-bicycle-gpt6.2-astra-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-astra-high-66d9f02ad3.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-astra-high-66d9f02ad3.webp",
+        "sha256": "66d9f02ad3bb43e20c2f8acdaa8583abd8e6cb9930664c0efc34f65069ba307c",
+        "importedAt": "2026-11-18T01:37:58.632Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-18"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-018-gpt6.2-astra-low-414a3b30d8",
+        "modelId": "gpt6.2-astra",
+        "reasoningEffort": "low",
+        "modelLabel": "gpt6.2-astra",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-018",
+        "runId": "414a3b30d8",
+        "sourceFilename": "pelican-bicycle-gpt6.2-astra-low.html",
+        "artifactPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-astra-low-414a3b30d8.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-astra-low-414a3b30d8.webp",
+        "sha256": "414a3b30d890a6e564ad1f00889976be2997e886e5f248b102fa3cf6fda52206",
+        "importedAt": "2026-11-18T01:37:58.632Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 841
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 841
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-18"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-018-gpt6.2-astra-medium-aa8863ac63",
+        "modelId": "gpt6.2-astra",
+        "reasoningEffort": "medium",
+        "modelLabel": "gpt6.2-astra",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-018",
+        "runId": "aa8863ac63",
+        "sourceFilename": "pelican-bicycle-gpt6.2-astra-medium.html",
+        "artifactPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-astra-medium-aa8863ac63.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-astra-medium-aa8863ac63.webp",
+        "sha256": "aa8863ac634cf034c96d7ba0e4afee4339a5983ad56ff6fb4dc9ed4117a4c2c8",
+        "importedAt": "2026-11-18T01:37:58.632Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 868
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 868
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-18"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-018-gpt6.2-sol-high-f7c6226682",
+        "modelId": "gpt6.2-sol",
+        "reasoningEffort": "high",
+        "modelLabel": "gpt6.2-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-018",
+        "runId": "f7c6226682",
+        "sourceFilename": "pelican-bicycle-gpt6.2-sol-high.html",
+        "artifactPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-sol-high-f7c6226682.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-sol-high-f7c6226682.webp",
+        "sha256": "f7c6226682f9dbcfcbb41851dacbc781d2e846b7d681ed838708ecee1eecb2a2",
+        "importedAt": "2026-11-18T01:37:58.632Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 868
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 868
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-18"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-018-gpt6.2-sol-low-164d8b1a69",
+        "modelId": "gpt6.2-sol",
+        "reasoningEffort": "low",
+        "modelLabel": "gpt6.2-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-018",
+        "runId": "164d8b1a69",
+        "sourceFilename": "pelican-bicycle-gpt6.2-sol-low.html",
+        "artifactPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-sol-low-164d8b1a69.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-sol-low-164d8b1a69.webp",
+        "sha256": "164d8b1a693eef2289c3cefb845fdbc11dd5636c4212ce96e1ed89770b08cb79",
+        "importedAt": "2026-11-18T01:37:58.632Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-18"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "同模型仅保留指定最高档位（保留 xhigh）",
+      "record": {
+        "id": "batch-018-gpt6.2-sol-medium-9e59bbf507",
+        "modelId": "gpt6.2-sol",
+        "reasoningEffort": "medium",
+        "modelLabel": "gpt6.2-sol",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-018",
+        "runId": "9e59bbf507",
+        "sourceFilename": "pelican-bicycle-gpt6.2-sol-medium.html",
+        "artifactPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-sol-medium-9e59bbf507.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-018/batch-018-gpt6.2-sol-medium-9e59bbf507.webp",
+        "sha256": "9e59bbf507989139e6a2ff9a1f99cf48a3011766e82c6e61470fdb46edfe4e5d",
+        "importedAt": "2026-11-18T01:37:58.632Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-11-18"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-30",
+      "reason": "非正规/预览模型名归档下线",
+      "record": {
+        "id": "batch-029-iv-i-flash-invite-xhigh-3c403585bc",
+        "modelId": "iv-i-flash-invite",
+        "reasoningEffort": "xhigh",
+        "modelLabel": "IV-I-flash-invite",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-029",
+        "runId": "3c403585bc",
+        "sourceFilename": "pelican-bicycle-iv-i-flash-invite-xhigh.html",
+        "artifactPath": "/playground/pelican/assets/batch-029/batch-029-iv-i-flash-invite-xhigh-3c403585bc.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-029/batch-029-iv-i-flash-invite-xhigh-3c403585bc.webp",
+        "sha256": "3c403585bcdbd4d95b45a084ce5b150912e61e9469aca7cf3fa8c8ec400277ff",
+        "importedAt": "2026-12-29T14:52:22.950Z",
+        "testedAt": null,
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium (Google Chrome)",
+          "timing": "captured after load with animation running for about 3 s; animation phase varies",
+          "capturedOn": "2026-12-29"
+        }
+      }
+    }
+  ]
+}

@@ -29,17 +29,13 @@
     {
       "id": "batch-006",
       "label": "第六批 · 2026-12-23"
-    },
-    {
-      "id": "batch-007",
-      "label": "第七批 · 2026-12-29"
     }
   ],
   "results": [
     {
       "id": "batch-001-deepseek-flash-max-a929304e09",
-      "modelId": "deepseek-flash",
-      "modelLabel": "DeepSeek-v4.1-Flash-1017",
+      "modelId": "deepseek-v4.1-flash-1017",
+      "modelLabel": "deepseek-v4.1-flash-1017",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-render",
       "promptVersion": "v1",
@@ -158,8 +154,8 @@
     },
     {
       "id": "batch-004-deepseek-flash-1214-max-27c00d99ef",
-      "modelId": "deepseek-flash-1214",
-      "modelLabel": "deepseek-flash-1214",
+      "modelId": "deepseek-v4.1-flash-1214",
+      "modelLabel": "deepseek-v4.1-flash-1214",
       "reasoningEffort": "max",
       "challengeId": "cat-yarn-render",
       "promptVersion": "v1",
@@ -274,36 +270,6 @@
         "browser": "Chrome headless (SwiftShader)",
         "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
         "capturedOn": "2026-12-23"
-      }
-    },
-    {
-      "id": "batch-007-iv-i-flash-invite-xhigh-6d9a8e14e4",
-      "modelId": "iv-i-flash-invite",
-      "modelLabel": "IV-I-flash-invite",
-      "reasoningEffort": "xhigh",
-      "challengeId": "cat-yarn-render",
-      "promptVersion": "v1",
-      "effortSource": "manual",
-      "batchId": "batch-007",
-      "runId": "6d9a8e14e4",
-      "sourceFilename": "cat-yarn-render-iv-i-flash-invite-xhigh.html",
-      "artifactPath": "/playground/cat-render/assets/batch-007/batch-007-iv-i-flash-invite-xhigh-6d9a8e14e4.html.txt",
-      "thumbnailPath": "/playground/cat-render/assets/batch-007/batch-007-iv-i-flash-invite-xhigh-6d9a8e14e4.webp",
-      "sha256": "6d9a8e14e4a6bf6d09318dec12bc5b9a6f04abd8dcd67ddff5bffcf3a088d046",
-      "importedAt": "2026-12-29T14:52:23.136Z",
-      "testedAt": null,
-      "previewViewport": {
-        "width": 1280,
-        "height": 800
-      },
-      "capture": {
-        "viewport": {
-          "width": 1280,
-          "height": 800
-        },
-        "browser": "Chrome headless (SwiftShader)",
-        "timing": "导航后等待场景渲染稳定，约 5 秒时截图；动画相位不固定",
-        "capturedOn": "2026-12-29"
       }
     }
   ]
