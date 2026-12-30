@@ -2,6 +2,82 @@
   "challengeId": "pelican-bicycle-3d",
   "promptVersion": "v2",
   "prompt": "创建一个单文件 HTML，使用 Three.js 实时渲染一个可交互的 3D 场景，内容是一只鹈鹕骑自行车的动画。",
-  "batches": [],
-  "results": []
+  "batches": [
+    {
+      "id": "batch-v2-001",
+      "label": "v2 首批 3D"
+    }
+  ],
+  "results": [
+    {
+      "id": "batch-v2-001-gemini4-helium-xhigh-3dee9ec307",
+      "modelId": "gemini4-helium",
+      "modelLabel": "gemini4-helium",
+      "reasoningEffort": "xhigh",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v2",
+      "effortSource": "manual",
+      "batchId": "batch-v2-001",
+      "runId": "3dee9ec307",
+      "sourceFilename": "pelican-bicycle-3d-gemini4-helium-xhigh.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-v2-001/batch-v2-001-gemini4-helium-xhigh-3dee9ec307.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-v2-001/batch-v2-001-gemini4-helium-xhigh-3dee9ec307.webp",
+      "sha256": "3dee9ec3072dd8e6c003a927f6df43a249b3e484091c15e327a094a5a2fe74a7",
+      "importedAt": "2026-12-30T11:29:20.637Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "导航至带 CSP 策略的离线预览副本，等待约 6 秒动画稳定后截图；动画相位不固定",
+        "capturedOn": "2026-12-30"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-v2-001/batch-v2-001-gemini4-helium-xhigh-3dee9ec307.preview.html.txt",
+      "previewDependencies": [
+        "three@0.170.0"
+      ]
+    },
+    {
+      "id": "batch-v2-001-gemini4-neon-xhigh-eaa1f3f2fc",
+      "modelId": "gemini4-neon",
+      "modelLabel": "gemini4-neon",
+      "reasoningEffort": "xhigh",
+      "challengeId": "pelican-bicycle-3d",
+      "promptVersion": "v2",
+      "effortSource": "manual",
+      "batchId": "batch-v2-001",
+      "runId": "eaa1f3f2fc",
+      "sourceFilename": "pelican-bicycle-3d-gemini4-neon-xhigh.html",
+      "artifactPath": "/playground/pelican-3d/assets/batch-v2-001/batch-v2-001-gemini4-neon-xhigh-eaa1f3f2fc.html.txt",
+      "thumbnailPath": "/playground/pelican-3d/assets/batch-v2-001/batch-v2-001-gemini4-neon-xhigh-eaa1f3f2fc.webp",
+      "sha256": "eaa1f3f2fcebf51f88c1c41889d5346660498016adb35847f8ecccd83bac404f",
+      "importedAt": "2026-12-30T11:29:20.640Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless (ANGLE/SwiftShader)",
+        "timing": "导航至带 CSP 策略的离线预览副本，等待约 6 秒动画稳定后截图；动画相位不固定",
+        "capturedOn": "2026-12-30"
+      },
+      "previewKind": "webgl",
+      "previewArtifactPath": "/playground/pelican-3d/assets/batch-v2-001/batch-v2-001-gemini4-neon-xhigh-eaa1f3f2fc.preview.html.txt",
+      "previewDependencies": [
+        "three@0.170.0"
+      ]
+    }
+  ]
 }

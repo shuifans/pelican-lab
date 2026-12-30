@@ -43,8 +43,21 @@ test('3D dataset switches to v2 prompt and archives v1 runs separately', () => {
   assert.equal(catalog3d.challengeId, 'pelican-bicycle-3d')
   assert.equal(catalog3d.promptVersion, 'v2')
   assert.equal(catalog3d.prompt, EXACT_3D_PROMPT)
-  assert.equal(catalog3d.batches.length, 0)
-  assert.equal(catalog3d.results.length, 0)
+  assert.equal(catalog3d.batches.length, 1)
+  assert.equal(catalog3d.results.length, 2)
+  assert.deepEqual(catalog3d.results.map(result => `${result.modelId}/${result.reasoningEffort}`).sort(), [
+    'gemini4-helium/xhigh',
+    'gemini4-neon/xhigh',
+  ])
+  for (const result of catalog3d.results) {
+    assert.match(result.artifactPath, /^\/playground\/pelican-3d\/assets\/batch-v2-\d{3}\//)
+    assert.ok(result.artifactPath.endsWith('.html.txt'))
+    assert.ok(result.thumbnailPath.endsWith('.webp'))
+    assert.equal(result.previewKind, 'webgl')
+    assert.ok(result.capture?.viewport)
+    assert.equal(result.sha256.length, 64)
+    assert.ok(result.previewArtifactPath?.endsWith('.preview.html.txt'))
+  }
   const archive3d = readCatalog('archive/pelican-3d-v1-catalog.json')
   assert.equal(archive3d.promptVersion, 'v1')
   assert.equal(archive3d.batches.length, 17)
@@ -86,7 +99,7 @@ test('homepage featured cards showcase selected model results and leave empty tr
     'pelican-3d': catalog3d.results,
     'cat-render': catalogRender.results,
   }
-  assert.deepEqual(Object.keys(FEATURED_PICKS).sort(), ['cat-render', 'pelican-2d'])
+  assert.deepEqual(Object.keys(FEATURED_PICKS).sort(), FEATURED_TRACKS.map(track => track.id).sort())
   for (const track of FEATURED_TRACKS) {
     const results = catalogs[track.id]
     const pick = FEATURED_PICKS[track.id]

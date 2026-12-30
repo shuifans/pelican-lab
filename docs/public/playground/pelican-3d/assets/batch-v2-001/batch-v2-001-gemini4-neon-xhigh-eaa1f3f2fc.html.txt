@@ -1,0 +1,3348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鹈鹕骑行 — 交互式 3D 场景</title>
+  <style>
+    :root {
+      --panel-bg: rgba(15, 23, 32, 0.72);
+      --panel-border: rgba(255, 255, 255, 0.14);
+      --text-main: #f4f7fa;
+      --text-muted: rgba(235, 242, 248, 0.68);
+      --accent: #e87a2e;
+      --accent-hover: #f28c42;
+      --btn-bg: rgba(255, 255, 255, 0.08);
+      --btn-hover: rgba(255, 255, 255, 0.16);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1d2c;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: var(--text-main);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Top-left minimal header */
+    .hud-header {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 16px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .hud-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .hud-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+    }
+
+    .hud-speed-readout {
+      font-size: 13px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: #f6b36b;
+    }
+
+    .hud-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Top-right utility buttons */
+    .hud-top-right {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 11px;
+      color: var(--text-main);
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(24, 36, 49, 0.88);
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .icon-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Bottom control dock */
+    .hud-dock {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 14px;
+      max-width: calc(100vw - 32px);
+      padding: 10px 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .control-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+
+    /* Range slider */
+    .speed-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 96px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .speed-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .speed-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #fff;
+      cursor: pointer;
+    }
+
+    /* Action buttons */
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 32px;
+      padding: 0 11px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: var(--btn-bg);
+      color: var(--text-main);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--btn-hover);
+    }
+
+    .action-btn:active {
+      transform: scale(0.96);
+    }
+
+    .action-btn.primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .action-btn.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .action-btn.active {
+      background: rgba(232, 122, 46, 0.25);
+      border-color: rgba(232, 122, 46, 0.72);
+      color: #ffd5b0;
+    }
+
+    /* Segmented switches */
+    .segmented {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .seg-btn {
+      height: 28px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-main);
+    }
+
+    .seg-btn.active {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+    }
+
+    .hud-hidden .hud-header,
+    .hud-hidden .hud-dock {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+
+    .hud-hidden .hud-dock {
+      transform: translate(-50%, 16px);
+    }
+
+    /* Subtle load / error notice */
+    #load-error {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: #0d1d2c;
+      color: #f4f7fa;
+      padding: 24px;
+      text-align: center;
+      z-index: 50;
+    }
+
+    #load-error p {
+      max-width: 420px;
+      line-height: 1.6;
+      font-size: 14px;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    @media (max-width: 820px) {
+      .hud-header {
+        top: 12px;
+        left: 12px;
+        padding: 9px 12px;
+      }
+      .hud-hint {
+        display: none;
+      }
+      .hud-top-right {
+        top: 12px;
+        right: 12px;
+      }
+      .hud-dock {
+        bottom: 12px;
+        gap: 8px 10px;
+        padding: 8px 10px;
+      }
+      .dock-divider {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <div class="hud-header">
+    <div class="hud-title-row">
+      <span class="hud-title">鹈鹕海滨骑行</span>
+      <span class="hud-speed-readout" id="speed-readout">14.4 km/h</span>
+    </div>
+    <div class="hud-hint">拖拽旋转 · 滚轮缩放 · A/D 转向 · W/S 变速 · 点击鹈鹕或车铃互动</div>
+  </div>
+
+  <div class="hud-top-right">
+    <button class="icon-btn" id="btn-snapshot" title="保存截图" aria-label="保存截图">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+        <circle cx="12" cy="13" r="4"></circle>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btn-sound" title="开关音效 (M)" aria-label="开关音效">
+      <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <svg id="icon-sound-off" style="display:none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <button class="icon-btn" id="btn-hud" title="隐藏或显示界面 (H)" aria-label="隐藏界面">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </svg>
+    </button>
+  </div>
+
+  <div class="hud-dock">
+    <div class="dock-group">
+      <span class="control-label">车速</span>
+      <input type="range" id="speed-slider" class="speed-slider" min="0" max="10" step="0.1" value="4.0" aria-label="骑行速度" />
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <button class="action-btn" id="btn-bell" title="按响铜铃 (B)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+        </svg>
+        按车铃
+      </button>
+      <button class="action-btn" id="btn-honk" title="张嘴鸣叫 (Space)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+        </svg>
+        鸣叫
+      </button>
+      <button class="action-btn" id="btn-wheelie" title="单轮翘头 (E)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6.5" cy="17.5" r="3.5"></circle>
+          <circle cx="18.5" cy="11.5" r="3.5"></circle>
+          <path d="M6.5 17.5L13 11l5.5.5"></path>
+        </svg>
+        翘头
+      </button>
+      <button class="action-btn" id="btn-pause" title="暂停或继续 (P)">暂停</button>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <div class="segmented" id="camera-presets" role="group" aria-label="视角预设">
+        <button class="seg-btn active" data-cam="hero">自由</button>
+        <button class="seg-btn" data-cam="side">侧面</button>
+        <button class="seg-btn" data-cam="front">特写</button>
+        <button class="seg-btn" data-cam="chase">追随</button>
+      </div>
+    </div>
+
+    <div class="dock-divider"></div>
+
+    <div class="dock-group">
+      <div class="segmented" id="mood-presets" role="group" aria-label="光照时段">
+        <button class="seg-btn active" data-mood="sunny">晴日</button>
+        <button class="seg-btn" data-mood="sunset">落日</button>
+        <button class="seg-btn" data-mood="night">星夜</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="load-error">
+    <div>
+      <h3>3D 场景加载失败</h3>
+      <p id="load-error-msg">请确认网络连接可用以加载 Three.js 渲染模块，且浏览器支持 WebGL。</p>
+    </div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    window.addEventListener('error', (e) => {
+      if (e.message && e.message.toLowerCase().includes('webgl')) {
+        showError('当前浏览器环境不支持 WebGL 渲染。');
+      }
+    });
+
+    function showError(msg) {
+      const box = document.getElementById('load-error');
+      const p = document.getElementById('load-error-msg');
+      if (p) p.textContent = msg;
+      if (box) box.style.display = 'flex';
+    }
+
+    // =========================================================================
+    // 1. RENDERER, SCENE, CAMERA & ENVIRONMENT
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    } catch (err) {
+      showError('无法初始化 WebGL 渲染器：' + err.message);
+      throw err;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x9bd2e8, 0.011);
+
+    // Subtle PBR reflection environment for chrome, brass & enamel
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.45;
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(2.35, 1.48, 2.72);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.target.set(0.05, 0.86, 0);
+    controls.minDistance = 1.15;
+    controls.maxDistance = 9.5;
+    controls.maxPolarAngle = Math.PI * 0.492;
+    controls.minPolarAngle = 0.12;
+    controls.update();
+
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURES (WOOD PLANK & WOVEN WICKER)
+    // =========================================================================
+    function createBoardwalkTextures() {
+      const w = 512, h = 512;
+      const diffCanvas = document.createElement('canvas');
+      diffCanvas.width = w; diffCanvas.height = h;
+      const ctx = diffCanvas.getContext('2d');
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = w; bumpCanvas.height = h;
+      const bctx = bumpCanvas.getContext('2d');
+
+      // Base warm coastal cedar
+      ctx.fillStyle = '#a9825a';
+      ctx.fillRect(0, 0, w, h);
+      bctx.fillStyle = '#808080';
+      bctx.fillRect(0, 0, w, h);
+
+      // Planks run across Z (perpendicular to travel direction X, so vertical stripes in UV if U=X)
+      const numPlanks = 8;
+      const plankW = w / numPlanks;
+      const shades = ['#b58e66', '#a47d56', '#be976e', '#9c7550', '#b28b62', '#a88059', '#b8926a', '#9f7853'];
+
+      for (let i = 0; i < numPlanks; i++) {
+        const x0 = i * plankW;
+        ctx.fillStyle = shades[i % shades.length];
+        ctx.fillRect(x0 + 2, 0, plankW - 4, h);
+
+        bctx.fillStyle = '#b4b4b4';
+        bctx.fillRect(x0 + 2, 0, plankW - 4, h);
+
+        // Wood grain streaks
+        for (let g = 0; g < 26; g++) {
+          const gx = x0 + 4 + Math.random() * (plankW - 8);
+          const alpha = 0.04 + Math.random() * 0.08;
+          ctx.fillStyle = Math.random() > 0.5 ? `rgba(60,38,18,${alpha})` : `rgba(255,235,205,${alpha * 0.7})`;
+          ctx.fillRect(gx, 0, 1 + Math.random() * 2.2, h);
+
+          bctx.fillStyle = `rgba(110,110,110,${alpha * 1.4})`;
+          bctx.fillRect(gx, 0, 1.5, h);
+        }
+
+        // Plank seam gap
+        ctx.fillStyle = '#4e3722';
+        ctx.fillRect(x0, 0, 2.5, h);
+        ctx.fillRect(x0 + plankW - 1.5, 0, 1.5, h);
+        bctx.fillStyle = '#181818';
+        bctx.fillRect(x0, 0, 3, h);
+
+        // Cross-board butt joint & nail heads
+        const jointY = ((i * 173 + 90) % (h - 40)) + 20;
+        ctx.fillStyle = '#5c4128';
+        ctx.fillRect(x0 + 2, jointY, plankW - 4, 2);
+        bctx.fillStyle = '#242424';
+        bctx.fillRect(x0 + 2, jointY, plankW - 4, 2.5);
+
+        // Subtle nail heads
+        ctx.fillStyle = '#483422';
+        for (const ny of [jointY - 9, jointY + 11, (jointY + h * 0.5) % h]) {
+          ctx.beginPath();
+          ctx.arc(x0 + 13, ny, 2.2, 0, Math.PI * 2);
+          ctx.arc(x0 + plankW - 13, ny, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      const map = new THREE.CanvasTexture(diffCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(80, 1.5);
+      map.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+      bumpMap.repeat.set(80, 1.5);
+      bumpMap.anisotropy = 8;
+
+      return { map, bumpMap };
+    }
+
+    function createWickerTexture() {
+      const s = 256;
+      const c = document.createElement('canvas');
+      c.width = s; c.height = s;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#9c6e3d';
+      ctx.fillRect(0, 0, s, s);
+
+      const step = 16;
+      for (let y = 0; y < s; y += step) {
+        for (let x = 0; x < s; x += step) {
+          const even = ((x / step) + (y / step)) % 2 === 0;
+          ctx.fillStyle = even ? '#c8995e' : '#b28149';
+          ctx.fillRect(x + 1, y + 2, step - 2, step - 4);
+          ctx.fillStyle = even ? '#d8ac71' : '#8d6033';
+          ctx.fillRect(x + 2, y + 4, step - 4, 3);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 2);
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. SKY DOME & ANIMATED COASTAL OCEAN SHADERS
+    // =========================================================================
+    const skyUniforms = {
+      uTopColor:     { value: new THREE.Color(0x1e6ec4) },
+      uMidColor:     { value: new THREE.Color(0x6ec0eb) },
+      uHorizonColor: { value: new THREE.Color(0xdff3fb) },
+      uSunDir:       { value: new THREE.Vector3(0.45, 0.62, 0.64).normalize() },
+      uSunColor:     { value: new THREE.Color(0xfff5dc) },
+      uSunGlow:      { value: 0.34 },
+      uStarAmount:   { value: 0.0 },
+      uTime:         { value: 0.0 }
+    };
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uTopColor;
+        uniform vec3 uMidColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform float uSunGlow;
+        uniform float uStarAmount;
+        uniform float uTime;
+        varying vec3 vWorldDir;
+
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        void main() {
+          vec3 dir = normalize(vWorldDir);
+          float h = clamp(dir.y, 0.0, 1.0);
+
+          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
+          col = mix(col, uTopColor, smoothstep(0.22, 0.85, h));
+
+          // Sun / Moon halo and disc
+          float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+          float halo = pow(sunDot, 12.0) * uSunGlow + pow(sunDot, 120.0) * 0.55;
+          float disc = smoothstep(0.9986, 0.9994, sunDot);
+          col += uSunColor * (halo + disc * 1.45);
+
+          // Crisp pinpoint twinkling stars at night
+          if (uStarAmount > 0.01 && h > 0.04) {
+            vec3 scaled = dir * 130.0;
+            vec3 cell = floor(scaled);
+            vec3 f = fract(scaled) - 0.5;
+            float r = hash(cell);
+            if (r > 0.968) {
+              vec3 offset = (vec3(hash(cell + 1.3), hash(cell + 2.7), hash(cell + 4.1)) - 0.5) * 0.65;
+              float dStar = length(f - offset);
+              float point = smoothstep(0.16, 0.02, dStar);
+              float twinkle = 0.65 + 0.35 * sin(uTime * 2.8 + r * 95.0);
+              float star = point * smoothstep(0.04, 0.28, h) * twinkle * uStarAmount;
+              col += vec3(0.90, 0.95, 1.0) * star * 1.35;
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    const skyDome = new THREE.Mesh(new THREE.SphereGeometry(165, 32, 24), skyMat);
+    scene.add(skyDome);
+
+    // Animated shimmering turquoise ocean (extends on +Z seaward side)
+    const oceanUniforms = {
+      uTime:         { value: 0.0 },
+      uScrollX:      { value: 0.0 },
+      uShallowColor: { value: new THREE.Color(0x28b2bd) },
+      uDeepColor:    { value: new THREE.Color(0x0c5b8c) },
+      uSkyColor:     { value: new THREE.Color(0x9bd2e8) },
+      uSunDir:       { value: new THREE.Vector3(0.55, 0.58, -0.58).normalize() },
+      uSunColor:     { value: new THREE.Color(0xfff4d6) },
+      uFogColor:     { value: new THREE.Color(0x9bd2e8) },
+      uFogDensity:   { value: 0.011 }
+    };
+
+    const oceanMat = new THREE.ShaderMaterial({
+      uniforms: oceanUniforms,
+      vertexShader: `
+        uniform float uTime;
+        uniform float uScrollX;
+        varying vec3 vWorldPos;
+        varying float vWaveH;
+        varying float vShoreDist;
+
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          float wx = wp.x + uScrollX;
+          float wz = wp.z;
+          float w1 = sin(wx * 0.24 + uTime * 1.55) * cos(wz * 0.18 + uTime * 0.95) * 0.16;
+          float w2 = sin((wx * 0.42 - wz * 0.36) + uTime * 2.15) * 0.08;
+          float w3 = cos(wz * 0.72 - uTime * 1.85) * 0.05;
+          float wave = w1 + w2 + w3;
+          wp.y += wave;
+          vWaveH = wave;
+          vWorldPos = wp.xyz;
+          vShoreDist = max(0.0, -2.35 - wp.z);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uScrollX;
+        uniform vec3 uShallowColor;
+        uniform vec3 uDeepColor;
+        uniform vec3 uSkyColor;
+        uniform vec3 uSunDir;
+        uniform vec3 uSunColor;
+        uniform vec3 uFogColor;
+        uniform float uFogDensity;
+
+        varying vec3 vWorldPos;
+        varying float vWaveH;
+        varying float vShoreDist;
+
+        void main() {
+          float wx = vWorldPos.x + uScrollX;
+          float wz = vWorldPos.z;
+
+          // Procedural wave normal ripples
+          float nx = cos(wx * 0.55 + uTime * 1.9) * 0.11 + cos(wx * 1.4 - wz * 1.1 + uTime * 2.8) * 0.055;
+          float nz = sin(wz * 0.65 - uTime * 1.7) * 0.12 + sin(wz * 1.6 + wx * 0.9 - uTime * 2.4) * 0.055;
+          vec3 N = normalize(vec3(nx, 1.0, nz));
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+
+          float depthT = smoothstep(0.0, 28.0, vShoreDist);
+          vec3 baseCol = mix(uShallowColor, uDeepColor, depthT);
+
+          // Fresnel sky reflection
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          vec3 col = mix(baseCol, uSkyColor, clamp(fresnel * 0.68, 0.0, 0.72));
+
+          // Specular sunlight glints
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 96.0) * 1.35 + pow(max(dot(N, H), 0.0), 22.0) * 0.25;
+          col += uSunColor * spec;
+
+          // Subtle wave crest & shore foam
+          float shoreWave = sin(wx * 0.35 + uTime * 1.6) * 0.45 + 0.55;
+          float shoreFoam = (1.0 - smoothstep(0.0, 1.65 + shoreWave * 0.85, vShoreDist)) * 0.55;
+          float crestFoam = smoothstep(0.18, 0.27, vWaveH) * 0.22;
+          col = mix(col, vec3(0.94, 0.98, 1.0), clamp(shoreFoam + crestFoam, 0.0, 0.72));
+
+          // Exponential distance fog matching scene.fog
+          float dist = length(cameraPosition - vWorldPos);
+          float fogFactor = 1.0 - exp(-pow(dist * uFogDensity, 2.0));
+          col = mix(col, uFogColor, clamp(fogFactor, 0.0, 1.0));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    const oceanGeo = new THREE.PlaneGeometry(260, 140, 100, 56);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanMesh.position.set(0, -0.58, -72.2);
+    scene.add(oceanMesh);
+
+    // =========================================================================
+    // 4. LIGHTING RIG
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xaadfff, 0xd4aa7d, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff5e2, 2.25);
+    sunLight.position.set(9, 13, -7);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 36;
+    const d = 5.5;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.025;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0x7fd2f2, 0.55);
+    fillLight.position.set(-6, 4, 8);
+    scene.add(fillLight);
+
+    // =========================================================================
+    // 5. COASTAL BOARDWALK & SCROLLING ENVIRONMENT
+    // =========================================================================
+    const worldGroup = new THREE.Group();
+    scene.add(worldGroup);
+
+    const boardwalkTex = createBoardwalkTextures();
+    const boardwalkMat = new THREE.MeshStandardMaterial({
+      map: boardwalkTex.map,
+      bumpMap: boardwalkTex.bumpMap,
+      bumpScale: 0.018,
+      roughness: 0.86,
+      metalness: 0.02
+    });
+
+    // Main boardwalk deck (z from -2.55 to +3.25 — wide & clear for unobstructed camera orbits)
+    const deckGeo = new THREE.BoxGeometry(150, 0.24, 5.8);
+    const deckMesh = new THREE.Mesh(deckGeo, boardwalkMat);
+    deckMesh.position.set(0, -0.12, 0.35);
+    deckMesh.receiveShadow = true;
+    worldGroup.add(deckMesh);
+
+    // Wooden seaward edge beam (-Z) & landward stone curb (+Z)
+    const beamMat = new THREE.MeshStandardMaterial({ color: 0x6f5238, roughness: 0.92 });
+    const seaBeam = new THREE.Mesh(new THREE.BoxGeometry(150, 0.28, 0.22), beamMat);
+    seaBeam.position.set(0, -0.12, -2.52);
+    seaBeam.receiveShadow = true;
+    worldGroup.add(seaBeam);
+
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0xd8cfc2, roughness: 0.88 });
+    const landCurb = new THREE.Mesh(new THREE.BoxGeometry(150, 0.22, 0.34), curbMat);
+    landCurb.position.set(0, 0.02, 3.38);
+    landCurb.receiveShadow = true;
+    landCurb.castShadow = true;
+    worldGroup.add(landCurb);
+
+    // Warm beach sand strip on landward (+Z) side
+    const sandMat = new THREE.MeshStandardMaterial({ color: 0xe6cda0, roughness: 0.95 });
+    const sandPlane = new THREE.Mesh(new THREE.PlaneGeometry(240, 85), sandMat);
+    sandPlane.rotation.x = -Math.PI / 2;
+    sandPlane.position.set(0, -0.05, 45.9);
+    sandPlane.receiveShadow = true;
+    worldGroup.add(sandPlane);
+
+    // Low gentle coastal dunes far on landward (+Z) side + distant lighthouse islet across the bay (-Z)
+    const hillMat = new THREE.MeshStandardMaterial({ color: 0x79a47e, roughness: 0.95 });
+    const scrollingHills = [];
+    for (let i = 0; i < 5; i++) {
+      const r = 10 + (i % 3) * 4;
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hillMat);
+      hill.scale.set(2.4, 0.24 + (i % 2) * 0.08, 1.0);
+      hill.position.set(-80 + i * 42, -0.35, 38 + (i % 2) * 10);
+      worldGroup.add(hill);
+      scrollingHills.push(hill);
+    }
+
+    // Distant coastal islet with a classic red-and-white striped lighthouse across the ocean (-Z)
+    const lighthouseIslet = new THREE.Group();
+    const isletRock = new THREE.Mesh(
+      new THREE.SphereGeometry(8.5, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.45),
+      new THREE.MeshStandardMaterial({ color: 0x6f9478, roughness: 0.92 })
+    );
+    isletRock.scale.set(1.8, 0.28, 1.1);
+    isletRock.position.y = -0.6;
+    lighthouseIslet.add(isletRock);
+
+    const lhWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf6f3ea, roughness: 0.7 });
+    const lhRedMat   = new THREE.MeshStandardMaterial({ color: 0xc94238, roughness: 0.65 });
+    const lhBeaconMat = new THREE.MeshStandardMaterial({ color: 0xfff0b8, emissive: 0xffd26a, emissiveIntensity: 0.4 });
+    const lhTower = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.72, 4.6, 12), lhWhiteMat);
+    lhTower.position.y = 3.2;
+    lighthouseIslet.add(lhTower);
+    for (const sy of [2.4, 4.1]) {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.55 - (sy - 2.4) * 0.06, 0.62 - (sy - 2.4) * 0.06, 0.82, 12), lhRedMat);
+      band.position.y = sy;
+      lighthouseIslet.add(band);
+    }
+    const lhLantern = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.65, 10), lhBeaconMat);
+    lhLantern.position.y = 5.8;
+    lighthouseIslet.add(lhLantern);
+    const lhRoof = new THREE.Mesh(new THREE.ConeGeometry(0.54, 0.68, 10), lhRedMat);
+    lhRoof.position.y = 6.45;
+    lighthouseIslet.add(lhRoof);
+
+    lighthouseIslet.position.set(22, -0.5, -62);
+    worldGroup.add(lighthouseIslet);
+
+    // Repeating roadside elements wrapped cleanly over SPAN = 84 m
+    const SPAN = 84;
+    const HALF_SPAN = SPAN / 2;
+    const scrollItems = [];
+
+    function registerScroll(obj, rate = 1.0, span = SPAN) {
+      scrollItems.push({ obj, rate, span, half: span / 2 });
+    }
+
+    // Painted crisp white dashed bike lane centerline
+    const dashMat = new THREE.MeshStandardMaterial({ color: 0xf4f2ea, roughness: 0.85 });
+    const dashGeo = new THREE.PlaneGeometry(1.5, 0.085);
+    dashGeo.rotateX(-Math.PI / 2);
+    for (let x = -HALF_SPAN; x < HALF_SPAN; x += 3.5) {
+      const dash = new THREE.Mesh(dashGeo, dashMat);
+      dash.position.set(x, 0.004, 0.0);
+      dash.receiveShadow = true;
+      worldGroup.add(dash);
+      registerScroll(dash);
+    }
+
+    // Seaward wooden pier bollards, pilings & catenary rope railings (every 3.5 m)
+    const postMat = new THREE.MeshStandardMaterial({ color: 0x79593c, roughness: 0.9 });
+    const postCapMat = new THREE.MeshStandardMaterial({ color: 0x9c7b59, roughness: 0.82 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xc9b28a, roughness: 0.95 });
+
+    // Pre-build one catenary rope segment of length 3.5 m
+    const ropeCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0, 0.82, 0),
+      new THREE.Vector3(1.75, 0.64, 0),
+      new THREE.Vector3(3.5, 0.82, 0)
+    );
+    const ropeGeo = new THREE.TubeGeometry(ropeCurve, 14, 0.024, 7, false);
+    const postGeo = new THREE.CylinderGeometry(0.068, 0.078, 1.02, 10);
+    const pilingGeo = new THREE.CylinderGeometry(0.11, 0.12, 1.2, 10);
+
+    for (let x = -HALF_SPAN; x < HALF_SPAN; x += 3.5) {
+      const bay = new THREE.Group();
+      bay.position.set(x, 0, -2.42);
+
+      const post = new THREE.Mesh(postGeo, postMat);
+      post.position.y = 0.48;
+      post.castShadow = true;
+      post.receiveShadow = true;
+      bay.add(post);
+
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.076, 0.05, 10), postCapMat);
+      cap.position.y = 1.0;
+      bay.add(cap);
+
+      const piling = new THREE.Mesh(pilingGeo, beamMat);
+      piling.position.set(0, -0.72, -0.08);
+      bay.add(piling);
+
+      const rope = new THREE.Mesh(ropeGeo, ropeMat);
+      rope.castShadow = true;
+      bay.add(rope);
+
+      worldGroup.add(bay);
+      registerScroll(bay);
+    }
+
+    // Coastal Palm Trees & Street Lanterns on the landward side (-Z)
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8a694c, roughness: 0.92 });
+    const frondMat = new THREE.MeshStandardMaterial({ color: 0x458b4e, roughness: 0.78, side: THREE.DoubleSide });
+    const cocoMat  = new THREE.MeshStandardMaterial({ color: 0x5c3e24, roughness: 0.85 });
+    const lampPostMat = new THREE.MeshStandardMaterial({ color: 0x283640, roughness: 0.45, metalness: 0.65 });
+    const lanternGlassMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0cc,
+      emissive: 0xffb347,
+      emissiveIntensity: 0.0,
+      roughness: 0.25
+    });
+    const lanternLights = [];
+    const palmCrowns = [];
+
+    function createPalmTree(seed) {
+      const group = new THREE.Group();
+      const height = 4.6 + (seed % 3) * 0.7;
+      const leanX = Math.sin(seed * 2.1) * 0.45;
+      const leanZ = -(0.55 + (seed % 2) * 0.35); // gently leaning toward the boardwalk & ocean
+
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(leanX * 0.3, height * 0.38, leanZ * 0.22),
+        new THREE.Vector3(leanX * 0.7, height * 0.72, leanZ * 0.62),
+        new THREE.Vector3(leanX, height, leanZ)
+      ]);
+      const trunkGeo = new THREE.TubeGeometry(curve, 12, 0.14, 8, false);
+      // Taper trunk radius slightly upward
+      const pos = trunkGeo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const py = pos.getY(i);
+        const t = THREE.MathUtils.clamp(py / height, 0, 1);
+        const pt = curve.getPoint(t);
+        const taper = THREE.MathUtils.lerp(1.22, 0.62, t);
+        pos.setX(i, pt.x + (pos.getX(i) - pt.x) * taper);
+        pos.setZ(i, pt.z + (pos.getZ(i) - pt.z) * taper);
+      }
+      trunkGeo.computeVertexNormals();
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      trunk.castShadow = true;
+      group.add(trunk);
+
+      const crown = new THREE.Group();
+      crown.position.set(leanX, height, leanZ);
+      group.add(crown);
+      palmCrowns.push({ group: crown, phase: seed * 1.7 });
+
+      // Coconuts cluster
+      for (let c = 0; c < 3; c++) {
+        const a = (c / 3) * Math.PI * 2 + seed;
+        const coco = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), cocoMat);
+        coco.position.set(Math.cos(a) * 0.14, -0.09, Math.sin(a) * 0.14);
+        crown.add(coco);
+      }
+
+      // Arched palm fronds
+      const frondCount = 7;
+      for (let f = 0; f < frondCount; f++) {
+        const yaw = (f / frondCount) * Math.PI * 2 + seed * 0.5;
+        const frondGroup = new THREE.Group();
+        frondGroup.rotation.y = yaw;
+        frondGroup.rotation.z = -0.18 - (f % 2) * 0.14;
+
+        const len = 1.85 + (f % 2) * 0.25;
+        const shape = new THREE.Shape();
+        shape.moveTo(0, 0);
+        shape.quadraticCurveTo(len * 0.45, 0.34, len, 0);
+        shape.quadraticCurveTo(len * 0.45, -0.34, 0, 0);
+        const fGeo = new THREE.ShapeGeometry(shape, 8);
+        fGeo.rotateX(-Math.PI / 2);
+        // Arch downward along length X
+        const fPos = fGeo.attributes.position;
+        for (let k = 0; k < fPos.count; k++) {
+          const fx = fPos.getX(k);
+          const fz = fPos.getZ(k);
+          const u = fx / len;
+          const archY = Math.sin(u * Math.PI * 0.85) * 0.45 - u * u * 0.72 - Math.abs(fz) * 0.22;
+          fPos.setY(k, archY);
+        }
+        fGeo.computeVertexNormals();
+        const leaf = new THREE.Mesh(fGeo, frondMat);
+        leaf.castShadow = true;
+        frondGroup.add(leaf);
+        crown.add(frondGroup);
+      }
+      return group;
+    }
+
+    function createLampPost(withPointLight) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.13, 0.42, 10), lampPostMat);
+      base.position.y = 0.21;
+      g.add(base);
+
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.06, 2.75, 10), lampPostMat);
+      pole.position.y = 1.68;
+      pole.castShadow = true;
+      g.add(pole);
+
+      // Curved bracket overhanging slightly toward path (+Z)
+      const armCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, 2.95, 0),
+        new THREE.Vector3(0, 3.22, 0.28),
+        new THREE.Vector3(0, 3.05, 0.56)
+      );
+      const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 10, 0.024, 6, false), lampPostMat);
+      g.add(arm);
+
+      // Lantern housing + glowing glass
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.12, 6), lampPostMat);
+      cap.position.set(0, 3.02, 0.56);
+      g.add(cap);
+
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.075, 0.22, 6), lanternGlassMat);
+      glass.position.set(0, 2.86, 0.56);
+      g.add(glass);
+
+      if (withPointLight) {
+        const pt = new THREE.PointLight(0xffb85c, 0, 11, 1.8);
+        pt.position.set(0, 2.78, 0.56);
+        g.add(pt);
+        lanternLights.push(pt);
+      }
+      return g;
+    }
+
+    // Place pier lanterns along ocean edge (-Z, casting warm glow on boardwalk & water) and palms on sunny beach (+Z)
+    for (let i = 0; i < 6; i++) {
+      const x = -HALF_SPAN + i * 14 + 3.5;
+      const palm = createPalmTree(i + 1);
+      palm.position.set(x, -0.04, 5.1 + (i % 2) * 1.4);
+      worldGroup.add(palm);
+      registerScroll(palm);
+
+      const lamp = createLampPost(i % 2 === 0);
+      lamp.position.set(x - 6.8, 0, -2.56);
+      worldGroup.add(lamp);
+      registerScroll(lamp);
+    }
+
+    // Sea grass clumps along the beach curb (+Z)
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x6b9b56, roughness: 0.9, side: THREE.DoubleSide });
+    for (let i = 0; i < 16; i++) {
+      const tuft = new THREE.Group();
+      for (let b = 0; b < 5; b++) {
+        const blade = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.42 + (b % 3) * 0.12, 4), grassMat);
+        blade.position.set((Math.random() - 0.5) * 0.22, 0.18, (Math.random() - 0.5) * 0.22);
+        blade.rotation.set((Math.random() - 0.5) * 0.5, Math.random() * Math.PI, (Math.random() - 0.5) * 0.5);
+        tuft.add(blade);
+      }
+      tuft.position.set(-HALF_SPAN + i * 5.25 + 1.2, -0.04, 4.05 + (i % 3) * 0.85);
+      worldGroup.add(tuft);
+      registerScroll(tuft);
+    }
+
+    // Distant Sailboats bobbing on the ocean
+    const sailboats = [];
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.5 });
+    const sailMat = new THREE.MeshStandardMaterial({ color: 0xfffdf8, roughness: 0.75, side: THREE.DoubleSide });
+    const stripeMat = new THREE.MeshStandardMaterial({ color: 0xc8453b, roughness: 0.65 });
+
+    for (let i = 0; i < 3; i++) {
+      const boat = new THREE.Group();
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.52, 0.95), hullMat);
+      hull.position.y = 0.22;
+      boat.add(hull);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.14, 0.98), stripeMat);
+      stripe.position.y = 0.36;
+      boat.add(stripe);
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 3.2, 6), postMat);
+      mast.position.set(0.1, 1.8, 0);
+      boat.add(mast);
+
+      const sailShape = new THREE.Shape();
+      sailShape.moveTo(0, 0);
+      sailShape.lineTo(1.35, 0);
+      sailShape.lineTo(0, 2.7);
+      sailShape.closePath();
+      const mainSail = new THREE.Mesh(new THREE.ShapeGeometry(sailShape), sailMat);
+      mainSail.position.set(0.14, 0.56, 0);
+      boat.add(mainSail);
+
+      const jibShape = new THREE.Shape();
+      jibShape.moveTo(0, 0);
+      jibShape.lineTo(-0.95, 0);
+      jibShape.lineTo(0, 2.25);
+      jibShape.closePath();
+      const jibSail = new THREE.Mesh(new THREE.ShapeGeometry(jibShape), sailMat);
+      jibSail.position.set(0.06, 0.62, 0);
+      boat.add(jibSail);
+
+      const s = 0.85 + i * 0.28;
+      boat.scale.setScalar(s);
+      boat.position.set(-34 + i * 32, -0.52, -(17 + i * 13));
+      worldGroup.add(boat);
+      sailboats.push({ group: boat, phase: i * 2.1, baseY: -0.52 });
+      registerScroll(boat, 0.18, 130);
+    }
+
+    // Stylized drifting 3D Clouds over the ocean sky (-Z)
+    const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0.0 });
+    for (let i = 0; i < 10; i++) {
+      const cloud = new THREE.Group();
+      const puffs = 4 + (i % 3);
+      for (let p = 0; p < puffs; p++) {
+        const rad = 1.2 + Math.sin(p * 1.4 + i) * 0.45;
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(rad, 12, 10), cloudMat);
+        puff.position.set((p - puffs / 2) * 1.25, Math.sin(p * 1.7) * 0.35, (p % 2 - 0.5) * 0.65);
+        puff.scale.set(1.25, 0.72, 0.95);
+        cloud.add(puff);
+      }
+      cloud.position.set(-64 + i * 14, 10.5 + (i % 3) * 3.2, -(18 + (i % 4) * 12));
+      worldGroup.add(cloud);
+      registerScroll(cloud, 0.12, 135);
+    }
+
+    // Distant Gliding Seagulls soaring over the ocean (-Z)
+    const seagulls = [];
+    const gullMat = new THREE.MeshStandardMaterial({ color: 0xfafaf8, roughness: 0.75 });
+    for (let i = 0; i < 4; i++) {
+      const gull = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.24, 4, 8), gullMat);
+      body.rotation.z = Math.PI / 2;
+      gull.add(body);
+
+      const wingL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.46), gullMat);
+      wingL.position.set(0, 0.02, -0.22);
+      const wingLPivot = new THREE.Group();
+      wingLPivot.add(wingL);
+      gull.add(wingLPivot);
+
+      const wingR = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, 0.46), gullMat);
+      wingR.position.set(0, 0.02, 0.22);
+      const wingRPivot = new THREE.Group();
+      wingRPivot.add(wingR);
+      gull.add(wingRPivot);
+
+      scene.add(gull);
+      seagulls.push({
+        group: gull, wingL: wingLPivot, wingR: wingRPivot,
+        orbitR: 7 + i * 3.5, centerZ: -(9 + i * 4.5), baseY: 3.4 + i * 1.1,
+        speed: 0.36 + i * 0.08, phase: i * 1.7
+      });
+    }
+
+    // =========================================================================
+    // 6. HELPER GEOMETRY & IK MATH UTILITIES
+    // =========================================================================
+    const _vA = new THREE.Vector3();
+    const _vB = new THREE.Vector3();
+    const _vDir = new THREE.Vector3();
+    const _vPerp = new THREE.Vector3();
+    const _vX = new THREE.Vector3();
+    const _vY = new THREE.Vector3();
+    const _vZ = new THREE.Vector3();
+    const _mat4 = new THREE.Matrix4();
+
+    function createTubeBetween(p1, p2, radius, mat, radialSegments = 12) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, radialSegments), mat);
+      mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      return mesh;
+    }
+
+    function solveTwoBoneIK(rootPos, targetPos, len1, len2, poleDir, outJoint) {
+      _vDir.subVectors(targetPos, rootPos);
+      let d = _vDir.length();
+      const minD = Math.abs(len1 - len2) + 0.006;
+      const maxD = len1 + len2 - 0.004;
+      if (d < 1e-5) {
+        _vDir.set(0, -1, 0);
+        d = minD;
+      } else {
+        _vDir.divideScalar(d);
+        d = THREE.MathUtils.clamp(d, minD, maxD);
+      }
+
+      const cosA = THREE.MathUtils.clamp((len1 * len1 + d * d - len2 * len2) / (2 * len1 * d), -1, 1);
+      const sinA = Math.sqrt(Math.max(0, 1 - cosA * cosA));
+
+      // Project poleDir perpendicular to _vDir
+      _vPerp.copy(poleDir).addScaledVector(_vDir, -poleDir.dot(_vDir));
+      if (_vPerp.lengthSq() < 1e-6) {
+        _vPerp.set(1, 0, 0).addScaledVector(_vDir, -_vDir.x);
+      }
+      _vPerp.normalize();
+
+      outJoint.copy(rootPos)
+        .addScaledVector(_vDir, len1 * cosA)
+        .addScaledVector(_vPerp, len1 * sinA);
+      return outJoint;
+    }
+
+    // Orient a limb whose local +Y points from p1 to p2 and local +Z faces refZ (approximate)
+    function alignSegment(obj, p1, p2, refZ) {
+      obj.position.copy(p1);
+      _vY.subVectors(p2, p1).normalize();
+      _vX.crossVectors(_vY, refZ);
+      if (_vX.lengthSq() < 1e-6) {
+        _vX.crossVectors(_vY, new THREE.Vector3(0, 0, 1));
+      }
+      _vX.normalize();
+      _vZ.crossVectors(_vX, _vY).normalize();
+      _mat4.makeBasis(_vX, _vY, _vZ);
+      obj.quaternion.setFromRotationMatrix(_mat4);
+    }
+
+    // Orient wing segments symmetrically: local +Y along bone, local +X always downward/trailing edge
+    const _downHint = new THREE.Vector3(0, -1, 0);
+    function alignWingSegment(obj, p1, p2) {
+      obj.position.copy(p1);
+      _vY.subVectors(p2, p1).normalize();
+      _vX.copy(_downHint).addScaledVector(_vY, -_downHint.dot(_vY));
+      if (_vX.lengthSq() < 1e-6) _vX.set(-1, 0, 0);
+      _vX.normalize();
+      _vZ.crossVectors(_vX, _vY).normalize();
+      _mat4.makeBasis(_vX, _vY, _vZ);
+      obj.quaternion.setFromRotationMatrix(_mat4);
+    }
+
+    // =========================================================================
+    // 7. VINTAGE COASTAL CRUISER BICYCLE (EXACT KINEMATICS)
+    // =========================================================================
+    const WHEEL_R = 0.34;
+    const CRANK_LEN = 0.135;
+    const GEAR_RATIO = 2.05;
+    const HEAD_ANGLE = 18 * Math.PI / 180;
+
+    const REAR_HUB  = new THREE.Vector3(-0.54, WHEEL_R, 0);
+    const FRONT_HUB = new THREE.Vector3( 0.575, WHEEL_R, 0);
+    const BB_POS    = new THREE.Vector3(-0.08, 0.30, 0);
+    const SEAT_TOP  = new THREE.Vector3(-0.25, 0.77, 0);
+    const HEAD_BOT  = new THREE.Vector3( 0.42, 0.68, 0);
+    const HEAD_TOP  = new THREE.Vector3(
+      HEAD_BOT.x - Math.sin(HEAD_ANGLE) * 0.18,
+      HEAD_BOT.y + Math.cos(HEAD_ANGLE) * 0.18,
+      0
+    );
+    const SADDLE_POS = new THREE.Vector3(-0.285, 0.875, 0);
+
+    // Pivot hierarchy: bikeRoot (lateral Z) -> leanPivot (roll/yaw) -> wheeliePivot (at rear ground contact) -> bikeLocal
+    const bikeRoot = new THREE.Group();
+    scene.add(bikeRoot);
+
+    const leanPivot = new THREE.Group();
+    bikeRoot.add(leanPivot);
+
+    const wheeliePivot = new THREE.Group();
+    wheeliePivot.position.set(REAR_HUB.x, 0, 0);
+    leanPivot.add(wheeliePivot);
+
+    const bikeLocal = new THREE.Group();
+    bikeLocal.position.set(-REAR_HUB.x, 0, 0);
+    wheeliePivot.add(bikeLocal);
+
+    // Bicycle PBR Materials
+    const frameMat = new THREE.MeshPhysicalMaterial({
+      color: 0xc93f36,
+      roughness: 0.24,
+      metalness: 0.32,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.14
+    });
+    const fenderMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf4ecdc,
+      roughness: 0.32,
+      metalness: 0.12,
+      clearcoat: 0.55
+    });
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xe6ecf0,
+      roughness: 0.15,
+      metalness: 0.94
+    });
+    const darkMetalMat = new THREE.MeshStandardMaterial({
+      color: 0x353b42,
+      roughness: 0.45,
+      metalness: 0.78
+    });
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x22252a,
+      roughness: 0.88,
+      metalness: 0.04
+    });
+    const whitewallMat = new THREE.MeshStandardMaterial({
+      color: 0xf3ecdc,
+      roughness: 0.72,
+      metalness: 0.02
+    });
+    const leatherMat = new THREE.MeshStandardMaterial({
+      color: 0x8d4e25,
+      roughness: 0.62,
+      metalness: 0.06
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xe0b44b,
+      roughness: 0.22,
+      metalness: 0.88
+    });
+
+    // Clickable targets list for raycasting
+    const clickableMeshes = [];
+    function tagClickable(obj, action) {
+      obj.traverse((child) => {
+        if (child.isMesh) {
+          child.userData.clickAction = action;
+          clickableMeshes.push(child);
+        }
+      });
+    }
+
+    // Build Wheel helper (tire + cream whitewalls + chrome rim + 20 spokes + hub)
+    function createWheel(isRear) {
+      const wg = new THREE.Group();
+
+      // Main rubber tire (outer radius 0.34 -> major 0.305, tube 0.035)
+      const tire = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.035, 16, 48), rubberMat);
+      tire.castShadow = true;
+      tire.receiveShadow = true;
+      wg.add(tire);
+
+      // Cream whitewall rings on both sides
+      for (const s of [-1, 1]) {
+        const ww = new THREE.Mesh(new THREE.TorusGeometry(0.292, 0.015, 10, 44), whitewallMat);
+        ww.position.z = s * 0.022;
+        wg.add(ww);
+      }
+
+      // Chrome wheel rim
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.274, 0.014, 12, 44), chromeMat);
+      wg.add(rim);
+
+      // Valve stem
+      const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.028, 6), brassMat);
+      valve.position.set(0, 0.256, 0);
+      wg.add(valve);
+
+      // Hub axle & flanges
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.09, 14), chromeMat);
+      hub.rotation.x = Math.PI / 2;
+      wg.add(hub);
+      for (const s of [-1, 1]) {
+        const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.008, 16), chromeMat);
+        flange.rotation.x = Math.PI / 2;
+        flange.position.z = s * 0.028;
+        wg.add(flange);
+      }
+
+      // Rear freewheel sprocket
+      if (isRear) {
+        const cog = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.012, 18), darkMetalMat);
+        cog.rotation.x = Math.PI / 2;
+        cog.position.z = 0.046;
+        wg.add(cog);
+      }
+
+      // 20 crossed chrome spokes
+      const spokeCount = 20;
+      const spokeGeo = new THREE.CylinderGeometry(0.0022, 0.0022, 0.268, 5);
+      for (let i = 0; i < spokeCount; i++) {
+        const a1 = (i / spokeCount) * Math.PI * 2;
+        const side = i % 2 === 0 ? 1 : -1;
+        const a2 = a1 + side * 0.26;
+        const pHub = new THREE.Vector3(Math.cos(a1) * 0.027, Math.sin(a1) * 0.027, side * 0.028);
+        const pRim = new THREE.Vector3(Math.cos(a2) * 0.272, Math.sin(a2) * 0.272, 0);
+        const dir = new THREE.Vector3().subVectors(pRim, pHub);
+        const spoke = new THREE.Mesh(spokeGeo, chromeMat);
+        spoke.scale.y = dir.length() / 0.268;
+        spoke.position.copy(pHub).add(pRim).multiplyScalar(0.5);
+        spoke.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        wg.add(spoke);
+      }
+      return wg;
+    }
+
+    // Rear wheel
+    const rearWheelGroup = createWheel(true);
+    rearWheelGroup.position.copy(REAR_HUB);
+    bikeLocal.add(rearWheelGroup);
+
+    // Main Cruiser Frame
+    const frameGroup = new THREE.Group();
+    bikeLocal.add(frameGroup);
+
+    // Head tube + brass head badge
+    frameGroup.add(createTubeBetween(HEAD_BOT, HEAD_TOP, 0.021, frameMat, 14));
+    for (const p of [HEAD_BOT, HEAD_TOP]) {
+      const lug = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.018, 14), chromeMat);
+      lug.position.copy(p);
+      lug.rotation.z = HEAD_ANGLE;
+      frameGroup.add(lug);
+    }
+
+    // Seat tube
+    frameGroup.add(createTubeBetween(BB_POS, SEAT_TOP, 0.018, frameMat, 14));
+
+    // Gently arched cruiser Top Tube (double cruiser bar look — iconic vintage!)
+    const topCurve = new THREE.QuadraticBezierCurve3(
+      SEAT_TOP.clone().add(new THREE.Vector3(0.01, -0.02, 0)),
+      new THREE.Vector3(0.08, 0.87, 0),
+      HEAD_TOP.clone().add(new THREE.Vector3(0, -0.025, 0))
+    );
+    const topTube = new THREE.Mesh(new THREE.TubeGeometry(topCurve, 20, 0.016, 12, false), frameMat);
+    topTube.castShadow = true;
+    frameGroup.add(topTube);
+
+    // Secondary slender vintage mid-arch bar
+    const midCurve = new THREE.QuadraticBezierCurve3(
+      SEAT_TOP.clone().add(new THREE.Vector3(0.03, -0.10, 0)),
+      new THREE.Vector3(0.08, 0.77, 0),
+      HEAD_TOP.clone().add(new THREE.Vector3(0.02, -0.095, 0))
+    );
+    const midTube = new THREE.Mesh(new THREE.TubeGeometry(midCurve, 18, 0.011, 10, false), frameMat);
+    midTube.castShadow = true;
+    frameGroup.add(midTube);
+
+    // Gently curved Down Tube
+    const downCurve = new THREE.QuadraticBezierCurve3(
+      BB_POS.clone(),
+      new THREE.Vector3(0.20, 0.43, 0),
+      HEAD_BOT.clone().add(new THREE.Vector3(-0.01, 0.02, 0))
+    );
+    const downTube = new THREE.Mesh(new THREE.TubeGeometry(downCurve, 20, 0.019, 12, false), frameMat);
+    downTube.castShadow = true;
+    frameGroup.add(downTube);
+
+    // Bottom Bracket Shell
+    const bbShell = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.08, 16), frameMat);
+    bbShell.rotation.x = Math.PI / 2;
+    bbShell.position.copy(BB_POS);
+    frameGroup.add(bbShell);
+
+    // Twin Chainstays & Seatstays
+    for (const s of [-1, 1]) {
+      const pBB = new THREE.Vector3(BB_POS.x, BB_POS.y, s * 0.032);
+      const pSeat = new THREE.Vector3(SEAT_TOP.x, SEAT_TOP.y - 0.03, s * 0.022);
+      const pRear = new THREE.Vector3(REAR_HUB.x, REAR_HUB.y, s * 0.056);
+      frameGroup.add(createTubeBetween(pBB, pRear, 0.010, frameMat, 10));
+      frameGroup.add(createTubeBetween(pSeat, pRear, 0.0095, frameMat, 10));
+    }
+
+    // Rear Fender (sleek curved cream metal mudguard) + chrome stays + glowing tail-light
+    const rearFender = new THREE.Mesh(
+      new THREE.TorusGeometry(0.368, 0.014, 10, 32, Math.PI * 0.88),
+      fenderMat
+    );
+    rearFender.position.copy(REAR_HUB);
+    rearFender.rotation.z = Math.PI * 0.14;
+    rearFender.scale.set(1, 1, 2.55);
+    rearFender.castShadow = true;
+    frameGroup.add(rearFender);
+
+    for (const s of [-1, 1]) {
+      frameGroup.add(createTubeBetween(
+        new THREE.Vector3(REAR_HUB.x, REAR_HUB.y, s * 0.058),
+        new THREE.Vector3(REAR_HUB.x - 0.34, REAR_HUB.y + 0.12, s * 0.026),
+        0.0035, chromeMat, 6
+      ));
+    }
+
+    const tailLightMat = new THREE.MeshStandardMaterial({
+      color: 0xcc1d1d,
+      emissive: 0xff2218,
+      emissiveIntensity: 0.35,
+      roughness: 0.2
+    });
+    const tailLight = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.026, 12), tailLightMat);
+    tailLight.position.set(REAR_HUB.x - 0.36, REAR_HUB.y + 0.14, 0);
+    tailLight.rotation.z = Math.PI / 2 - 0.35;
+    frameGroup.add(tailLight);
+
+    // Chrome Seatpost & Sprung Leather Cruiser Saddle
+    const seatClamp = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.024, 14), chromeMat);
+    seatClamp.position.copy(SEAT_TOP);
+    seatClamp.rotation.z = 0.34;
+    frameGroup.add(seatClamp);
+
+    frameGroup.add(createTubeBetween(SEAT_TOP, SADDLE_POS.clone().add(new THREE.Vector3(0, -0.02, 0)), 0.013, chromeMat, 12));
+
+    const saddleGroup = new THREE.Group();
+    saddleGroup.position.copy(SADDLE_POS);
+    frameGroup.add(saddleGroup);
+
+    // Sculpted cruiser leather saddle cushion
+    const saddleSeat = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), leatherMat);
+    saddleSeat.scale.set(1.22, 0.34, 1.08);
+    saddleSeat.position.set(-0.01, 0.01, 0);
+    saddleSeat.castShadow = true;
+    saddleGroup.add(saddleSeat);
+
+    const saddleNose = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.052, 6, 10), leatherMat);
+    saddleNose.rotation.z = Math.PI / 2 - 0.05;
+    saddleNose.position.set(0.055, 0.006, 0);
+    saddleGroup.add(saddleNose);
+
+    // Twin coiled chrome saddle springs
+    for (const s of [-1, 1]) {
+      const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.018, 0.052, 10), chromeMat);
+      spring.position.set(-0.065, -0.032, s * 0.058);
+      saddleGroup.add(spring);
+    }
+
+    // =========================================================================
+    // 8. DRIVETRAIN: CHAINRING, CRANKS, PEDALS & ANIMATED CHAIN
+    // =========================================================================
+    const crankGroup = new THREE.Group();
+    crankGroup.position.copy(BB_POS);
+    bikeLocal.add(crankGroup);
+
+    // Chainring + spider spokes on right side (+Z)
+    const chainring = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.009, 8, 28), chromeMat);
+    chainring.position.z = 0.052;
+    crankGroup.add(chainring);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.082, 0.012, 0.005), chromeMat);
+      spoke.position.set(Math.cos(a) * 0.044, Math.sin(a) * 0.044, 0.052);
+      spoke.rotation.z = a;
+      crankGroup.add(spoke);
+    }
+
+    // Painted vintage chain guard (on frameGroup so it stays fixed)
+    const chainGuard = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.058, 0.012), fenderMat);
+    chainGuard.position.set(-0.30, 0.365, 0.068);
+    chainGuard.rotation.z = -0.085;
+    frameGroup.add(chainGuard);
+
+    // Left & Right Crank Arms + Counter-Rotated Pedals + Anchor Nodes
+    function createPedalSide(sideSign, angleOffset) {
+      const armPivot = new THREE.Group();
+      armPivot.rotation.z = angleOffset;
+      crankGroup.add(armPivot);
+
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(CRANK_LEN, 0.022, 0.012), chromeMat);
+      arm.position.set(CRANK_LEN * 0.5, 0, sideSign * 0.072);
+      arm.castShadow = true;
+      armPivot.add(arm);
+
+      const pedalPivot = new THREE.Group();
+      pedalPivot.position.set(CRANK_LEN, 0, sideSign * 0.135);
+      armPivot.add(pedalPivot);
+
+      const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.085, 8), chromeMat);
+      spindle.rotation.x = Math.PI / 2;
+      spindle.position.z = -sideSign * 0.022;
+      pedalPivot.add(spindle);
+
+      const block = new THREE.Mesh(new THREE.BoxGeometry(0.088, 0.020, 0.072), rubberMat);
+      block.castShadow = true;
+      pedalPivot.add(block);
+
+      // Amber side reflector on pedal
+      const refl = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.008, 0.076), brassMat);
+      pedalPivot.add(refl);
+
+      // Anchor right on top surface of pedal (offset slightly back so ball of webbed foot presses pedal center)
+      const footAnchor = new THREE.Object3D();
+      footAnchor.position.set(-0.022, 0.014, 0);
+      pedalPivot.add(footAnchor);
+
+      return { armPivot, pedalPivot, footAnchor };
+    }
+
+    const rightPedal = createPedalSide( 1, 0);
+    const leftPedal  = createPedalSide(-1, Math.PI);
+
+    // Animated bicycle chain beads running between BB chainring and rear cog
+    const chainLinks = [];
+    const linkGeo = new THREE.BoxGeometry(0.018, 0.009, 0.009);
+    const CHAIN_COUNT = 34;
+    const chainR1 = 0.086; // front chainring
+    const chainR2 = 0.044; // rear cog
+    const chainGroup = new THREE.Group();
+    chainGroup.position.z = 0.049;
+    bikeLocal.add(chainGroup);
+    for (let i = 0; i < CHAIN_COUNT; i++) {
+      const m = new THREE.Mesh(linkGeo, darkMetalMat);
+      chainGroup.add(m);
+      chainLinks.push(m);
+    }
+
+    function updateChain(phase) {
+      // Closed path loop: top tangent -> front arc -> bottom tangent -> rear arc
+      const dx = BB_POS.x - REAR_HUB.x;
+      const dy = BB_POS.y - REAR_HUB.y;
+      const dist = Math.hypot(dx, dy);
+      const baseAngle = Math.atan2(dy, dx);
+      const topLen = dist;
+      const frontArc = Math.PI * chainR1;
+      const botLen = dist;
+      const rearArc = Math.PI * chainR2;
+      const total = topLen + frontArc + botLen + rearArc;
+
+      for (let i = 0; i < CHAIN_COUNT; i++) {
+        let s = (((i / CHAIN_COUNT) * total - phase) % total + total) % total;
+        let x, y, ang;
+        if (s < topLen) {
+          const t = s / topLen;
+          x = THREE.MathUtils.lerp(REAR_HUB.x, BB_POS.x, t);
+          y = THREE.MathUtils.lerp(REAR_HUB.y + chainR2, BB_POS.y + chainR1, t);
+          ang = Math.atan2((BB_POS.y + chainR1) - (REAR_HUB.y + chainR2), dx);
+        } else if (s < topLen + frontArc) {
+          const t = (s - topLen) / frontArc;
+          const a = Math.PI * 0.5 - t * Math.PI;
+          x = BB_POS.x + Math.cos(a) * chainR1;
+          y = BB_POS.y + Math.sin(a) * chainR1;
+          ang = a - Math.PI * 0.5;
+        } else if (s < topLen + frontArc + botLen) {
+          const t = (s - topLen - frontArc) / botLen;
+          x = THREE.MathUtils.lerp(BB_POS.x, REAR_HUB.x, t);
+          y = THREE.MathUtils.lerp(BB_POS.y - chainR1, REAR_HUB.y - chainR2, t);
+          ang = Math.atan2((REAR_HUB.y - chainR2) - (BB_POS.y - chainR1), -dx);
+        } else {
+          const t = (s - topLen - frontArc - botLen) / rearArc;
+          const a = -Math.PI * 0.5 - t * Math.PI;
+          x = REAR_HUB.x + Math.cos(a) * chainR2;
+          y = REAR_HUB.y + Math.sin(a) * chainR2;
+          ang = a - Math.PI * 0.5;
+        }
+        chainLinks[i].position.set(x, y, 0);
+        chainLinks[i].rotation.z = ang;
+      }
+    }
+    updateChain(0);
+
+    // =========================================================================
+    // 9. STEERING ASSEMBLY: FORK, FRONT WHEEL, HANDLEBARS, BELL, LAMP & BASKET
+    // =========================================================================
+    const steerPivot = new THREE.Group();
+    steerPivot.position.copy(HEAD_BOT);
+    steerPivot.rotation.z = HEAD_ANGLE; // Local +Y aligns exactly along head tube axis
+    bikeLocal.add(steerPivot);
+
+    const steerGroup = new THREE.Group();
+    steerPivot.add(steerGroup);
+
+    // Compute exact front hub in steerGroup local coordinates so tire touches y = 0.000
+    const dFrontX = FRONT_HUB.x - HEAD_BOT.x;
+    const dFrontY = FRONT_HUB.y - HEAD_BOT.y;
+    const cosH = Math.cos(HEAD_ANGLE);
+    const sinH = Math.sin(HEAD_ANGLE);
+    const localFrontHub = new THREE.Vector3(
+       dFrontX * cosH + dFrontY * sinH,
+      -dFrontX * sinH + dFrontY * cosH,
+      0
+    );
+
+    // Front Wheel
+    const frontWheelGroup = createWheel(false);
+    frontWheelGroup.position.copy(localFrontHub);
+    steerGroup.add(frontWheelGroup);
+
+    // Fork crown & twin curved fork blades
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.026, 0.115), chromeMat);
+    crown.position.set(0, -0.015, 0);
+    steerGroup.add(crown);
+
+    for (const s of [-1, 1]) {
+      const bladeCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(0, -0.015, s * 0.048),
+        new THREE.Vector3(0.008, localFrontHub.y * 0.62, s * 0.052),
+        new THREE.Vector3(localFrontHub.x, localFrontHub.y, s * 0.052)
+      );
+      const blade = new THREE.Mesh(new THREE.TubeGeometry(bladeCurve, 14, 0.012, 10, false), frameMat);
+      blade.castShadow = true;
+      steerGroup.add(blade);
+    }
+
+    // Front Fender + chrome stays
+    const frontFender = new THREE.Mesh(
+      new THREE.TorusGeometry(0.368, 0.014, 10, 28, Math.PI * 0.72),
+      fenderMat
+    );
+    frontFender.position.copy(localFrontHub);
+    frontFender.rotation.z = Math.PI * 0.25 - HEAD_ANGLE;
+    frontFender.scale.set(1, 1, 2.55);
+    frontFender.castShadow = true;
+    steerGroup.add(frontFender);
+
+    for (const s of [-1, 1]) {
+      steerGroup.add(createTubeBetween(
+        new THREE.Vector3(localFrontHub.x, localFrontHub.y, s * 0.056),
+        new THREE.Vector3(localFrontHub.x - 0.28, localFrontHub.y - 0.18, s * 0.026),
+        0.0032, chromeMat, 6
+      ));
+    }
+
+    // Stem + Swept-back Cruiser Handlebars
+    const stemTopY = 0.305;
+    steerGroup.add(createTubeBetween(new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(0, stemTopY, 0), 0.012, chromeMat, 12));
+    const stemNeck = createTubeBetween(new THREE.Vector3(0, stemTopY, 0), new THREE.Vector3(0.042, stemTopY + 0.005, 0), 0.013, chromeMat, 12);
+    steerGroup.add(stemNeck);
+
+    // Convert desired grip world/bikeLocal position (0.145, 0.985, ±0.255) into steerGroup local space
+    function bikeLocalToSteerLocal(p) {
+      const dx = p.x - HEAD_BOT.x;
+      const dy = p.y - HEAD_BOT.y;
+      return new THREE.Vector3(dx * cosH + dy * sinH, -dx * sinH + dy * cosH, p.z);
+    }
+
+    const stemCenterLocal = new THREE.Vector3(0.042, stemTopY + 0.005, 0);
+    const gripLeftLocal  = bikeLocalToSteerLocal(new THREE.Vector3(0.145, 0.985, -0.255));
+    const gripRightLocal = bikeLocalToSteerLocal(new THREE.Vector3(0.145, 0.985,  0.255));
+
+    const handleBarCurve = new THREE.CatmullRomCurve3([
+      gripLeftLocal,
+      new THREE.Vector3(0.015, stemTopY + 0.06, -0.24),
+      new THREE.Vector3(0.045, stemTopY + 0.02, -0.10),
+      stemCenterLocal,
+      new THREE.Vector3(0.045, stemTopY + 0.02,  0.10),
+      new THREE.Vector3(0.015, stemTopY + 0.06,  0.24),
+      gripRightLocal
+    ]);
+    const handleBarMesh = new THREE.Mesh(new THREE.TubeGeometry(handleBarCurve, 36, 0.011, 10, false), chromeMat);
+    handleBarMesh.castShadow = true;
+    steerGroup.add(handleBarMesh);
+
+    // Leather Grips & Grip Anchor Nodes for Wing IK
+    function createGrip(gripPt, curveMidPt, sideSign) {
+      const dir = new THREE.Vector3().subVectors(gripPt, curveMidPt).normalize();
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0165, 0.105, 12), leatherMat);
+      grip.position.copy(gripPt).addScaledVector(dir, -0.032);
+      grip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      grip.castShadow = true;
+      steerGroup.add(grip);
+
+      // Chrome end-cap
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.0165, 10, 8), chromeMat);
+      cap.position.copy(gripPt).addScaledVector(dir, 0.02);
+      steerGroup.add(cap);
+
+      // Brake lever
+      const lever = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.075, 0.014), chromeMat);
+      lever.position.copy(gripPt).add(new THREE.Vector3(0.035, -0.02, -sideSign * 0.055));
+      lever.rotation.z = -0.35;
+      steerGroup.add(lever);
+
+      const anchor = new THREE.Object3D();
+      anchor.position.copy(gripPt).addScaledVector(dir, -0.025);
+      steerGroup.add(anchor);
+      return anchor;
+    }
+
+    const leftGripAnchor  = createGrip(gripLeftLocal,  new THREE.Vector3(0.015, stemTopY + 0.06, -0.24), -1);
+    const rightGripAnchor = createGrip(gripRightLocal, new THREE.Vector3(0.015, stemTopY + 0.06,  0.24),  1);
+
+    // Interactive Brass Bicycle Bell (right handlebar)
+    const bellGroup = new THREE.Group();
+    bellGroup.position.set(0.032, stemTopY + 0.052, 0.165);
+    steerGroup.add(bellGroup);
+
+    const bellBase = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.014, 16), darkMetalMat);
+    bellGroup.add(bellBase);
+    const bellDome = new THREE.Mesh(new THREE.SphereGeometry(0.029, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), brassMat);
+    bellDome.position.y = 0.006;
+    bellDome.castShadow = true;
+    bellGroup.add(bellDome);
+    const bellButton = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.01, 10), chromeMat);
+    bellButton.position.y = 0.036;
+    bellGroup.add(bellButton);
+
+    const bellStriker = new THREE.Group();
+    bellStriker.position.set(-0.025, 0.004, 0);
+    const strikerArm = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.006, 0.01), chromeMat);
+    strikerArm.position.x = -0.012;
+    bellStriker.add(strikerArm);
+    bellGroup.add(bellStriker);
+    tagClickable(bellGroup, 'bell');
+
+    // Visual expanding sound rings for bell
+    const bellRings = [];
+    for (let i = 0; i < 3; i++) {
+      const rm = new THREE.MeshBasicMaterial({ color: 0xffdf7a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.04, 0.052, 24), rm);
+      bellGroup.add(ring);
+      bellRings.push({ mesh: ring, mat: rm, life: 0 });
+    }
+
+    // Vintage Chrome Bullet Headlamp (mounted on front fork crown)
+    const lampGroup = new THREE.Group();
+    lampGroup.position.set(0.068, 0.022, 0);
+    lampGroup.rotation.z = -HEAD_ANGLE; // keep headlamp pointing horizontally forward!
+    steerGroup.add(lampGroup);
+
+    const lampBody = new THREE.Mesh(new THREE.SphereGeometry(0.042, 16, 12), chromeMat);
+    lampBody.scale.set(1.45, 0.96, 0.96);
+    lampBody.castShadow = true;
+    lampGroup.add(lampBody);
+
+    const lampVisor = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.043, 0.032, 16, 1, true, -Math.PI * 0.5, Math.PI), chromeMat);
+    lampVisor.rotation.z = Math.PI / 2;
+    lampVisor.position.set(0.042, 0.006, 0);
+    lampGroup.add(lampVisor);
+
+    const lampLensMat = new THREE.MeshStandardMaterial({
+      color: 0xfff8df,
+      emissive: 0xffe296,
+      emissiveIntensity: 0.2,
+      roughness: 0.15
+    });
+    const lampLens = new THREE.Mesh(new THREE.CircleGeometry(0.037, 16), lampLensMat);
+    lampLens.rotation.y = Math.PI / 2;
+    lampLens.position.set(0.052, 0, 0);
+    lampGroup.add(lampLens);
+
+    // Soft feathered volumetric headlamp light cone (GLSL fade along length & grazing edges)
+    const headlampBeamUniforms = {
+      uOpacity: { value: 0.0 },
+      uColor: { value: new THREE.Color(0xffe7a8) }
+    };
+    const headlampBeamMat = new THREE.ShaderMaterial({
+      uniforms: headlampBeamUniforms,
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          vNormalV = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uOpacity;
+        uniform vec3 uColor;
+        varying vec2 vUv;
+        varying vec3 vNormalV;
+        varying vec3 vViewPos;
+        void main() {
+          // vUv.y = 1 at cone apex (near lamp), 0 at far wide end
+          float axial = smoothstep(0.0, 0.78, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+          float edge = pow(abs(dot(normalize(vNormalV), normalize(vViewPos))), 2.1);
+          float alpha = axial * edge * uOpacity;
+          gl_FragColor = vec4(uColor, alpha);
+        }
+      `
+    });
+    const beamCone = new THREE.Mesh(new THREE.ConeGeometry(0.68, 3.2, 24, 1, true), headlampBeamMat);
+    beamCone.rotation.z = Math.PI / 2 + 0.18;
+    beamCone.position.set(1.66, -0.28, 0);
+    lampGroup.add(beamCone);
+
+    const headSpot = new THREE.SpotLight(0xffe4a0, 0, 14, Math.PI * 0.25, 0.65, 1.5);
+    headSpot.position.set(0.06, 0, 0);
+    const spotTarget = new THREE.Object3D();
+    spotTarget.position.set(3.8, -0.68, 0);
+    lampGroup.add(spotTarget);
+    headSpot.target = spotTarget;
+    lampGroup.add(headSpot);
+
+    // Woven Wicker Front Basket with 2 Fresh Coastal Fish!
+    const basketGroup = new THREE.Group();
+    basketGroup.position.set(0.145, 0.195, 0);
+    basketGroup.rotation.z = -HEAD_ANGLE; // keep basket level!
+    steerGroup.add(basketGroup);
+
+    const wickerTex = createWickerTexture();
+    const wickerMat = new THREE.MeshStandardMaterial({
+      map: wickerTex,
+      roughness: 0.9,
+      metalness: 0.02,
+      side: THREE.DoubleSide
+    });
+    const basketRimMat = new THREE.MeshStandardMaterial({ color: 0x8f5e2e, roughness: 0.85 });
+
+    // Open-top tapered rectangular wicker basket built cleanly from walls + floor + rim
+    const bw = 0.21, bh = 0.19, bd = 0.27;
+    const basketFloor = new THREE.Mesh(new THREE.BoxGeometry(bw * 0.84, 0.015, bd * 0.84), wickerMat);
+    basketFloor.position.y = -bh * 0.5;
+    basketFloor.castShadow = true;
+    basketGroup.add(basketFloor);
+
+    const wallConfigs = [
+      { pos: [ bw * 0.46, 0, 0], rot: [0, 0, -0.09], size: [0.016, bh, bd * 0.94] },
+      { pos: [-bw * 0.46, 0, 0], rot: [0, 0,  0.09], size: [0.016, bh, bd * 0.94] },
+      { pos: [0, 0,  bd * 0.46], rot: [ 0.09, 0, 0], size: [bw * 0.94, bh, 0.016] },
+      { pos: [0, 0, -bd * 0.46], rot: [-0.09, 0, 0], size: [bw * 0.94, bh, 0.016] }
+    ];
+    for (const wc of wallConfigs) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(...wc.size), wickerMat);
+      wall.position.set(...wc.pos);
+      wall.rotation.set(...wc.rot);
+      wall.castShadow = true;
+      basketGroup.add(wall);
+    }
+
+    // Thick braided basket rim
+    const rimBars = [
+      { pos: [ bw * 0.5, bh * 0.5, 0], size: [0.024, 0.024, bd + 0.01] },
+      { pos: [-bw * 0.5, bh * 0.5, 0], size: [0.024, 0.024, bd + 0.01] },
+      { pos: [0, bh * 0.5,  bd * 0.5], size: [bw + 0.01, 0.024, 0.024] },
+      { pos: [0, bh * 0.5, -bd * 0.5], size: [bw + 0.01, 0.024, 0.024] }
+    ];
+    for (const rb of rimBars) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(...rb.size), basketRimMat);
+      b.position.set(...rb.pos);
+      basketGroup.add(b);
+    }
+
+    // Two glossy silver-blue fish peeking out of the basket
+    const basketFishes = [];
+    const fishBodyMat = new THREE.MeshPhysicalMaterial({ color: 0x5c96b8, roughness: 0.18, metalness: 0.55, clearcoat: 0.9 });
+    const fishBellyMat = new THREE.MeshStandardMaterial({ color: 0xe6eff4, roughness: 0.25, metalness: 0.4 });
+    const fishEyeMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.1 });
+
+    function createFish(scale = 1.0) {
+      const fg = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), fishBodyMat);
+      body.scale.set(2.4, 0.88, 0.52);
+      fg.add(body);
+
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.033, 10, 8), fishBellyMat);
+      belly.scale.set(2.1, 0.55, 0.54);
+      belly.position.y = -0.012;
+      fg.add(belly);
+
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.055, 4), fishBodyMat);
+      tail.rotation.z = -Math.PI / 2;
+      tail.scale.set(1, 1, 0.3);
+      tail.position.x = -0.095;
+      fg.add(tail);
+
+      for (const s of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 8), fishEyeMat);
+        eye.position.set(0.055, 0.007, s * 0.015);
+        fg.add(eye);
+      }
+      fg.scale.setScalar(scale);
+      return fg;
+    }
+
+    const fish1 = createFish(1.05);
+    fish1.position.set(0.02, 0.08, -0.055);
+    fish1.rotation.set(0.18, 0.35, -0.78);
+    basketGroup.add(fish1);
+    basketFishes.push({ mesh: fish1, baseY: 0.08, baseRotZ: -0.78, phase: 0 });
+
+    const fish2 = createFish(0.92);
+    fish2.position.set(-0.015, 0.065, 0.055);
+    fish2.rotation.set(-0.14, -0.42, -0.62);
+    basketGroup.add(fish2);
+    basketFishes.push({ mesh: fish2, baseY: 0.065, baseRotZ: -0.62, phase: 1.9 });
+
+    tagClickable(basketGroup, 'fish');
+
+    // Chrome mounting struts & handlebar straps holding the wicker basket cleanly to the fork & stem
+    for (const s of [-1, 1]) {
+      // Lower diagonal chrome support rods from fork crown to basket bottom
+      steerGroup.add(createTubeBetween(
+        new THREE.Vector3(0.01, -0.01, s * 0.045),
+        new THREE.Vector3(0.16, 0.11, s * 0.095),
+        0.0045, chromeMat, 6
+      ));
+      // Upper leather mounting straps from basket back to handlebar
+      steerGroup.add(createTubeBetween(
+        new THREE.Vector3(0.042, stemTopY + 0.018, s * 0.095),
+        new THREE.Vector3(0.072, 0.28, s * 0.095),
+        0.006, leatherMat, 6
+      ));
+    }
+
+    // =========================================================================
+    // 10. THE PELICAN — ANATOMICALLY EXPRESSIVE 3D CHARACTER WITH FULL 2-BONE IK
+    // =========================================================================
+    const pelicanGroup = new THREE.Group();
+    bikeLocal.add(pelicanGroup);
+
+    // Pelican Materials (American White Pelican palette: creamy white, warm gold-orange bill/pouch/feet, crisp charcoal wingtips)
+    const featherWhiteMat = new THREE.MeshStandardMaterial({
+      color: 0xfbf8f1,
+      roughness: 0.72,
+      metalness: 0.02
+    });
+    const featherCreamMat = new THREE.MeshStandardMaterial({
+      color: 0xf2e9d8,
+      roughness: 0.78,
+      metalness: 0.01
+    });
+    const featherBlackMat = new THREE.MeshStandardMaterial({
+      color: 0x262b33,
+      roughness: 0.68,
+      metalness: 0.05
+    });
+    const beakUpperMat = new THREE.MeshStandardMaterial({
+      color: 0xf5b342,
+      roughness: 0.38,
+      metalness: 0.04
+    });
+    const beakHookMat = new THREE.MeshStandardMaterial({
+      color: 0xe36226,
+      roughness: 0.32,
+      metalness: 0.05
+    });
+    const pouchMat = new THREE.MeshPhysicalMaterial({
+      color: 0xf08c2b,
+      roughness: 0.44,
+      metalness: 0.02,
+      sheen: 0.45,
+      sheenColor: new THREE.Color(0xffcf82),
+      side: THREE.DoubleSide
+    });
+    const mouthInnerMat = new THREE.MeshStandardMaterial({
+      color: 0xd96b59,
+      roughness: 0.55,
+      side: THREE.DoubleSide
+    });
+    const footOrangeMat = new THREE.MeshStandardMaterial({
+      color: 0xea7824,
+      roughness: 0.52,
+      metalness: 0.02
+    });
+    const webMembraneMat = new THREE.MeshStandardMaterial({
+      color: 0xf28d38,
+      roughness: 0.48,
+      side: THREE.DoubleSide
+    });
+    const eyeRingMat = new THREE.MeshStandardMaterial({ color: 0xf5c97a, roughness: 0.6 });
+    const eyeBlackMat = new THREE.MeshPhysicalMaterial({ color: 0x101318, roughness: 0.06, clearcoat: 1.0 });
+    const eyeGlintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+    // Body pivot nestled comfortably onto the leather cruiser saddle
+    const pelicanBodyPivot = new THREE.Group();
+    pelicanBodyPivot.position.set(SADDLE_POS.x + 0.015, SADDLE_POS.y - 0.018, 0);
+    pelicanGroup.add(pelicanBodyPivot);
+
+    // Sculpted teardrop pelican torso using smooth LatheGeometry rotated along spine
+    const bodyProfile = [
+      new THREE.Vector2(0.001, -0.25),
+      new THREE.Vector2(0.085, -0.22),
+      new THREE.Vector2(0.155, -0.14),
+      new THREE.Vector2(0.182, -0.02),
+      new THREE.Vector2(0.175,  0.11),
+      new THREE.Vector2(0.142,  0.22),
+      new THREE.Vector2(0.095,  0.30),
+      new THREE.Vector2(0.048,  0.35),
+      new THREE.Vector2(0.001,  0.37)
+    ];
+    const torsoGeo = new THREE.LatheGeometry(bodyProfile, 24);
+    const torsoMesh = new THREE.Mesh(torsoGeo, featherWhiteMat);
+    torsoMesh.scale.set(1.06, 1.0, 0.92);
+    torsoMesh.position.set(0.03, 0.16, 0);
+    torsoMesh.rotation.z = -0.58; // leans comfortably forward ~33 deg like an eager cyclist!
+    torsoMesh.castShadow = true;
+    torsoMesh.receiveShadow = true;
+    pelicanBodyPivot.add(torsoMesh);
+
+    // Soft warm cream breast plumage cushion
+    const breast = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 14), featherCreamMat);
+    breast.scale.set(1.02, 1.12, 0.88);
+    breast.position.set(0.11, 0.17, 0);
+    breast.castShadow = true;
+    pelicanBodyPivot.add(breast);
+
+    // Layered Fan Tail Feathers (7 sculpted feathers with charcoal tips)
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(-0.17, 0.05, 0);
+    pelicanBodyPivot.add(tailPivot);
+
+    for (let i = -3; i <= 3; i++) {
+      const f = new THREE.Group();
+      f.rotation.y = i * 0.13;
+      f.rotation.z = 0.22 - Math.abs(i) * 0.03;
+
+      const mainFeather = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), i % 2 === 0 ? featherWhiteMat : featherCreamMat);
+      mainFeather.scale.set(2.8, 0.28, 0.82);
+      mainFeather.position.set(-0.085, 0, 0);
+      mainFeather.castShadow = true;
+      f.add(mainFeather);
+
+      const darkTip = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), featherBlackMat);
+      darkTip.scale.set(1.6, 0.26, 0.68);
+      darkTip.position.set(-0.165, 0.002, 0);
+      f.add(darkTip);
+
+      tailPivot.add(f);
+    }
+
+    // Soft neck-to-chest plumage collar (seamless transition from S-neck into torso)
+    const neckCollar = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), featherWhiteMat);
+    neckCollar.scale.set(1.02, 1.18, 0.94);
+    neckCollar.position.set(0.14, 0.295, 0);
+    neckCollar.castShadow = true;
+    pelicanBodyPivot.add(neckCollar);
+
+    // Feathered Hip / Drumstick Blends tucked naturally into lower flanks
+    const hipLocalLeft  = new THREE.Vector3(0.01, -0.018, -0.118);
+    const hipLocalRight = new THREE.Vector3(0.01, -0.018,  0.118);
+    for (const hPos of [hipLocalLeft, hipLocalRight]) {
+      const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), featherWhiteMat);
+      tuft.scale.set(1.08, 1.12, 0.72);
+      tuft.position.copy(hPos).add(new THREE.Vector3(-0.01, 0.032, 0));
+      pelicanBodyPivot.add(tuft);
+    }
+
+    // Shoulder anchors inside pelicanBodyPivot
+    const shoulderLocalLeft  = new THREE.Vector3(0.105, 0.245, -0.148);
+    const shoulderLocalRight = new THREE.Vector3(0.105, 0.245,  0.148);
+
+    // =========================================================================
+    // 10A. ICONIC S-CURVED NECK, EXPRESSIVE HEAD, CREST & GIANT GULAR POUCH BILL
+    // =========================================================================
+    const neckBasePivot = new THREE.Group();
+    neckBasePivot.position.set(0.165, 0.315, 0);
+    pelicanBodyPivot.add(neckBasePivot);
+
+    // Graceful S-curved neck tube (built smoothly via TubeGeometry with slight radius taper)
+    const neckCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.01, -0.04, 0),
+      new THREE.Vector3(-0.035, 0.08, 0),
+      new THREE.Vector3(-0.055, 0.21, 0),
+      new THREE.Vector3(-0.012, 0.32, 0),
+      new THREE.Vector3( 0.035, 0.38, 0)
+    ]);
+    const neckGeo = new THREE.TubeGeometry(neckCurve, 22, 0.064, 14, false);
+    const nPos = neckGeo.attributes.position;
+    for (let i = 0; i < nPos.count; i++) {
+      const vy = nPos.getY(i);
+      const t = THREE.MathUtils.clamp((vy + 0.04) / 0.42, 0, 1);
+      const pt = neckCurve.getPoint(t);
+      const rScale = THREE.MathUtils.lerp(1.38, 0.84, Math.pow(t, 0.75));
+      nPos.setX(i, pt.x + (nPos.getX(i) - pt.x) * rScale);
+      nPos.setZ(i, pt.z + (nPos.getZ(i) - pt.z) * rScale);
+    }
+    neckGeo.computeVertexNormals();
+    const neckMesh = new THREE.Mesh(neckGeo, featherWhiteMat);
+    neckMesh.castShadow = true;
+    neckBasePivot.add(neckMesh);
+
+    // Head Pivot mounted cleanly at top of S-neck
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0.038, 0.385, 0);
+    neckBasePivot.add(headPivot);
+
+    // Head cranium
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.088, 20, 16), featherWhiteMat);
+    cranium.scale.set(1.18, 0.96, 0.92);
+    cranium.castShadow = true;
+    headPivot.add(cranium);
+
+    // Cheek/brow transition into bill base
+    const forehead = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), featherWhiteMat);
+    forehead.position.set(0.055, -0.005, 0);
+    forehead.scale.set(1.1, 0.88, 0.82);
+    headPivot.add(forehead);
+
+    // Tousled Nape Crest Feathers (flutter in the sea breeze!)
+    const crestGroup = new THREE.Group();
+    crestGroup.position.set(-0.078, 0.048, 0);
+    headPivot.add(crestGroup);
+    const crestFeathers = [];
+    for (let i = 0; i < 5; i++) {
+      const cf = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.095 - i * 0.008, 7), i % 2 === 0 ? featherWhiteMat : featherCreamMat);
+      cf.rotation.z = Math.PI * 0.52 + (i - 2) * 0.14;
+      cf.rotation.y = (i - 2) * 0.15;
+      cf.position.set(-0.025, -i * 0.012, (i - 2) * 0.012);
+      crestGroup.add(cf);
+      crestFeathers.push(cf);
+    }
+
+    // Lively Eyes with Bare Yellow-Peach Orbital Ring, Catchlights & Animated Eyelids
+    const eyelids = [];
+    for (const s of [-1, 1]) {
+      const eyeGroup = new THREE.Group();
+      eyeGroup.position.set(0.038, 0.024, s * 0.068);
+      eyeGroup.rotation.y = s * 0.30;
+      headPivot.add(eyeGroup);
+
+      // Bare orbital skin ring
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0065, 8, 18), eyeRingMat);
+      ring.rotation.y = Math.PI / 2;
+      eyeGroup.add(ring);
+
+      // Glossy dark eyeball
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 16, 12), eyeBlackMat);
+      eyeGroup.add(eye);
+
+      // Crisp double specular catchlights
+      const glint = new THREE.Mesh(new THREE.SphereGeometry(0.0072, 8, 8), eyeGlintMat);
+      glint.position.set(0.015, 0.010, s * 0.014);
+      eyeGroup.add(glint);
+      const glint2 = new THREE.Mesh(new THREE.SphereGeometry(0.0036, 6, 6), eyeGlintMat);
+      glint2.position.set(0.016, -0.007, s * 0.015);
+      eyeGroup.add(glint2);
+
+      // Eyelid hemisphere that rotates down to blink
+      const lid = new THREE.Mesh(
+        new THREE.SphereGeometry(0.0265, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+        featherWhiteMat
+      );
+      lid.rotation.x = s > 0 ? 0.05 : -0.05;
+      lid.scale.set(1.05, 0.05, 1.05);
+      lid.position.y = 0.013;
+      eyeGroup.add(lid);
+      eyelids.push(lid);
+    }
+
+    // ---- Sculpted Iconic Upper Pelican Bill (flat culmen ridge + hooked nail tip) ----
+    function buildUpperBeakGeometry() {
+      const len = 0.42;
+      const segU = 22, segV = 14;
+      const positions = [];
+      const indices = [];
+
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = iu / segU;
+        const x = u * len;
+        // Slight graceful downward curve at tip
+        const baseY = -0.012 * Math.pow(u, 1.8) - (u > 0.88 ? Math.pow((u - 0.88) / 0.12, 2) * 0.022 : 0);
+        // Width tapers smoothly from broad base to rounded spatula tip
+        const halfW = 0.054 * (1 - 0.58 * u) * Math.pow(Math.sin(Math.min(1, (1 - u) * 7.5) * Math.PI * 0.5), 0.35);
+        // Height tapers gracefully
+        const roofH = 0.044 * Math.pow(1 - u, 0.72) + 0.008;
+
+        for (let iv = 0; iv <= segV; iv++) {
+          const v = iv / segV; // 0 -> PI across top arch from -Z to +Z
+          const ang = v * Math.PI;
+          const z = -Math.cos(ang) * halfW;
+          const y = baseY + Math.sin(ang) * roofH;
+          positions.push(x, y, z);
+        }
+      }
+      for (let iu = 0; iu < segU; iu++) {
+        for (let iv = 0; iv < segV; iv++) {
+          const a = iu * (segV + 1) + iv;
+          const b = (iu + 1) * (segV + 1) + iv;
+          const c = (iu + 1) * (segV + 1) + (iv + 1);
+          const d = iu * (segV + 1) + (iv + 1);
+          indices.push(a, d, b);
+          indices.push(b, d, c);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const upperBeakGroup = new THREE.Group();
+    upperBeakGroup.position.set(0.068, -0.004, 0);
+    upperBeakGroup.rotation.z = -0.10; // slight friendly downward tilt
+    headPivot.add(upperBeakGroup);
+
+    const upperBeakMesh = new THREE.Mesh(buildUpperBeakGeometry(), beakUpperMat);
+    upperBeakMesh.castShadow = true;
+    upperBeakGroup.add(upperBeakMesh);
+
+    // Subtle raised dorsal ridge (culmen) + red-orange hooked tip (unguis)
+    const ridgeCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0.0, 0.044, 0),
+      new THREE.Vector3(0.21, 0.024, 0),
+      new THREE.Vector3(0.415, -0.024, 0)
+    );
+    const ridgeMesh = new THREE.Mesh(new THREE.TubeGeometry(ridgeCurve, 18, 0.011, 8, false), beakUpperMat);
+    upperBeakGroup.add(ridgeMesh);
+
+    const hookCurve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0.382, -0.010, 0),
+      new THREE.Vector3(0.428, -0.018, 0),
+      new THREE.Vector3(0.422, -0.052, 0)
+    );
+    const hookMesh = new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 12, 0.0135, 8, false), beakHookMat);
+    upperBeakGroup.add(hookMesh);
+
+    // Upper inner palate plate (visible when mouth opens!)
+    const palate = new THREE.Mesh(new THREE.PlaneGeometry(0.39, 0.068), mouthInnerMat);
+    palate.rotation.x = Math.PI / 2;
+    palate.position.set(0.20, -0.003, 0);
+    upperBeakGroup.add(palate);
+
+    // ---- Lower Mandible & Iconic Seamless Sculpted Gular Throat Pouch ----
+    function buildGularPouchGeometry() {
+      const startX = -0.032; // tucks cleanly back into white throat with zero double-lobe seam
+      const endX = 0.405;
+      const segU = 26, segV = 18;
+      const positions = [];
+      const indices = [];
+
+      for (let iu = 0; iu <= segU; iu++) {
+        const u = iu / segU;
+        const x = THREE.MathUtils.lerp(startX, endX, u);
+        const rimY = -0.012 * Math.pow(Math.max(0, u - 0.08), 1.8) - (1 - u) * 0.008;
+        // Smooth rim width matching upper beak cleanly
+        const rimW = 0.052 * (1 - 0.62 * u) * Math.pow(Math.sin(Math.min(1, (1 - u) * 7.5) * Math.PI * 0.5), 0.35);
+        // Single continuous sweeping teardrop throat pouch (deepest around u = 0.38, gracefully tapering to throat & tip)
+        const env = Math.pow(Math.sin(u * Math.PI), 0.92);
+        const pouchDepth = 0.168 * env * (1.22 - 0.52 * u);
+        const bellyW = rimW + 0.022 * Math.sin(u * Math.PI);
+
+        for (let iv = 0; iv <= segV; iv++) {
+          const v = iv / segV;
+          const ang = v * Math.PI;
+          const sinA = Math.sin(ang);
+          const cosA = Math.cos(ang);
+          const w = THREE.MathUtils.lerp(rimW, bellyW, sinA);
+          const z = -cosA * w;
+          const y = rimY - Math.pow(sinA, 0.88) * pouchDepth;
+          positions.push(x, y, z);
+        }
+      }
+      for (let iu = 0; iu < segU; iu++) {
+        for (let iv = 0; iv < segV; iv++) {
+          const a = iu * (segV + 1) + iv;
+          const b = (iu + 1) * (segV + 1) + iv;
+          const c = (iu + 1) * (segV + 1) + (iv + 1);
+          const d = iu * (segV + 1) + (iv + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setIndex(indices);
+      geo.computeVertexNormals();
+      return geo;
+    }
+
+    const lowerJawPivot = new THREE.Group();
+    lowerJawPivot.position.set(0.068, -0.008, 0);
+    lowerJawPivot.rotation.z = -0.10;
+    headPivot.add(lowerJawPivot);
+
+    // Lower jaw side mandibles framing the golden pouch
+    for (const s of [-1, 1]) {
+      const jawCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-0.015, 0, s * 0.049),
+        new THREE.Vector3(0.20, -0.006, s * 0.036),
+        new THREE.Vector3(0.405, -0.016, 0)
+      );
+      const jawRail = new THREE.Mesh(new THREE.TubeGeometry(jawCurve, 16, 0.009, 7, false), beakUpperMat);
+      lowerJawPivot.add(jawRail);
+    }
+
+    // Iconic hanging golden-orange throat pouch (single seamless sculpted mesh)
+    const pouchPivot = new THREE.Group();
+    lowerJawPivot.add(pouchPivot);
+    const pouchMesh = new THREE.Mesh(buildGularPouchGeometry(), pouchMat);
+    pouchMesh.castShadow = true;
+    pouchPivot.add(pouchMesh);
+
+    // Soft inner coral tongue/throat liner visible when beak opens wide
+    const innerMouth = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), mouthInnerMat);
+    innerMouth.scale.set(2.4, 0.65, 0.78);
+    innerMouth.position.set(0.08, -0.032, 0);
+    pouchPivot.add(innerMouth);
+
+    // =========================================================================
+    // 10B. ARTICULATED 2-BONE IK WINGS (WHITE COVERTS + BLACK PRIMARY FEATHERS)
+    // =========================================================================
+    const WING_L1 = 0.23;
+    const WING_L2 = 0.235;
+
+    function createWingSide(sideSign) {
+      // Upper arm segment (local +Y goes from shoulder to elbow, local +X is trailing downward edge)
+      const upper = new THREE.Group();
+
+      // Soft shoulder plumage blend
+      const shldCap = new THREE.Mesh(new THREE.SphereGeometry(0.068, 14, 12), featherWhiteMat);
+      shldCap.scale.set(1.15, 1.25, 0.72);
+      shldCap.position.set(0.012, 0.025, 0);
+      shldCap.castShadow = true;
+      upper.add(shldCap);
+
+      // Tapered feathered upper wing blade
+      const upperCore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.056, WING_L1, 14), featherWhiteMat);
+      upperCore.position.set(0.006, WING_L1 * 0.5, 0);
+      upperCore.scale.set(1.38, 1.0, 0.55);
+      upperCore.castShadow = true;
+      upper.add(upperCore);
+
+      // Layered white/cream secondary covert feathers draping gracefully along trailing (+X) edge
+      for (let i = 0; i < 4; i++) {
+        const cov = new THREE.Mesh(new THREE.SphereGeometry(0.038, 10, 8), i % 2 === 0 ? featherWhiteMat : featherCreamMat);
+        cov.scale.set(1.45, 1.72, 0.28);
+        cov.position.set(0.042 + i * 0.004, 0.045 + i * 0.048, sideSign * 0.008);
+        cov.rotation.z = -0.22;
+        cov.castShadow = true;
+        upper.add(cov);
+      }
+
+      // Forearm segment (local +Y goes from elbow to wrist/handlebar grip)
+      const fore = new THREE.Group();
+      const elbowBlend = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), featherWhiteMat);
+      elbowBlend.scale.set(1.22, 1.05, 0.6);
+      fore.add(elbowBlend);
+
+      const foreCore = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.040, WING_L2, 12), featherWhiteMat);
+      foreCore.position.set(0, WING_L2 * 0.5, 0);
+      foreCore.scale.set(1.25, 1.0, 0.52);
+      foreCore.castShadow = true;
+      fore.add(foreCore);
+
+      // Graceful fanned charcoal-black primary flight feathers tapering smoothly toward the wrist
+      for (let i = 0; i < 5; i++) {
+        const isBlack = i >= 1;
+        const fMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(0.022 - i * 0.0018, 0.115 - i * 0.008, 8),
+          isBlack ? featherBlackMat : featherCreamMat
+        );
+        fMesh.scale.set(1.0, 1.0, 0.34);
+        fMesh.position.set(0.026 + (4 - i) * 0.003, 0.035 + i * 0.038, sideSign * 0.006);
+        fMesh.rotation.z = Math.PI - 0.52 - i * 0.05;
+        fMesh.castShadow = true;
+        fore.add(fMesh);
+      }
+
+      // Curved pinion "grip" feathers wrapping cleanly OVER & AROUND the tan leather handlebar grip
+      const handGroup = new THREE.Group();
+      handGroup.position.set(0, WING_L2, 0);
+      fore.add(handGroup);
+      for (let t = 0; t < 3; t++) {
+        const curve = new THREE.QuadraticBezierCurve3(
+          new THREE.Vector3(-0.012, -0.015, (t - 1) * 0.022),
+          new THREE.Vector3(-0.020,  0.020, (t - 1) * 0.024),
+          new THREE.Vector3( 0.016,  0.022, (t - 1) * 0.020)
+        );
+        const finger = new THREE.Mesh(new THREE.TubeGeometry(curve, 8, 0.010, 7, false), featherBlackMat);
+        finger.castShadow = true;
+        handGroup.add(finger);
+      }
+
+      pelicanGroup.add(upper);
+      pelicanGroup.add(fore);
+      return { upper, fore };
+    }
+
+    const leftWing  = createWingSide(-1);
+    const rightWing = createWingSide( 1);
+
+    // =========================================================================
+    // 10C. ARTICULATED 2-BONE IK LEGS & LARGE ORANGE WEBBED FEET
+    // =========================================================================
+    const LEG_L1 = 0.345; // thigh (upper feathered drumstick -> orange knee)
+    const LEG_L2 = 0.355; // shin (orange tarsus -> ankle on pedal)
+
+    function createWebbedFoot() {
+      const fg = new THREE.Group();
+
+      // Heel pad resting on pedal
+      const heel = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), footOrangeMat);
+      heel.scale.set(1.15, 0.62, 1.0);
+      heel.position.set(-0.005, 0.008, 0);
+      fg.add(heel);
+
+      // 3 Forward Spread Toes
+      const toeAngles = [-0.42, 0.0, 0.42];
+      const toeLens   = [0.095, 0.115, 0.095];
+      const toeTips = [];
+
+      for (let i = 0; i < 3; i++) {
+        const a = toeAngles[i];
+        const l = toeLens[i];
+        const toe = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, l - 0.02, 6, 8), footOrangeMat);
+        toe.rotation.z = Math.PI / 2;
+        toe.rotation.y = -a;
+        toe.position.set(Math.cos(a) * l * 0.5, 0.008, Math.sin(a) * l * 0.5);
+        toe.castShadow = true;
+        fg.add(toe);
+
+        const tipPos = new THREE.Vector3(Math.cos(a) * l, 0.006, Math.sin(a) * l);
+        toeTips.push(tipPos);
+
+        // Tiny neat nail
+        const nail = new THREE.Mesh(new THREE.ConeGeometry(0.007, 0.018, 6), featherCreamMat);
+        nail.rotation.z = -Math.PI / 2;
+        nail.rotation.y = -a;
+        nail.position.copy(tipPos).add(new THREE.Vector3(Math.cos(a) * 0.008, -0.001, Math.sin(a) * 0.008));
+        fg.add(nail);
+      }
+
+      // Translucent orange webbing triangles connecting toes 0-1 and 1-2
+      const webShape = new THREE.Shape();
+      webShape.moveTo(0, 0);
+      webShape.lineTo(toeTips[0].x * 0.94, toeTips[0].z * 0.94);
+      webShape.quadraticCurveTo(toeTips[0].x * 0.72, (toeTips[0].z + toeTips[1].z) * 0.46, toeTips[1].x * 0.94, toeTips[1].z * 0.94);
+      webShape.quadraticCurveTo(toeTips[2].x * 0.72, (toeTips[1].z + toeTips[2].z) * 0.46, toeTips[2].x * 0.94, toeTips[2].z * 0.94);
+      webShape.closePath();
+
+      const webGeo = new THREE.ShapeGeometry(webShape, 6);
+      webGeo.rotateX(Math.PI / 2);
+      const webMesh = new THREE.Mesh(webGeo, webMembraneMat);
+      webMesh.position.y = 0.006;
+      webMesh.castShadow = true;
+      fg.add(webMesh);
+
+      // Small rear hallux toe gripping back of pedal
+      const backToe = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.036, 4, 8), footOrangeMat);
+      backToe.rotation.z = Math.PI / 2;
+      backToe.position.set(-0.028, 0.008, 0);
+      fg.add(backToe);
+
+      return fg;
+    }
+
+    function createLegSide() {
+      // Thigh (local +Y goes hip -> knee)
+      const thigh = new THREE.Group();
+      const drumstick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.056, LEG_L1 * 0.65, 12), featherCreamMat);
+      drumstick.position.y = LEG_L1 * 0.32;
+      drumstick.castShadow = true;
+      thigh.add(drumstick);
+
+      const lowerThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.022, LEG_L1 * 0.42, 10), footOrangeMat);
+      lowerThigh.position.y = LEG_L1 * 0.79;
+      lowerThigh.castShadow = true;
+      thigh.add(lowerThigh);
+
+      const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), footOrangeMat);
+      kneeJoint.position.y = LEG_L1;
+      thigh.add(kneeJoint);
+
+      // Shin / tarsus (local +Y goes knee -> ankle)
+      const shin = new THREE.Group();
+      const shinBone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, LEG_L2, 10), footOrangeMat);
+      shinBone.position.y = LEG_L2 * 0.5;
+      shinBone.castShadow = true;
+      shin.add(shinBone);
+
+      const ankleJoint = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 8), footOrangeMat);
+      ankleJoint.position.y = LEG_L2;
+      shin.add(ankleJoint);
+
+      const foot = createWebbedFoot();
+
+      pelicanGroup.add(thigh);
+      pelicanGroup.add(shin);
+      pelicanGroup.add(foot);
+      return { thigh, shin, foot };
+    }
+
+    const leftLeg  = createLegSide();
+    const rightLeg = createLegSide();
+
+    // Tag entire pelican body/head as clickable for Honk interaction!
+    tagClickable(pelicanGroup, 'honk');
+
+    // =========================================================================
+    // 11. SUBTLE WIND STREAK RIBBONS (VISUAL SPEED FEEDBACK)
+    // =========================================================================
+    const windStreaks = [];
+    const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
+    for (let i = 0; i < 12; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.75 + Math.random() * 0.65, 0.008, 0.008), streakMat.clone());
+      s.position.set(
+        (Math.random() - 0.5) * 10,
+        0.5 + Math.random() * 2.1,
+        (Math.random() - 0.5) * 3.8
+      );
+      scene.add(s);
+      windStreaks.push({ mesh: s, speedMul: 1.4 + Math.random() * 0.7 });
+    }
+
+    // =========================================================================
+    // 12. WEB AUDIO SYNTHESIS (CRISP BRASS BELL & PELICAN HONK)
+    // =========================================================================
+    let audioCtx = null;
+    let soundMuted = false;
+
+    function ensureAudio() {
+      if (soundMuted) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playBellSound() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      for (const offset of [0, 0.14]) {
+        const t = now + offset;
+        const partials = [
+          { freq: 2150, gain: 0.18, dur: 0.72 },
+          { freq: 4310, gain: 0.09, dur: 0.45 },
+          { freq: 6490, gain: 0.04, dur: 0.24 }
+        ];
+        for (const p of partials) {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(p.freq, t);
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(p.gain, t + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + p.dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + p.dur + 0.02);
+        }
+      }
+    }
+
+    function playPelicanHonk() {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc2.type = 'triangle';
+      osc1.frequency.setValueAtTime(215, now);
+      osc1.frequency.exponentialRampToValueAtTime(295, now + 0.11);
+      osc1.frequency.exponentialRampToValueAtTime(175, now + 0.42);
+
+      osc2.frequency.setValueAtTime(430, now);
+      osc2.frequency.exponentialRampToValueAtTime(590, now + 0.11);
+      osc2.frequency.exponentialRampToValueAtTime(340, now + 0.42);
+
+      filter.type = 'bandpass';
+      filter.Q.setValueAtTime(3.2, now);
+      filter.frequency.setValueAtTime(520, now);
+      filter.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+      filter.frequency.exponentialRampToValueAtTime(460, now + 0.42);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.04);
+      gain.gain.setValueAtTime(0.14, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc1.start(now); osc2.start(now);
+      osc1.stop(now + 0.48); osc2.stop(now + 0.48);
+    }
+
+    // =========================================================================
+    // 13. LIGHTING MOOD PRESETS (SUNNY / SUNSET / NIGHT)
+    // =========================================================================
+    const MOODS = {
+      sunny: {
+        top: 0x1e6ec4, mid: 0x6ec0eb, horizon: 0xdff3fb,
+        sunDir: new THREE.Vector3(0.45, 0.62, 0.64).normalize(),
+        sunColor: 0xfff5dc, sunGlow: 0.34, stars: 0.0,
+        sunIntensity: 2.25, hemiSky: 0xaadfff, hemiGround: 0xd4aa7d, hemiIntensity: 0.85,
+        fillColor: 0x7fd2f2, fillIntensity: 0.50, envIntensity: 0.42,
+        oceanShallow: 0x22b5c2, oceanDeep: 0x0b5b8c,
+        fogColor: 0xa6d8ee, fogDensity: 0.0095,
+        headlight: 0.0, lantern: 0.0, exposure: 1.06, cloudColor: 0xffffff
+      },
+      sunset: {
+        top: 0x1f2857, mid: 0xc4585c, horizon: 0xffb366,
+        sunDir: new THREE.Vector3(0.54, 0.14, -0.83).normalize(), // glowing low over the ocean horizon!
+        sunColor: 0xff9f4a, sunGlow: 0.78, stars: 0.15,
+        sunIntensity: 1.95, hemiSky: 0xff956e, hemiGround: 0x452d3a, hemiIntensity: 0.58,
+        fillColor: 0xffc694, fillIntensity: 0.62, envIntensity: 0.22,
+        oceanShallow: 0x3b5872, oceanDeep: 0x172546,
+        fogColor: 0xd47d64, fogDensity: 0.011,
+        headlight: 0.6, lantern: 0.85, exposure: 0.98, cloudColor: 0xffc49c
+      },
+      night: {
+        top: 0x040917, mid: 0x0a1733, horizon: 0x162d54,
+        sunDir: new THREE.Vector3(0.34, 0.38, -0.86).normalize(), // full silver moon over the midnight ocean!
+        sunColor: 0xc8deff, sunGlow: 0.32, stars: 1.0,
+        sunIntensity: 0.52, hemiSky: 0x203b6b, hemiGround: 0x0d121e, hemiIntensity: 0.24,
+        fillColor: 0x3d6699, fillIntensity: 0.22, envIntensity: 0.06,
+        oceanShallow: 0x0c2740, oceanDeep: 0x040e1f,
+        fogColor: 0x0d1d38, fogDensity: 0.0125,
+        headlight: 1.0, lantern: 1.0, exposure: 0.94, cloudColor: 0x2c3c59
+      }
+    };
+
+    let currentMood = 'sunny';
+    let fromMoodObj = MOODS.sunny;
+    let targetMoodObj = MOODS.sunny;
+    let moodStartTime = performance.now();
+    const MOOD_DURATION_MS = 650;
+
+    // Reusable scratch colors to avoid per-frame allocations
+    const _cA = new THREE.Color();
+    const _cB = new THREE.Color();
+    function lerpHex(targetColor, hexA, hexB, t) {
+      _cA.setHex(hexA);
+      _cB.setHex(hexB);
+      targetColor.copy(_cA).lerp(_cB, t);
+    }
+
+    function applyMoodLerp() {
+      const rawT = Math.min(1, (performance.now() - moodStartTime) / MOOD_DURATION_MS);
+      const t = rawT * rawT * (3 - 2 * rawT); // smoothstep
+      const a = fromMoodObj;
+      const b = targetMoodObj;
+
+      lerpHex(skyUniforms.uTopColor.value, a.top, b.top, t);
+      lerpHex(skyUniforms.uMidColor.value, a.mid, b.mid, t);
+      lerpHex(skyUniforms.uHorizonColor.value, a.horizon, b.horizon, t);
+      skyUniforms.uSunDir.value.copy(a.sunDir).lerp(b.sunDir, t).normalize();
+      lerpHex(skyUniforms.uSunColor.value, a.sunColor, b.sunColor, t);
+      skyUniforms.uSunGlow.value = THREE.MathUtils.lerp(a.sunGlow, b.sunGlow, t);
+      skyUniforms.uStarAmount.value = THREE.MathUtils.lerp(a.stars, b.stars, t);
+
+      lerpHex(oceanUniforms.uShallowColor.value, a.oceanShallow, b.oceanShallow, t);
+      lerpHex(oceanUniforms.uDeepColor.value, a.oceanDeep, b.oceanDeep, t);
+      oceanUniforms.uSkyColor.value.copy(skyUniforms.uHorizonColor.value);
+      oceanUniforms.uSunDir.value.copy(skyUniforms.uSunDir.value);
+      oceanUniforms.uSunColor.value.copy(skyUniforms.uSunColor.value);
+      lerpHex(oceanUniforms.uFogColor.value, a.fogColor, b.fogColor, t);
+      oceanUniforms.uFogDensity.value = THREE.MathUtils.lerp(a.fogDensity, b.fogDensity, t);
+
+      scene.fog.color.copy(oceanUniforms.uFogColor.value);
+      scene.fog.density = oceanUniforms.uFogDensity.value;
+      scene.environmentIntensity = THREE.MathUtils.lerp(a.envIntensity, b.envIntensity, t);
+
+      sunLight.position.copy(skyUniforms.uSunDir.value).multiplyScalar(17);
+      sunLight.color.copy(skyUniforms.uSunColor.value);
+      sunLight.intensity = THREE.MathUtils.lerp(a.sunIntensity, b.sunIntensity, t);
+
+      lerpHex(hemiLight.color, a.hemiSky, b.hemiSky, t);
+      lerpHex(hemiLight.groundColor, a.hemiGround, b.hemiGround, t);
+      hemiLight.intensity = THREE.MathUtils.lerp(a.hemiIntensity, b.hemiIntensity, t);
+
+      lerpHex(fillLight.color, a.fillColor, b.fillColor, t);
+      fillLight.intensity = THREE.MathUtils.lerp(a.fillIntensity, b.fillIntensity, t);
+
+      lerpHex(cloudMat.color, a.cloudColor, b.cloudColor, t);
+      renderer.toneMappingExposure = THREE.MathUtils.lerp(a.exposure, b.exposure, t);
+
+      // Headlight, Tail-light, Lighthouse Beacon & Boardwalk Lanterns
+      const hl = THREE.MathUtils.lerp(a.headlight, b.headlight, t);
+      headSpot.intensity = hl * 24;
+      headlampBeamUniforms.uOpacity.value = hl * 0.24;
+      lampLensMat.emissiveIntensity = 0.2 + hl * 3.2;
+      tailLightMat.emissiveIntensity = 0.35 + hl * 2.8;
+      lhBeaconMat.emissiveIntensity = (0.35 + hl * 4.5) * (0.75 + 0.25 * Math.sin(elapsed * 2.4));
+
+      const lan = THREE.MathUtils.lerp(a.lantern, b.lantern, t);
+      lanternGlassMat.emissiveIntensity = lan * 2.8;
+      for (const pt of lanternLights) {
+        pt.intensity = lan * 14.0;
+      }
+    }
+
+    // =========================================================================
+    // 14. CAMERA PRESETS & INTERACTION STATE
+    // =========================================================================
+    const CAMERA_PRESETS = {
+      hero:  { pos: new THREE.Vector3(2.35, 1.48,  2.72), target: new THREE.Vector3( 0.05, 0.86, 0) },
+      side:  { pos: new THREE.Vector3(0.05, 1.06,  3.05), target: new THREE.Vector3( 0.02, 0.84, 0) },
+      front: { pos: new THREE.Vector3(1.88, 1.36,  0.96), target: new THREE.Vector3( 0.08, 1.08, 0) },
+      chase: { pos: new THREE.Vector3(-2.55, 1.66, 0.65), target: new THREE.Vector3( 0.65, 0.94, 0) }
+    };
+
+    const state = {
+      speed: 4.0,           // m/s
+      targetSpeed: 4.0,
+      paused: false,
+      crankAngle: 0,
+      wheelAngle: 0,
+      chainPhase: 0,
+      scrollX: 0,
+      steerInput: 0,
+      steerAngle: 0,
+      lateralZ: 0,
+      leanAngle: 0,
+      yawAngle: 0,
+      wheelieActive: false,
+      wheelieAngle: 0,
+      honkTimer: 0,
+      bellTimer: 0,
+      fishWiggleTimer: 0,
+      blinkTimer: 2.8,
+      blinkProg: 0,
+      camTransition: null
+    };
+
+    // Cancel automatic camera transition if user manually grabs OrbitControls
+    controls.addEventListener('start', () => {
+      state.camTransition = null;
+    });
+
+    function setCameraPreset(name) {
+      const preset = CAMERA_PRESETS[name];
+      if (!preset) return;
+      state.camTransition = {
+        pos: preset.pos.clone(),
+        target: preset.target.clone()
+      };
+      document.querySelectorAll('#camera-presets .seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.cam === name);
+      });
+    }
+
+    function triggerBell() {
+      state.bellTimer = 0.72;
+      playBellSound();
+      bellRings.forEach((r, idx) => {
+        r.life = 1.0 - idx * 0.25;
+      });
+    }
+
+    function triggerHonk() {
+      state.honkTimer = 0.85;
+      state.fishWiggleTimer = Math.max(state.fishWiggleTimer, 0.65);
+      playPelicanHonk();
+    }
+
+    function triggerFishWiggle() {
+      state.fishWiggleTimer = 0.9;
+    }
+
+    function toggleWheelie() {
+      state.wheelieActive = !state.wheelieActive;
+      document.getElementById('btn-wheelie').classList.toggle('active', state.wheelieActive);
+      if (state.wheelieActive && state.targetSpeed < 2.5) {
+        state.targetSpeed = 5.0;
+        speedSlider.value = '5.0';
+      }
+    }
+
+    // =========================================================================
+    // 15. DOM CONTROLS, KEYBOARD & 3D RAYCASTER INTERACTION
+    // =========================================================================
+    const speedSlider  = document.getElementById('speed-slider');
+    const speedReadout = document.getElementById('speed-readout');
+    const btnPause     = document.getElementById('btn-pause');
+    const btnSound     = document.getElementById('btn-sound');
+
+    speedSlider.addEventListener('input', () => {
+      state.targetSpeed = parseFloat(speedSlider.value);
+    });
+
+    document.getElementById('btn-bell').addEventListener('click', triggerBell);
+    document.getElementById('btn-honk').addEventListener('click', triggerHonk);
+    document.getElementById('btn-wheelie').addEventListener('click', toggleWheelie);
+
+    btnPause.addEventListener('click', () => {
+      state.paused = !state.paused;
+      btnPause.textContent = state.paused ? '继续' : '暂停';
+      btnPause.classList.toggle('active', state.paused);
+    });
+
+    btnSound.addEventListener('click', () => {
+      soundMuted = !soundMuted;
+      document.getElementById('icon-sound-on').style.display = soundMuted ? 'none' : 'block';
+      document.getElementById('icon-sound-off').style.display = soundMuted ? 'block' : 'none';
+    });
+
+    document.getElementById('btn-snapshot').addEventListener('click', () => {
+      renderer.render(scene, camera);
+      renderer.domElement.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pelican-bicycle-${currentMood}-${Date.now()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+      }, 'image/png');
+    });
+
+    document.getElementById('btn-hud').addEventListener('click', () => {
+      document.body.classList.toggle('hud-hidden');
+    });
+
+    document.querySelectorAll('#camera-presets .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setCameraPreset(btn.dataset.cam));
+    });
+
+    document.querySelectorAll('#mood-presets .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.mood === currentMood) return;
+        fromMoodObj = targetMoodObj;
+        currentMood = btn.dataset.mood;
+        targetMoodObj = MOODS[currentMood];
+        moodStartTime = performance.now();
+        document.querySelectorAll('#mood-presets .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+    });
+
+    // Keyboard controls
+    const keysDown = new Set();
+    window.addEventListener('keydown', (e) => {
+      const code = e.code;
+      keysDown.add(code);
+      if (code === 'KeyB') triggerBell();
+      else if (code === 'Space') { e.preventDefault(); triggerHonk(); }
+      else if (code === 'KeyE') toggleWheelie();
+      else if (code === 'KeyP') btnPause.click();
+      else if (code === 'KeyH') document.body.classList.toggle('hud-hidden');
+      else if (code === 'KeyM') btnSound.click();
+      else if (code === 'Digit1') setCameraPreset('hero');
+      else if (code === 'Digit2') setCameraPreset('side');
+      else if (code === 'Digit3') setCameraPreset('front');
+      else if (code === 'Digit4') setCameraPreset('chase');
+    });
+    window.addEventListener('keyup', (e) => keysDown.delete(e.code));
+
+    // Raycaster for direct clicking on Pelican, Bell, or Basket Fish
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      renderer.domElement.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      const moved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moved > 6) return; // ignore orbit drags
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0) {
+        const act = hits[0].object.userData.clickAction;
+        if (act === 'bell') triggerBell();
+        else if (act === 'honk') triggerHonk();
+        else if (act === 'fish') triggerFishWiggle();
+      }
+    });
+
+    // =========================================================================
+    // 16. MAIN REAL-TIME ANIMATION LOOP (IK + PHYSICS + WORLD)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+
+    // Reusable scratch vectors for IK in bikeLocal space
+    const _bikeInv = new THREE.Matrix4();
+    const _tmpWorld = new THREE.Vector3();
+    const _lPedalLocal = new THREE.Vector3();
+    const _rPedalLocal = new THREE.Vector3();
+    const _lGripLocal  = new THREE.Vector3();
+    const _rGripLocal  = new THREE.Vector3();
+    const _lHipLocal   = new THREE.Vector3();
+    const _rHipLocal   = new THREE.Vector3();
+    const _lShldLocal  = new THREE.Vector3();
+    const _rShldLocal  = new THREE.Vector3();
+    const _kneeJoint   = new THREE.Vector3();
+    const _elbowJoint  = new THREE.Vector3();
+
+    const legPoleFwd    = new THREE.Vector3(1.0, 0.15, 0.0);
+    const wingPoleLeft  = new THREE.Vector3(-0.35, -0.55, -0.82);
+    const wingPoleRight = new THREE.Vector3(-0.35, -0.55,  0.82);
+    const refZRight     = new THREE.Vector3(0, 0, 1);
+    const refZLeft      = new THREE.Vector3(0, 0, -1);
+
+    function worldToBikeLocal(worldObj, outVec) {
+      worldObj.getWorldPosition(_tmpWorld);
+      outVec.copy(_tmpWorld).applyMatrix4(_bikeInv);
+      return outVec;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const rawDt = Math.min(clock.getDelta(), 0.05);
+
+      // Lighting mood transitions run even when paused
+      applyMoodLerp();
+
+      // Smooth keyboard speed & steering
+      if (keysDown.has('KeyW') || keysDown.has('ArrowUp')) {
+        state.targetSpeed = Math.min(10, state.targetSpeed + rawDt * 4.5);
+        speedSlider.value = state.targetSpeed.toFixed(1);
+      }
+      if (keysDown.has('KeyS') || keysDown.has('ArrowDown')) {
+        state.targetSpeed = Math.max(0, state.targetSpeed - rawDt * 5.0);
+        speedSlider.value = state.targetSpeed.toFixed(1);
+      }
+
+      let steerCmd = 0;
+      if (keysDown.has('KeyA') || keysDown.has('ArrowLeft'))  steerCmd += 1; // steer left (-Z)
+      if (keysDown.has('KeyD') || keysDown.has('ArrowRight')) steerCmd -= 1; // steer right (+Z)
+
+      if (!state.paused) {
+        elapsed += rawDt;
+        const dt = rawDt;
+
+        // Smooth speed damping
+        state.speed = THREE.MathUtils.lerp(state.speed, state.targetSpeed, Math.min(1, dt * 5.0));
+        speedReadout.textContent = `${(state.speed * 3.6).toFixed(1)} km/h`;
+
+        // Steering, gentle autonomous micro-weaving + lateral boardwalk lane motion
+        const idleSteer = state.speed > 0.2 ? Math.sin(elapsed * 0.72) * 0.032 : 0;
+        const desiredSteer = steerCmd * 0.34 + idleSteer;
+        state.steerAngle = THREE.MathUtils.lerp(state.steerAngle, desiredSteer, Math.min(1, dt * 7.5));
+        steerGroup.rotation.y = state.steerAngle;
+
+        // Move laterally across boardwalk (clamped cleanly between sea railing and land curb)
+        const latVel = -Math.sin(state.steerAngle) * state.speed * 0.42;
+        state.lateralZ = THREE.MathUtils.clamp(state.lateralZ + latVel * dt, -1.45, 1.85);
+        // Gentle auto-return toward center if pressing against edge
+        if (steerCmd === 0) {
+          state.lateralZ = THREE.MathUtils.lerp(state.lateralZ, 0, Math.min(1, dt * 0.45));
+        }
+        bikeRoot.position.z = state.lateralZ;
+
+        // Realistic bicycle lean into turns + subtle pedaling rock
+        const pedalRock = state.speed > 0.15 ? Math.sin(state.crankAngle) * Math.min(0.035, state.speed * 0.007) : 0;
+        const targetLean = -state.steerAngle * Math.min(1, state.speed / 4.5) * 0.55 + pedalRock;
+        state.leanAngle = THREE.MathUtils.lerp(state.leanAngle, targetLean, Math.min(1, dt * 8.0));
+        leanPivot.rotation.x = state.leanAngle;
+        leanPivot.rotation.y = state.steerAngle * 0.28;
+
+        // Wheelie pitch around rear wheel contact patch!
+        const targetWheelie = (state.wheelieActive && state.speed > 0.6)
+          ? (0.36 + Math.sin(elapsed * 5.2) * 0.035)
+          : 0;
+        state.wheelieAngle = THREE.MathUtils.lerp(state.wheelieAngle, targetWheelie, Math.min(1, dt * 5.5));
+        wheeliePivot.rotation.z = state.wheelieAngle;
+
+        // Exact no-slip wheel, crank, chain & boardwalk plank scrolling
+        const distStep = state.speed * dt;
+        state.scrollX += distStep;
+
+        const dWheel = distStep / WHEEL_R;
+        state.wheelAngle -= dWheel;
+        rearWheelGroup.rotation.z = state.wheelAngle;
+        // Front wheel slows slightly in mid-air during a wheelie, spins exact when grounded
+        frontWheelGroup.rotation.z -= state.wheelieAngle > 0.12 ? dWheel * 0.45 : dWheel;
+
+        const dCrank = dWheel / GEAR_RATIO;
+        state.crankAngle -= dCrank;
+        crankGroup.rotation.z = state.crankAngle;
+
+        // Keep pedals level (counter-rotate against crank + subtle realistic ankle flex)
+        const ankleFlexR = Math.sin(state.crankAngle) * 0.14;
+        const ankleFlexL = Math.sin(state.crankAngle + Math.PI) * 0.14;
+        rightPedal.pedalPivot.rotation.z = -state.crankAngle + ankleFlexR;
+        leftPedal.pedalPivot.rotation.z  = -(state.crankAngle + Math.PI) + ankleFlexL;
+
+        // Advance chain links along loop
+        state.chainPhase += dCrank * 0.086;
+        updateChain(state.chainPhase);
+
+        // Scroll boardwalk wood texture seamlessly (texture covers 150 m with repeat 80 -> 1 repeat = 1.875 m)
+        boardwalkTex.map.offset.x = (state.scrollX / (150 / 80)) % 1;
+        boardwalkTex.bumpMap.offset.x = boardwalkTex.map.offset.x;
+
+        // Scroll ocean waves & shore foam
+        oceanUniforms.uTime.value = elapsed;
+        oceanUniforms.uScrollX.value = state.scrollX;
+        skyUniforms.uTime.value = elapsed;
+
+        // Scroll repeating roadside props (dashes, bollards, palms, lamps, boats, clouds)
+        for (const item of scrollItems) {
+          let x = item.obj.position.x - distStep * item.rate;
+          if (x < -item.half) x += item.span;
+          else if (x > item.half) x -= item.span;
+          item.obj.position.x = x;
+        }
+        // Slowly drift hills
+        for (const h of scrollingHills) {
+          h.position.x -= distStep * 0.14;
+          if (h.position.x < -108) h.position.x += 216;
+        }
+
+        // Sway palm crowns & bob distant sailboats
+        for (const pc of palmCrowns) {
+          pc.group.rotation.z = Math.sin(elapsed * 1.45 + pc.phase) * 0.055 - state.speed * 0.008;
+          pc.group.rotation.x = Math.cos(elapsed * 1.1 + pc.phase) * 0.04;
+        }
+        for (const sb of sailboats) {
+          sb.group.position.y = sb.baseY + Math.sin(elapsed * 1.35 + sb.phase) * 0.08;
+          sb.group.rotation.z = Math.sin(elapsed * 1.1 + sb.phase) * 0.045;
+          sb.group.rotation.x = Math.cos(elapsed * 0.9 + sb.phase) * 0.035;
+        }
+
+        // Gliding seagulls circling above the ocean
+        for (const g of seagulls) {
+          const a = elapsed * g.speed + g.phase;
+          const nx = Math.cos(a) * g.orbitR;
+          const nz = g.centerZ + Math.sin(a) * g.orbitR * 0.58;
+          g.group.position.set(nx, g.baseY + Math.sin(a * 2.0) * 0.45, nz);
+          g.group.rotation.y = Math.atan2(-Math.cos(a) * 0.58, Math.sin(a));
+          const flap = Math.sin(elapsed * 5.2 + g.phase) * 0.42;
+          g.wingL.rotation.x =  flap;
+          g.wingR.rotation.x = -flap;
+        }
+
+        // Wind speed streaks
+        const streakOpacity = THREE.MathUtils.clamp((state.speed - 2.2) / 7.5, 0, 0.32);
+        for (const ws of windStreaks) {
+          ws.mesh.position.x -= (state.speed * ws.speedMul + 1.2) * dt;
+          if (ws.mesh.position.x < -6.5) {
+            ws.mesh.position.x = 6.5 + Math.random() * 2.5;
+            ws.mesh.position.y = 0.45 + Math.random() * 2.0;
+            ws.mesh.position.z = (Math.random() - 0.5) * 3.6;
+          }
+          ws.mesh.material.opacity = streakOpacity;
+        }
+
+        // ---- PELICAN UPPER BODY, NECK, HEAD, POUCH & EXPRESSIONS ----
+        const cadence = state.crankAngle;
+        const speedNorm = THREE.MathUtils.clamp(state.speed / 8.0, 0, 1);
+        const bobY = Math.abs(Math.sin(cadence)) * (0.012 + speedNorm * 0.016) + Math.sin(elapsed * 2.4) * 0.005;
+        pelicanBodyPivot.position.y = SADDLE_POS.y - 0.018 + bobY;
+        // Subtle sporty torso lean forward with speed, leaning back slightly during wheelie
+        pelicanBodyPivot.rotation.z = -speedNorm * 0.09 + state.wheelieAngle * 0.35;
+        // Gentle lateral shoulder sway synced to left/right pedal strokes
+        pelicanBodyPivot.rotation.x = Math.sin(cadence) * (0.025 + speedNorm * 0.045);
+        pelicanBodyPivot.rotation.y = Math.cos(cadence) * 0.028 + state.steerAngle * 0.22;
+
+        // Tail feathers bob cheerfully with cadence
+        tailPivot.rotation.z = Math.sin(cadence * 2.0) * 0.07 + speedNorm * 0.12;
+
+        // Neck & Head bobbing, looking into steering turns, reacting to bell & honk
+        const bellPerk = state.bellTimer > 0 ? Math.sin((state.bellTimer / 0.72) * Math.PI) * 0.18 : 0;
+        const honkLift = state.honkTimer > 0 ? Math.sin((state.honkTimer / 0.85) * Math.PI) * 0.34 : 0;
+
+        neckBasePivot.rotation.z = -Math.sin(cadence * 2.0) * (0.025 + speedNorm * 0.03) + honkLift * 0.55 + bellPerk * 0.4;
+        neckBasePivot.rotation.y = state.steerAngle * 0.65 + Math.sin(elapsed * 1.1) * 0.05;
+
+        headPivot.rotation.z = Math.sin(cadence * 2.0 - 0.5) * 0.04 + honkLift * 0.45 + bellPerk * 0.5;
+        headPivot.rotation.y = state.steerAngle * 0.75 + Math.sin(elapsed * 0.85) * 0.08;
+
+        // Crest feathers flutter faster in wind!
+        for (let i = 0; i < crestFeathers.length; i++) {
+          const flutter = Math.sin(elapsed * (7.5 + speedNorm * 10) + i * 1.1) * (0.04 + speedNorm * 0.09);
+          crestFeathers[i].rotation.z = Math.PI * 0.52 + (i - 2) * 0.14 + flutter;
+        }
+
+        // Beak opening & Gular Pouch jiggle + honk inflation!
+        if (state.honkTimer > 0) state.honkTimer = Math.max(0, state.honkTimer - dt);
+        const honkEnv = state.honkTimer > 0 ? Math.sin((state.honkTimer / 0.85) * Math.PI) : 0;
+        const jawOpen = honkEnv * 0.44 + Math.max(0, Math.sin(elapsed * 1.6)) * 0.015;
+        lowerJawPivot.rotation.z = -0.10 - jawOpen;
+
+        // Soft pouch bounce from pedaling & inflation when honking
+        const pouchJiggle = Math.sin(cadence * 2.0 - 0.8) * (0.04 + speedNorm * 0.06);
+        pouchPivot.scale.set(1.0 + honkEnv * 0.06, 1.0 + pouchJiggle + honkEnv * 0.24, 1.0 + honkEnv * 0.22);
+
+        // Periodic natural eye blinking
+        state.blinkTimer -= dt;
+        if (state.blinkTimer <= 0) {
+          state.blinkProg += dt * 9.0;
+          const b = Math.sin(Math.min(1, state.blinkProg) * Math.PI);
+          for (const lid of eyelids) {
+            lid.scale.y = 0.05 + b * 0.98;
+            lid.position.y = 0.012 - b * 0.012;
+          }
+          if (state.blinkProg >= 1) {
+            state.blinkProg = 0;
+            state.blinkTimer = 2.4 + Math.random() * 3.2;
+          }
+        }
+
+        // Bell striker & golden sound ring animation
+        if (state.bellTimer > 0) {
+          state.bellTimer = Math.max(0, state.bellTimer - dt);
+          bellStriker.rotation.z = Math.sin(state.bellTimer * 48) * 0.45;
+        } else {
+          bellStriker.rotation.z = 0;
+        }
+        for (const r of bellRings) {
+          if (r.life > 0) {
+            r.life = Math.max(0, r.life - dt * 1.8);
+            const p = 1 - r.life;
+            r.mesh.scale.setScalar(0.6 + p * 3.8);
+            r.mesh.position.y = 0.04 + p * 0.12;
+            r.mesh.lookAt(camera.position);
+            r.mat.opacity = Math.sin(p * Math.PI) * 0.72;
+          } else {
+            r.mat.opacity = 0;
+          }
+        }
+
+        // Basket fish cheerful wiggle
+        if (state.fishWiggleTimer > 0) state.fishWiggleTimer = Math.max(0, state.fishWiggleTimer - dt);
+        for (const f of basketFishes) {
+          const bump = Math.sin(cadence * 2.0 + f.phase) * (0.005 + speedNorm * 0.006);
+          const wiggle = state.fishWiggleTimer > 0 ? Math.sin(elapsed * 28 + f.phase) * 0.25 * state.fishWiggleTimer : 0;
+          const hop = state.fishWiggleTimer > 0 ? Math.abs(Math.sin(elapsed * 14 + f.phase)) * 0.04 * state.fishWiggleTimer : 0;
+          f.mesh.position.y = f.baseY + bump + hop;
+          f.mesh.rotation.z = f.baseRotZ + wiggle;
+        }
+      }
+
+      // ---- UPDATE WORLD MATRICES & SOLVE EXACT 2-BONE IK FOR LEGS & WINGS ----
+      bikeRoot.updateMatrixWorld(true);
+      _bikeInv.copy(bikeLocal.matrixWorld).invert();
+
+      // Convert hip anchors, shoulder anchors, pedals & handlebar grips into bikeLocal space
+      _lHipLocal.copy(hipLocalLeft).applyMatrix4(pelicanBodyPivot.matrix);
+      _rHipLocal.copy(hipLocalRight).applyMatrix4(pelicanBodyPivot.matrix);
+      _lShldLocal.copy(shoulderLocalLeft).applyMatrix4(pelicanBodyPivot.matrix);
+      _rShldLocal.copy(shoulderLocalRight).applyMatrix4(pelicanBodyPivot.matrix);
+
+      worldToBikeLocal(leftPedal.footAnchor,  _lPedalLocal);
+      worldToBikeLocal(rightPedal.footAnchor, _rPedalLocal);
+      worldToBikeLocal(leftGripAnchor,  _lGripLocal);
+      worldToBikeLocal(rightGripAnchor, _rGripLocal);
+
+      // Left Leg IK (hip -> knee -> ankle on left pedal)
+      solveTwoBoneIK(_lHipLocal, _lPedalLocal, LEG_L1, LEG_L2, legPoleFwd, _kneeJoint);
+      alignSegment(leftLeg.thigh, _lHipLocal, _kneeJoint, refZRight);
+      alignSegment(leftLeg.shin,  _kneeJoint, _lPedalLocal, refZRight);
+      leftLeg.foot.position.copy(_lPedalLocal);
+      leftLeg.foot.rotation.set(0, 0, leftPedal.pedalPivot.rotation.z + crankGroup.rotation.z + Math.PI);
+
+      // Right Leg IK (hip -> knee -> ankle on right pedal)
+      solveTwoBoneIK(_rHipLocal, _rPedalLocal, LEG_L1, LEG_L2, legPoleFwd, _kneeJoint);
+      alignSegment(rightLeg.thigh, _rHipLocal, _kneeJoint, refZRight);
+      alignSegment(rightLeg.shin,  _kneeJoint, _rPedalLocal, refZRight);
+      rightLeg.foot.position.copy(_rPedalLocal);
+      rightLeg.foot.rotation.set(0, 0, rightPedal.pedalPivot.rotation.z + crankGroup.rotation.z);
+
+      // Wing IK — during a big honk or wheelie, wings briefly flare joyfully off the grips, otherwise stay locked to grips!
+      const honkFlap = state.honkTimer > 0 ? Math.sin((state.honkTimer / 0.85) * Math.PI) : 0;
+      if (honkFlap > 0.01) {
+        const liftY = honkFlap * 0.16 + Math.sin(elapsed * 22) * honkFlap * 0.06;
+        const flareZ = honkFlap * 0.14;
+        _lGripLocal.y += liftY; _lGripLocal.z -= flareZ;
+        _rGripLocal.y += liftY; _rGripLocal.z += flareZ;
+      }
+
+      solveTwoBoneIK(_lShldLocal, _lGripLocal, WING_L1, WING_L2, wingPoleLeft, _elbowJoint);
+      alignWingSegment(leftWing.upper, _lShldLocal, _elbowJoint);
+      alignWingSegment(leftWing.fore,  _elbowJoint, _lGripLocal);
+
+      solveTwoBoneIK(_rShldLocal, _rGripLocal, WING_L1, WING_L2, wingPoleRight, _elbowJoint);
+      alignWingSegment(rightWing.upper, _rShldLocal, _elbowJoint);
+      alignWingSegment(rightWing.fore,  _elbowJoint, _rGripLocal);
+
+      // Smooth camera preset transition
+      if (state.camTransition) {
+        const k = Math.min(1, rawDt * 5.2);
+        const targetWithLat = state.camTransition.target.clone();
+        targetWithLat.z += state.lateralZ;
+        const posWithLat = state.camTransition.pos.clone();
+        posWithLat.z += state.lateralZ;
+        camera.position.lerp(posWithLat, k);
+        controls.target.lerp(targetWithLat, k);
+        if (camera.position.distanceTo(posWithLat) < 0.015) {
+          state.camTransition = null;
+        }
+      } else {
+        // Gently track lateral lane weaving in target Z
+        controls.target.z = THREE.MathUtils.lerp(controls.target.z, state.lateralZ, Math.min(1, rawDt * 4.0));
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Resize handler
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>

@@ -28,7 +28,7 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 鹈鹕骑车系列：
 
 - [鹈鹕骑车2D](/benchmarks/pelican-2d/)：同一条提示词，生成 SVG 鹈鹕骑车2D 动画。
-- [鹈鹕骑车3D](/benchmarks/pelican-3d/)：当前已切换为 v2 一句话 Three.js 题目，待收录新作品；原 v1 共 17 批 23 部作品已归档至 `docs/.vitepress/theme/archive/pelican-3d-v1-catalog.json`。
+- [鹈鹕骑车3D](/benchmarks/pelican-3d/)：当前已切换为 v2 一句话 Three.js 题目，已收录首批 2 部作品（`gemini4-helium`、`gemini4-neon`）；原 v1 共 17 批 23 部作品已归档至 `docs/.vitepress/theme/archive/pelican-3d-v1-catalog.json`。
 
 每个测试集保存自己的提示词与版本。题目原文逐字保留，不替模型补充要求。
 
@@ -86,7 +86,7 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 第七批于 2026-12-29 收录 1 部 3D Render 作品，模型为 `IV-I-flash-invite`（reasoning effort = xhigh），封面为 1280 × 800 真实运行截图；2026-12-30 起已随非正规模型清理一并归档下线。
 
 2026-12-30 调整与归档：
-- 鹈鹕骑车3D v1（17 批 23 部作品）整体归档至 `docs/.vitepress/theme/archive/pelican-3d-v1-catalog.json`，题目切换为 v2 一句话 Three.js 提示词，首页封面留空待新作品收录。
+- 鹈鹕骑车3D v1（17 批 23 部作品）整体归档至 `docs/.vitepress/theme/archive/pelican-3d-v1-catalog.json`，题目切换为 v2 一句话 Three.js 提示词；同日收录 v2 首批 2 部作品：`gemini4-helium / xhigh` 与 `gemini4-neon / xhigh`，首页封面暂用 `gemini4-neon / xhigh`。
 - 非正规/预览模型名（`iv-i-flash-invite`、`qaudex-*`、`qoduck`、`kimi-k2.8-preview`、`step5-preview`）及同模型重复低档位（`gpt6-sol` 仅保留 `xhigh`，其余多档模型保留最高档位）共 23 条记录归档至 `docs/.vitepress/theme/archive/archived-results.json`，原始 HTML 与封面文件保留不删。
 - 鹈鹕 2D 中 `claude-haiku5.5`、`claude-opus5.5`、`claude-sonnet5.5` 与 `mimo-v2.6-pro` 的 reasoning effort 由 `default` 更正为 `high`，`minimax-m3.1-flash` 由 `default` 更正为 `max`。
 - 橘猫系列中带日期的 DeepSeek Flash 标识统一为小写完整版本名：`deepseek-v4.1-flash-1017` 与 `deepseek-v4.1-flash-1214`。

@@ -164,6 +164,7 @@ const selectTracks = ids => ids.map(id => BENCHMARKS.find(track => track.id === 
 export const FEATURED_TRACKS = selectTracks(['pelican-2d', 'pelican-3d', 'cat-render'])
 export const FEATURED_PICKS = {
   'pelican-2d': { modelId: 'gpt6-astra', reasoningEffort: 'xhigh' },
+  'pelican-3d': { modelId: 'gemini4-neon', reasoningEffort: 'xhigh' },
   'cat-render': { modelId: 'gpt6.3-astra', reasoningEffort: 'xhigh' },
 }
 export function featuredHref(track, result) {
