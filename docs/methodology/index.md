@@ -91,6 +91,9 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 - 鹈鹕 2D 中 `claude-haiku5.5`、`claude-opus5.5`、`claude-sonnet5.5` 与 `mimo-v2.6-pro` 的 reasoning effort 由 `default` 更正为 `high`，`minimax-m3.1-flash` 由 `default` 更正为 `max`。
 - 橘猫系列中带日期的 DeepSeek Flash 标识统一为小写完整版本名：`deepseek-v4.1-flash-1017` 与 `deepseek-v4.1-flash-1214`。
 
+2026-12-31 恢复与更名：
+- 鹈鹕 2D 原 `qaudex-cantus-261019 / xhigh`（`batch-009`）与 `qaudex-cantus-261117 / xhigh`（`batch-017`）经确认分别对应 `claude-fable-5.1`（发布日期 `2026-09-01`）与 `claude-fable-5.2`（发布日期 `2026-11-09`），已恢复上线并更名，原始 HTML 字节与 SHA-256 保持不变。
+
 <BenchmarkLog />
 
 ## 相关

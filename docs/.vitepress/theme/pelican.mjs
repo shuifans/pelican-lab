@@ -5,6 +5,8 @@ export const EFFORT_ORDER = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh'
 export const MODEL_FAMILIES = ['claude', 'gpt', 'gemini', 'kimi', 'glm', 'minimax', 'qwen', 'step', 'mimo', 'others']
 // 已发布模型的公开发布时间（YYYY-MM-DD），用于「模型发布时间」排序；未登记的新模型排在最旧一侧。
 export const MODEL_RELEASE_DATES = {
+  'claude-fable-5.1': '2026-09-01',
+  'claude-fable-5.2': '2026-11-09',
   'claude-haiku5.5': '2026-10-07',
   'claude-opus5.5': '2026-09-22',
   'claude-sonnet5.5': '2026-09-28',
