@@ -123,3 +123,5 @@
 3D v2 首批（`batch-v2-001`）于 2026-12-30 收录 `gemini4-helium / xhigh` 与 `gemini4-neon / xhigh`，参考视口均为 1280 × 800。两份原作均通过 importmap 从 jsDelivr 加载 three.js 0.170.0（`gemini4-helium` 动态 import `three` 与 `OrbitControls`；`gemini4-neon` 静态 import `three`、`OrbitControls` 与 `RoomEnvironment`）；预览副本复用已锁定的 three.js 0.170.0 + `OrbitControls` + `RoomEnvironment` 单条内联脚本并移除 importmap，原始归档按字节保留。在带 CSP 策略的 headless Chrome 中确认两份作品均无报错并截取 1280 × 800 真实画面，首页 `pelican-3d` 精选封面暂指向 `gemini4-neon / xhigh`。
 
 2026-12-31 恢复与更名：鹈鹕 2D 原 `qaudex-cantus-261019 / xhigh`（`batch-009`，从提交 `1a1a755^` 恢复）与 `qaudex-cantus-261117 / xhigh`（`batch-017`，从 `archived-results.json` 恢复）分别更名为 `claude-fable-5.1`（发布日期 `2026-09-01`）与 `claude-fable-5.2`（发布日期 `2026-11-09`），同步更新 `sourceFilename` 与 `MODEL_RELEASE_DATES`，归档 HTML 字节与 SHA-256 保持不变。
+
+第三十批于 2026-12-31 收录新版 `kimi-k3 / max`（源文件 `pelican-2d-kimi-k3-max.html`，导入副本按规范命名为 `pelican-bicycle-kimi-k3-max.html`，HTML 字节不变），参考视口为 1280 × 800，封面为等比缩放后的 960 × 600 WebP 真实运行截图；原 `batch-001` 的旧版 `kimi-k3 / max` 记录已归档至 `docs/.vitepress/theme/archive/archived-results.json`，原文件保留不删。

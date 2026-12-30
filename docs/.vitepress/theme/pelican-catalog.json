@@ -98,6 +98,10 @@
     {
       "id": "batch-028",
       "label": "第二十八批"
+    },
+    {
+      "id": "batch-030",
+      "label": "第三十批"
     }
   ],
   "results": [
@@ -280,36 +284,6 @@
       "previewViewport": {
         "width": 1280,
         "height": 1000
-      }
-    },
-    {
-      "id": "batch-001-kimi-k3-max-417d629059",
-      "modelId": "kimi-k3",
-      "reasoningEffort": "max",
-      "modelLabel": "kimi-k3",
-      "challengeId": "pelican-bicycle",
-      "promptVersion": "v1",
-      "effortSource": "filename",
-      "batchId": "batch-001",
-      "runId": "417d629059",
-      "sourceFilename": "pelican-bicycle-kimi-k3-max.html",
-      "artifactPath": "/playground/pelican/assets/batch-001/batch-001-kimi-k3-max-417d629059.html.txt",
-      "thumbnailPath": "/playground/pelican/assets/batch-001/batch-001-kimi-k3-max-417d629059.webp",
-      "sha256": "417d62905954723a12f25d522ab1b522522580aa3a2786050ba4d6a409ad7332",
-      "importedAt": "2026-09-26T02:07:21.445Z",
-      "testedAt": null,
-      "capture": {
-        "viewport": {
-          "width": 1280,
-          "height": 800
-        },
-        "browser": "Chromium",
-        "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
-        "capturedOn": "2026-09-26"
-      },
-      "previewViewport": {
-        "width": 1280,
-        "height": 800
       }
     },
     {
@@ -1303,6 +1277,36 @@
         "browser": "Chromium (Google Chrome)",
         "timing": "captured after load with animation running for about 3 s; animation phase varies",
         "capturedOn": "2026-12-23"
+      }
+    },
+    {
+      "id": "batch-030-kimi-k3-max-4109152dec",
+      "modelId": "kimi-k3",
+      "reasoningEffort": "max",
+      "modelLabel": "kimi-k3",
+      "challengeId": "pelican-bicycle",
+      "promptVersion": "v1",
+      "effortSource": "filename",
+      "batchId": "batch-030",
+      "runId": "4109152dec",
+      "sourceFilename": "pelican-bicycle-kimi-k3-max.html",
+      "artifactPath": "/playground/pelican/assets/batch-030/batch-030-kimi-k3-max-4109152dec.html.txt",
+      "thumbnailPath": "/playground/pelican/assets/batch-030/batch-030-kimi-k3-max-4109152dec.webp",
+      "sha256": "4109152dec736e9e30604c9f23bf01f35546fff310a34645ac2f8660c8293827",
+      "importedAt": "2026-12-30T23:17:54.329Z",
+      "testedAt": null,
+      "previewViewport": {
+        "width": 1280,
+        "height": 800
+      },
+      "capture": {
+        "viewport": {
+          "width": 1280,
+          "height": 800
+        },
+        "browser": "Chrome headless",
+        "timing": "导航至带 CSP 策略的隔离预览副本，约 1.5 秒后截图并等比缩放至 960×600 WebP；动画相位不固定",
+        "capturedOn": "2026-12-31"
       }
     }
   ]

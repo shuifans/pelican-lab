@@ -93,6 +93,7 @@ import BenchmarkLog from '../.vitepress/theme/components/BenchmarkLog.vue'
 
 2026-12-31 恢复与更名：
 - 鹈鹕 2D 原 `qaudex-cantus-261019 / xhigh`（`batch-009`）与 `qaudex-cantus-261117 / xhigh`（`batch-017`）经确认分别对应 `claude-fable-5.1`（发布日期 `2026-09-01`）与 `claude-fable-5.2`（发布日期 `2026-11-09`），已恢复上线并更名，原始 HTML 字节与 SHA-256 保持不变。
+- 鹈鹕 2D 第三十批（`batch-030`）收录新版 `kimi-k3 / max`（`pelican-2d-kimi-k3-max.html`），替换原 `batch-001` 的旧版 `kimi-k3 / max`（旧记录已归档至 `docs/.vitepress/theme/archive/archived-results.json`，原文件保留不删）。
 
 <BenchmarkLog />
 

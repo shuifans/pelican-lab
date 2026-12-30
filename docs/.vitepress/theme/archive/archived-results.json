@@ -1,7 +1,7 @@
 {
   "archivedAt": "2026-12-30",
   "note": "非正规/预览模型与同模型低档位（及按要求下线的 gpt6-sol max）归档记录；原始 HTML 与封面文件保留在 docs/public/ 下未删除。",
-  "count": 22,
+  "count": 23,
   "items": [
     {
       "catalog": "cat-render-catalog.json",
@@ -792,6 +792,42 @@
           "browser": "Chromium (Google Chrome)",
           "timing": "captured after load with animation running for about 3 s; animation phase varies",
           "capturedOn": "2026-12-29"
+        }
+      }
+    },
+    {
+      "catalog": "pelican-catalog.json",
+      "challengeId": "pelican-bicycle",
+      "archivedAt": "2026-12-31",
+      "reason": "由 batch-030 新版 kimi-k3 / max 替换归档",
+      "record": {
+        "id": "batch-001-kimi-k3-max-417d629059",
+        "modelId": "kimi-k3",
+        "reasoningEffort": "max",
+        "modelLabel": "kimi-k3",
+        "challengeId": "pelican-bicycle",
+        "promptVersion": "v1",
+        "effortSource": "filename",
+        "batchId": "batch-001",
+        "runId": "417d629059",
+        "sourceFilename": "pelican-bicycle-kimi-k3-max.html",
+        "artifactPath": "/playground/pelican/assets/batch-001/batch-001-kimi-k3-max-417d629059.html.txt",
+        "thumbnailPath": "/playground/pelican/assets/batch-001/batch-001-kimi-k3-max-417d629059.webp",
+        "sha256": "417d62905954723a12f25d522ab1b522522580aa3a2786050ba4d6a409ad7332",
+        "importedAt": "2026-09-26T02:07:21.445Z",
+        "testedAt": null,
+        "capture": {
+          "viewport": {
+            "width": 1280,
+            "height": 800
+          },
+          "browser": "Chromium",
+          "timing": "first rendered frame after navigation and DOM snapshot; animation phase varies",
+          "capturedOn": "2026-09-26"
+        },
+        "previewViewport": {
+          "width": 1280,
+          "height": 800
         }
       }
     }
